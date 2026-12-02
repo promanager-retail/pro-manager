@@ -805,11 +805,40 @@ let state = loadLocalState();
 let currentUserId = sessionStorage.getItem('pm_v4_2_uid') || null;
 let activeTab = 'dash';
 
+function mergePreservingStaff(baseObj, incomingObj) {
+  const base = { ...defaultState(), ...(baseObj || {}) };
+  const inc = incomingObj || {};
+  const merged = { ...base, ...inc };
+
+  const baseStaff = Array.isArray(base.staff) ? base.staff : [];
+  const incStaff = Array.isArray(inc.staff) ? inc.staff : [];
+  const byKey = new Map();
+
+  // Keep every existing local staff member & password unless explicitly matched by ID
+  baseStaff.forEach(s => {
+    if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s });
+  });
+  incStaff.forEach(s => {
+    if (!s || !s.id) return;
+    const key = String(s.id).toLowerCase();
+    const prev = byKey.get(key);
+    // Preserve non-empty password if incoming has blank password
+    const safePass = (s.password && String(s.password).trim() !== '') ? s.password : (prev && prev.password ? prev.password : 'store123');
+    byKey.set(key, { ...(prev || {}), ...s, password: safePass });
+  });
+
+  merged.staff = Array.from(byKey.values());
+  if (merged.staff.length === 0) {
+    merged.staff = defaultState().staff;
+  }
+  return merged;
+}
+
 function loadLocalState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) };
+    return mergePreservingStaff(defaultState(), JSON.parse(raw));
   } catch (e) {
     return defaultState();
   }
@@ -889,7 +918,7 @@ function attachCloudStateListeners() {
     if (snap.exists()) {
       const remoteData = snap.data();
       if (remoteData && Array.isArray(remoteData.staff) && remoteData.staff.length > 0) {
-        state = { ...defaultState(), ...remoteData };
+        state = mergePreservingStaff(state, remoteData);
         state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp();
@@ -907,7 +936,7 @@ function attachCloudStateListeners() {
       if (!remoteData || !Array.isArray(remoteData.staff)) return;
       if ((remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
         isApplyingRemote = true;
-        state = { ...defaultState(), ...remoteData };
+        state = mergePreservingStaff(state, remoteData);
         state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) {
@@ -1009,7 +1038,7 @@ window.forceCloudPull = async function() {
     updateSyncBadge(true, 'Refreshing from Cloud...');
     const snap = await getDoc(stateDocRef);
     if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
-      state = { ...defaultState(), ...snap.data() };
+      state = mergePreservingStaff(state, snap.data());
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       updateSyncBadge(true, 'Live Cloud Synced');
       if (currentUserId) renderApp();
@@ -1158,7 +1187,7 @@ window.handleLogin = async function() {
       updateSyncBadge(true, 'Verifying with Cloud...');
       const snap = await getDoc(stateDocRef);
       if (snap.exists() && Array.isArray(snap.data().staff)) {
-        state = { ...defaultState(), ...snap.data() };
+        state = mergePreservingStaff(state, snap.data());
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
       updateSyncBadge(true, 'Live Cloud Synced');
@@ -1209,14 +1238,36 @@ function markStaffPresentToday(staffId) {
 }
 
 function bootApp() {
-  const u = currentUser();
-  if (!u) { logout(); return; }
+  let u = currentUser();
+  if (!u && currentUserId) {
+    // Recover user safely if ID matches case-insensitively or phone
+    u = state.staff.find(s =>
+      (s.id && s.id.toLowerCase() === String(currentUserId).toLowerCase()) ||
+      (s.phone && String(s.phone) === String(currentUserId))
+    ) || null;
+    if (u) currentUserId = u.id;
+  }
+  if (!u) {
+    // If no matching user exists, return to login screen cleanly instead of showing a blank app shell
+    currentUserId = null;
+    sessionStorage.removeItem('pm_v4_2_uid');
+    const appEl = document.getElementById('appShell');
+    const loginEl = document.getElementById('loginScreen');
+    if (appEl) appEl.classList.add('hidden');
+    if (loginEl) loginEl.classList.remove('hidden');
+    return;
+  }
   markStaffPresentToday(u.id);
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('appShell').classList.remove('hidden');
-  document.getElementById('headerStoreName').textContent = state.storeName;
-  document.getElementById('loginStoreTitle').textContent = state.storeName;
-  document.getElementById('editStoreBtn').classList.toggle('hidden', u.role !== 'manager');
+  const loginEl = document.getElementById('loginScreen');
+  const appEl = document.getElementById('appShell');
+  if (loginEl) loginEl.classList.add('hidden');
+  if (appEl) appEl.classList.remove('hidden');
+  const hName = document.getElementById('headerStoreName');
+  const lTitle = document.getElementById('loginStoreTitle');
+  const editBtn = document.getElementById('editStoreBtn');
+  if (hName) hName.textContent = state.storeName || 'RETAIL STORE';
+  if (lTitle) lTitle.textContent = state.storeName || 'RETAIL STORE';
+  if (editBtn) editBtn.classList.toggle('hidden', u.role !== 'manager');
   renderHeaderUserPill(u);
   renderCelebrations();
   renderNav();
@@ -3340,7 +3391,7 @@ window.submitSelfPasswordReset = async function() {
     try {
       const snap = await getDoc(stateDocRef);
       if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
-        state = { ...defaultState(), ...snap.data() };
+        state = mergePreservingStaff(state, snap.data());
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
     } catch (e) {}
@@ -3385,7 +3436,7 @@ try {
   setLang(state.lang || 'en');
   updateSyncBadge(false, 'Ready — Staff ID Login Enabled');
   initFirebaseSync();
-  if (currentUserId && currentUser()) {
+  if (currentUserId) {
     bootApp();
   }
 } catch (bootErr) {
