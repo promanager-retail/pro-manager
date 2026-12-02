@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.3.2 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
+<title>PRO MANAGER v4.3.2.1 — Secure Cloud Session & Data-Safe Sync</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -155,7 +155,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.2</strong> • Live Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.2.1</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -197,7 +197,7 @@
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Retail Playground • Live Sync • Build v4.3.2
+      PRO MANAGER • Live Sync • Build v4.3.2.1
     </p>
   </div>
 </div>
@@ -206,7 +206,7 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.3.2</span>
+      <span class="brand-badge">PRO MANAGER v4.3.2.1</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">RETAIL STORE</strong>
@@ -862,6 +862,9 @@ let stateDocRef = null;
 let isApplyingRemote = false;
 let initialCloudLoaded = false;
 let unsubscribeStateSnap = null;
+let verifiedCloudMember = null;
+let verifiedMemberProfile = null;
+let authValidationInFlight = false;
 
 window.toggleCloudAuthBox = function() {
   document.getElementById('cloudAuthBox')?.classList.toggle('hidden');
@@ -869,38 +872,94 @@ window.toggleCloudAuthBox = function() {
 
 window.handleCloudAuthSignIn = async function() {
   const email = (document.getElementById('cloudAuthEmail')?.value || '').trim();
-  const pass = (document.getElementById('cloudAuthPass')?.value || '').trim();
+  const pass = document.getElementById('cloudAuthPass')?.value || '';
   if (!email || !pass) {
     alert('Please enter your Cloud Member Email and Password.');
     return;
   }
   if (!auth) {
-    const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
-    if (cfg && cfg.apiKey && cfg.projectId) {
-      try {
-        app = initializeApp(cfg);
-        auth = getAuth(app);
-        db = getFirestore(app);
-      } catch (e) {}
-    }
-  }
-  if (!auth) {
-    alert('Firebase Auth SDK not ready. Local login still works directly with Staff ID / Phone & Password.');
+    alert('Firebase is not initialized. Please reload the app and check firebase-config.js.');
     return;
   }
   try {
-    updateSyncBadge(false, 'Signing in to Cloud Auth...');
-    const cred = await signInWithEmailAndPassword(auth, email, pass);
-    attachCloudStateListeners();
-    updateSyncBadge(true, 'Live Cloud Synced (' + (cred.user?.email || 'Member') + ')');
-    alert('Cloud Member authenticated! Live Firestore sync is now active.');
+    updateSyncBadge(false, 'Signing in to Firebase...');
+    await signInWithEmailAndPassword(auth, email, pass);
+    // onAuthStateChanged validates the member record before Firestore sync starts.
+    updateSyncBadge(false, 'Signed in — verifying store access...');
   } catch (err) {
     console.error('Cloud Auth failed:', err);
-    const msg = (err && (err.code || err.message)) ? String(err.code || err.message) : 'Check Email & Password';
-    updateSyncBadge(false, 'Cloud Auth Issue — Staff Login Ready');
-    alert('Cloud Auth error: ' + msg + '\n\nTip: You can still sign in directly with your Staff ID / Phone Number and Password.');
+    const code = String(err?.code || '');
+    const friendly = code === 'auth/invalid-credential' || code === 'auth/wrong-password'
+      ? 'Email or password is incorrect.'
+      : code === 'auth/too-many-requests'
+        ? 'Too many attempts. Please wait and try again.'
+        : code === 'auth/network-request-failed'
+          ? 'Network connection failed. Check your internet.'
+          : (err?.message || code || 'Unknown Firebase error');
+    updateSyncBadge(false, 'Firebase sign-in failed');
+    alert('Firebase sign-in failed: ' + friendly);
   }
 };
+
+async function verifyCloudMemberAndStart(user) {
+  if (!user || !db || authValidationInFlight) return;
+  if (verifiedCloudMember === user.uid && stateDocRef) return;
+  authValidationInFlight = true;
+  try {
+    const cfg = window.PRO_MANAGER_FIREBASE_CONFIG || {};
+    const storeId = cfg.storeId || 'pro-manager-main';
+    const memberRef = doc(db, 'stores', storeId, 'members', user.uid);
+    const memberSnap = await getDoc(memberRef);
+    if (!memberSnap.exists() || memberSnap.data()?.active !== true) {
+      verifiedCloudMember = null;
+      stateDocRef = null;
+      updateSyncBadge(false, 'Account is not an active store member');
+      alert('This Firebase account is not enabled in PRO MANAGER. Ask the Admin to check its store membership.');
+      await signOut(auth);
+      return;
+    }
+    const member = memberSnap.data();
+    if (!['Admin', 'Manager', 'TL', 'Staff'].includes(member.role)) {
+      updateSyncBadge(false, 'Invalid store member role');
+      alert('Your Firebase membership has an invalid role. Ask the Admin to correct it.');
+      await signOut(auth);
+      return;
+    }
+    verifiedCloudMember = user.uid;
+    verifiedMemberProfile = { uid: user.uid, email: user.email || '', ...member };
+    attachCloudStateListeners();
+    updateSyncBadge(true, 'Store member verified — connecting cloud data...');
+  } catch (err) {
+    console.error('Store membership verification failed:', err);
+    verifiedCloudMember = null;
+    stateDocRef = null;
+    updateSyncBadge(false, 'Cloud access check failed');
+    alert('Could not verify your store access: ' + (err?.code || err?.message || 'Firebase error'));
+  } finally {
+    authValidationInFlight = false;
+  }
+}
+
+function bootCloudMemberSession() {
+  const member = verifiedMemberProfile;
+  if (!member || !verifiedCloudMember) return;
+  const memberRole = String(member.role || '').toLowerCase();
+  const employeeId = String(member.employeeId || '').trim();
+  let staff = employeeId
+    ? state.staff.find(s => String(s.id || '').toLowerCase() === employeeId.toLowerCase())
+    : null;
+  if (!staff && (memberRole === 'admin' || memberRole === 'manager')) {
+    staff = state.staff.find(s => s.role === 'manager' && s.status === 'active') || null;
+  }
+  if (!staff) {
+    updateSyncBadge(true, 'Cloud connected — staff profile mapping required');
+    return;
+  }
+  currentUserId = staff.id;
+  sessionStorage.setItem('pm_v4_2_uid', staff.id);
+  activeTab = 'dash';
+  bootApp();
+}
 
 function attachCloudStateListeners() {
   if (!db) return;
@@ -955,6 +1014,7 @@ function attachCloudStateListeners() {
         updateSyncBadge(false, 'Sync Paused — Local Active');
       }
     });
+    bootCloudMemberSession();
   }).catch((err) => {
     console.error('Firestore getDoc error:', err);
     initialCloudLoaded = true;
@@ -994,9 +1054,21 @@ async function initFirebaseSync() {
     auth = getAuth(app);
     db = getFirestore(app);
 
-    onAuthStateChanged(auth, () => {
+    onAuthStateChanged(auth, (user) => {
       clearTimeout(safetyTimer);
-      attachCloudStateListeners();
+      if (user) {
+        verifyCloudMemberAndStart(user);
+      } else {
+        verifiedCloudMember = null;
+        verifiedMemberProfile = null;
+        stateDocRef = null;
+        initialCloudLoaded = true;
+        if (unsubscribeStateSnap) {
+          try { unsubscribeStateSnap(); } catch (e) {}
+          unsubscribeStateSnap = null;
+        }
+        updateSyncBadge(false, 'Local mode — sign in to enable cloud sync');
+      }
     });
   } catch (e) {
     clearTimeout(safetyTimer);
@@ -1007,7 +1079,7 @@ async function initFirebaseSync() {
 }
 
 async function pushStateToCloud() {
-  if (!stateDocRef || isApplyingRemote || !initialCloudLoaded) return;
+  if (!stateDocRef || !auth?.currentUser || !verifiedCloudMember || isApplyingRemote || !initialCloudLoaded) return;
   if (!Array.isArray(state.staff) || state.staff.length === 0) return;
   try {
     updateSyncBadge(true, 'Saving to Cloud...');
@@ -1211,12 +1283,23 @@ window.handleLogin = async function() {
   bootApp();
 };
 
-window.logout = function() {
+window.logout = async function() {
   currentUserId = null;
   sessionStorage.removeItem('pm_v4_2_uid');
-  document.getElementById('appShell').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-  document.getElementById('loginPassword').value = '';
+  if (unsubscribeStateSnap) {
+    try { unsubscribeStateSnap(); } catch (e) {}
+    unsubscribeStateSnap = null;
+  }
+  stateDocRef = null;
+  verifiedCloudMember = null;
+  verifiedMemberProfile = null;
+  try { if (auth?.currentUser) await signOut(auth); } catch (e) { console.warn('Firebase sign-out failed:', e); }
+  document.getElementById('appShell')?.classList.add('hidden');
+  document.getElementById('loginScreen')?.classList.remove('hidden');
+  const passEl = document.getElementById('loginPassword');
+  if (passEl) passEl.value = '';
+  const cloudPassEl = document.getElementById('cloudAuthPass');
+  if (cloudPassEl) cloudPassEl.value = '';
 };
 
 function currentUser() {
@@ -1743,10 +1826,7 @@ window.copyHourlySummaryForWhatsApp = function() {
     tot += Number(r.sales || 0);
     return `• ${r.slot}: ₹${Number(r.sales).toLocaleString('en-IN')} (${r.bills} Bills) [Cum: ₹${tot.toLocaleString('en-IN')}]`;
   });
-  const text = `📊 *${state.storeName} — Hourly Sales Report (${today})*
-` + lines.join('
-') + `
-*Total Day Sale: ₹${tot.toLocaleString('en-IN')}*`;
+  const text = `📊 *${state.storeName} — Hourly Sales Report (${today})*\n` + lines.join('\n') + `\n*Total Day Sale: ₹${tot.toLocaleString('en-IN')}*`;
   navigator.clipboard?.writeText(text);
   alert('Copied full Hourly Sales Report for WhatsApp!');
 };
@@ -1857,8 +1937,7 @@ window.exportMonthlyAttendanceCsv = function() {
     const att = computeMonthlyAttendanceForStaff(s, selectedAttendMonth);
     return [s.id, s.name, s.division, ROLE_LABELS[s.role], selectedAttendMonth, att.presentDays, att.weekOffDays, att.absentDays, att.payableDays].join(',');
   });
-  downloadText(`Monthly_Attendance_${selectedAttendMonth}.csv`, [headers.join(','), ...rows].join('
-'), 'text/csv');
+  downloadText(`Monthly_Attendance_${selectedAttendMonth}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv');
 };
 
 /* ================= LEADERBOARD TAB (GAMIFIED PERFORMANCE RANKING) ================= */
@@ -3446,132 +3525,18 @@ try {
 </script>
 
 <script>
-(function() {
-  function renderStandaloneFallbackDashboard(matched) {
-    var tabContent = document.getElementById('tabContent');
-    var nav = document.getElementById('mainNav');
-    var hName = document.getElementById('headerStoreName');
-    var pill = document.getElementById('userPill');
-    var syncStatus = document.getElementById('appSyncStatus');
-    var raw = localStorage.getItem('pm_v4_2_state');
-    var st = null;
-    try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-    var staffList = (st && Array.isArray(st.staff) && st.staff.length) ? st.staff : [matched];
-
-    if (hName) hName.textContent = (st && st.storeName) ? st.storeName : 'RETAIL STORE';
-    if (syncStatus) syncStatus.textContent = 'Ready — Local & Cloud Active';
-    if (pill) {
-      pill.innerHTML = '<strong>' + (matched.name || matched.id) + '</strong> <span class="badge b-info">' + (matched.role || 'Staff') + '</span>';
-    }
-    if (nav && !nav.innerHTML.trim()) {
-      nav.innerHTML = '<button class="tab-btn active" type="button">📊 Dashboard</button>';
-    }
-    if (tabContent) {
-      tabContent.innerHTML =
-        '<div class="card">' +
-          '<div class="card-title"><span>✅ Logged In: ' + (matched.name || matched.id) + ' (' + matched.id + ')</span></div>' +
-          '<p class="kpi-sub">Your existing staff records (' + staffList.length + ') and credentials are preserved. Use <strong>Sync Now</strong> in the header to sync with cloud.</p>' +
-          '<div class="table-wrap mt-12"><table><thead><tr><th>Staff ID</th><th>Name</th><th>Phone</th><th>Role</th></tr></thead><tbody>' +
-          staffList.map(function(s) {
-            return '<tr><td><strong>' + (s.id || '') + '</strong></td><td>' + (s.name || '') + '</td><td>' + (s.phone || '-') + '</td><td>' + (s.role || '') + '</td></tr>';
-          }).join('') +
-          '</tbody></table></div>' +
-        '</div>';
-    }
-  }
-
-  function ensureFallbackReady() {
-    if (typeof window.toggleCloudAuthBox !== 'function') {
-      window.toggleCloudAuthBox = function() {
-        var box = document.getElementById('cloudAuthBox');
-        if (box) box.classList.toggle('hidden');
-      };
-    }
-    if (typeof window.openForgotPasswordModal !== 'function') {
-      window.openForgotPasswordModal = function() {
-        var m = document.getElementById('forgotPassModal');
-        if (m) m.classList.add('open');
-      };
-    }
-    if (typeof window.closeModal !== 'function') {
-      window.closeModal = function(id) {
-        var m = document.getElementById(id);
-        if (m) m.classList.remove('open');
-      };
-    }
-    if (typeof window.logout !== 'function') {
-      window.logout = function() {
-        sessionStorage.removeItem('pm_v4_2_uid');
-        var loginScreen = document.getElementById('loginScreen');
-        var appShell = document.getElementById('appShell');
-        if (appShell) appShell.classList.add('hidden');
-        if (loginScreen) loginScreen.classList.remove('hidden');
-      };
-    }
+(function () {
+  window.setTimeout(function () {
     if (typeof window.handleLogin !== 'function') {
-      window.handleLogin = function() {
-        var idInput = (document.getElementById('loginIdentifier') && document.getElementById('loginIdentifier').value || '').trim();
-        var passInput = (document.getElementById('loginPassword') && document.getElementById('loginPassword').value || '').trim();
-        var errEl = document.getElementById('loginError');
-        if (!idInput || !passInput) {
-          if (errEl) {
-            errEl.textContent = 'Please enter both Staff ID / Phone Number and Password.';
-            errEl.style.display = 'block';
-          }
-          return;
-        }
-        var raw = localStorage.getItem('pm_v4_2_state');
-        var st = null;
-        try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-        var list = (st && Array.isArray(st.staff) && st.staff.length) ? st.staff : [
-          { id: 'MGR-01', name: 'Store Manager', phone: '9999999999', password: 'admin123', role: 'manager', status: 'active' }
-        ];
-        var matched = list.find(function(s) {
-          return s.status !== 'inactive' &&
-            ((s.id && s.id.toLowerCase() === idInput.toLowerCase()) || (s.phone && s.phone === idInput)) &&
-            s.password === passInput;
-        });
-        if (!matched) {
-          if (errEl) {
-            errEl.textContent = 'Invalid Staff ID / Phone Number or Password.';
-            errEl.style.display = 'block';
-          }
-          return;
-        }
-        if (errEl) errEl.style.display = 'none';
-        sessionStorage.setItem('pm_v4_2_uid', matched.id);
-        var loginScreen = document.getElementById('loginScreen');
-        var appShell = document.getElementById('appShell');
-        if (loginScreen) loginScreen.classList.add('hidden');
-        if (appShell) appShell.classList.remove('hidden');
-        renderStandaloneFallbackDashboard(matched);
-      };
-    }
-    var stEl = document.getElementById('loginSyncStatus');
-    if (stEl && stEl.textContent === 'Connecting to Cloud Database...') {
-      stEl.textContent = 'Ready — Staff ID Login Enabled';
-    }
-    var appShell = document.getElementById('appShell');
-    var tabContent = document.getElementById('tabContent');
-    var savedUid = sessionStorage.getItem('pm_v4_2_uid');
-    if (appShell && !appShell.classList.contains('hidden') && tabContent && !tabContent.innerHTML.trim()) {
-      if (savedUid) {
-        var raw = localStorage.getItem('pm_v4_2_state');
-        var st = null;
-        try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-        var list = (st && Array.isArray(st.staff)) ? st.staff : [];
-        var found = list.find(function(s) { return s.id === savedUid; });
-        if (found) {
-          renderStandaloneFallbackDashboard(found);
-        } else {
-          window.logout();
-        }
-      } else {
-        window.logout();
+      var status = document.getElementById('loginSyncStatus');
+      var error = document.getElementById('loginError');
+      if (status) status.textContent = 'App module did not load — check internet and reload';
+      if (error) {
+        error.textContent = 'PRO MANAGER could not load its main module. Check your internet connection and reload the page. No demo login was enabled.';
+        error.style.display = 'block';
       }
     }
-  }
-  setTimeout(ensureFallbackReady, 1500);
+  }, 2500);
 })();
 </script>
 </body>

@@ -1,4 +1,5 @@
-// firebase-config.js
+// Firebase web-app configuration for PRO MANAGER.
+// These values identify the Firebase web app; never put service-account keys here.
 window.PRO_MANAGER_FIREBASE_CONFIG = {
   apiKey: "AIzaSyAoxafNPu3rTUAHJE02A8k40LSYpZSw4g",
   authDomain: "pro-manager-8b803.firebaseapp.com",
