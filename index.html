@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.3.0 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
+<title>PRO MANAGER v4.3.1 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -155,7 +155,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.0</strong> • Live Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.1</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -185,11 +185,19 @@
       <label data-i18n="login_pass_lbl">Password</label>
       <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
     </div>
+    <div class="form-group" style="margin-bottom:8px;">
+      <label style="cursor:pointer; color:var(--primary);" onclick="toggleCloudAuthBox()">☁️ Cloud Member Email Sign-In (For Strict Firestore Rules)</label>
+      <div id="cloudAuthBox" class="hidden mt-8" style="padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);">
+        <input type="email" id="cloudAuthEmail" placeholder="Member Email (e.g. manager@store.com)" style="margin-bottom:8px;" />
+        <input type="password" id="cloudAuthPass" placeholder="Firebase Auth Password" onkeydown="if(event.key==='Enter') handleCloudAuthSignIn()" />
+        <button type="button" class="btn-success btn-sm mt-8" style="width:100%;" onclick="handleCloudAuthSignIn()">☁️ Connect Cloud Member Session</button>
+      </div>
+    </div>
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Retail Playground • Live Sync • Build v4.3.0
+      Retail Playground • Live Sync • Build v4.3.1
     </p>
   </div>
 </div>
@@ -198,7 +206,7 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.3.0</span>
+      <span class="brand-badge">PRO MANAGER v4.3.1</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">RETAIL STORE</strong>
@@ -540,6 +548,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ================= CONSTANTS & TRANSLATIONS ================= */
@@ -789,35 +798,53 @@ function loadLocalState() {
   }
 }
 
+let app = null;
+let auth = null;
 let db = null;
 let stateDocRef = null;
 let isApplyingRemote = false;
 let initialCloudLoaded = false;
+let unsubscribeStateSnap = null;
 
-function updateSyncBadge(online, text) {
-  ['loginSyncDot', 'appSyncDot'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('online', online);
-  });
-  ['loginSyncStatus', 'appSyncStatus'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  });
-}
+window.toggleCloudAuthBox = function() {
+  document.getElementById('cloudAuthBox')?.classList.toggle('hidden');
+};
 
-async function initFirebaseSync() {
-  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
-  if (!cfg || !cfg.apiKey || !cfg.projectId) {
-    updateSyncBadge(false, 'Offline Local Mode (firebase-config.js missing)');
+window.handleCloudAuthSignIn = async function() {
+  if (!auth) {
+    alert('Firebase Auth is not initialized. Check firebase-config.js.');
+    return;
+  }
+  const email = document.getElementById('cloudAuthEmail').value.trim();
+  const pass = document.getElementById('cloudAuthPass').value.trim();
+  if (!email || !pass) {
+    alert('Please enter your Cloud Member Email and Password.');
     return;
   }
   try {
-    const app = initializeApp(cfg);
-    db = getFirestore(app);
-    const storeId = cfg.storeId || 'pro-manager-main';
-    stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
+    updateSyncBadge(false, 'Signing in to Cloud Auth...');
+    await signInWithEmailAndPassword(auth, email, pass);
+    updateSyncBadge(true, 'Live Cloud Synced');
+    alert('Cloud Member authenticated! Live Firestore sync is now active.');
+  } catch (err) {
+    console.error('Cloud Auth failed:', err);
+    updateSyncBadge(false, 'Cloud Auth Failed: Check Email/Password');
+    alert('Cloud Auth error: ' + (err.message || 'Check credentials'));
+  }
+};
 
-    const snap = await getDoc(stateDocRef);
+function attachCloudStateListeners() {
+  if (!db) return;
+  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG || {};
+  const storeId = cfg.storeId || 'pro-manager-main';
+  stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
+
+  if (unsubscribeStateSnap) {
+    try { unsubscribeStateSnap(); } catch (e) {}
+    unsubscribeStateSnap = null;
+  }
+
+  getDoc(stateDocRef).then(async (snap) => {
     initialCloudLoaded = true;
     if (snap.exists()) {
       const remoteData = snap.data();
@@ -827,11 +854,13 @@ async function initFirebaseSync() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp();
       }
+      updateSyncBadge(true, 'Live Cloud Synced');
     } else {
       await pushStateToCloud();
+      updateSyncBadge(true, 'Live Cloud Synced');
     }
 
-    onSnapshot(stateDocRef, (docSnap) => {
+    unsubscribeStateSnap = onSnapshot(stateDocRef, (docSnap) => {
       updateSyncBadge(true, 'Live Cloud Synced');
       if (!docSnap.exists()) return;
       const remoteData = docSnap.data();
@@ -850,12 +879,48 @@ async function initFirebaseSync() {
         isApplyingRemote = false;
       }
     }, (err) => {
-      console.error('Snapshot error:', err);
-      updateSyncBadge(false, 'Sync Warning: Check Internet');
+      console.error('Firestore snapshot error:', err);
+      if (err && (err.code === 'permission-denied' || String(err.message || '').includes('permission'))) {
+        updateSyncBadge(false, 'Cloud Rules Locked — Local Active');
+      } else {
+        updateSyncBadge(false, 'Sync Paused — Local Active');
+      }
+    });
+  }).catch((err) => {
+    console.error('Firestore getDoc error:', err);
+    initialCloudLoaded = true;
+    if (err && (err.code === 'permission-denied' || String(err.message || '').includes('permission'))) {
+      updateSyncBadge(false, 'Cloud Rules Locked — Local Active');
+    } else {
+      updateSyncBadge(false, 'Offline / Local Mode Active');
+    }
+  });
+}
+
+async function initFirebaseSync() {
+  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    initialCloudLoaded = true;
+    updateSyncBadge(false, 'Local Mode Active (No Config)');
+    return;
+  }
+  try {
+    app = initializeApp(cfg);
+    auth = getAuth(app);
+    db = getFirestore(app);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        attachCloudStateListeners();
+      } else {
+        // Attempt direct read/listen first (works if rules allow or public/guest read); if permission-denied, stay cleanly on Local Mode without hanging
+        attachCloudStateListeners();
+      }
     });
   } catch (e) {
     console.error('Firebase init error:', e);
-    updateSyncBadge(false, 'Cloud Init Error — Local Active');
+    initialCloudLoaded = true;
+    updateSyncBadge(false, 'Local Mode Active');
   }
 }
 
@@ -868,7 +933,7 @@ async function pushStateToCloud() {
     updateSyncBadge(true, 'Live Cloud Synced');
   } catch (e) {
     console.error('Cloud write failed:', e);
-    updateSyncBadge(false, 'Cloud Save Failed (Check Rules/Size)');
+    updateSyncBadge(false, 'Local Saved (Rules Need Auth)');
   }
 }
 
@@ -883,15 +948,26 @@ function saveState() {
 }
 
 window.forceCloudPull = async function() {
-  if (!stateDocRef) { alert('Firebase config not connected.'); return; }
-  updateSyncBadge(true, 'Refreshing from Cloud...');
-  const snap = await getDoc(stateDocRef);
-  if (snap.exists()) {
-    state = { ...defaultState(), ...snap.data() };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    updateSyncBadge(true, 'Live Cloud Synced');
-    if (currentUserId) renderApp();
-    alert('Latest store data & staff list synced from Cloud!');
+  if (!stateDocRef) {
+    alert('Running in Local Mode. Data is saved safely in this browser.');
+    return;
+  }
+  try {
+    updateSyncBadge(true, 'Refreshing from Cloud...');
+    const snap = await getDoc(stateDocRef);
+    if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
+      state = { ...defaultState(), ...snap.data() };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSyncBadge(true, 'Live Cloud Synced');
+      if (currentUserId) renderApp();
+      alert('Latest store data synced from Cloud!');
+    } else {
+      updateSyncBadge(false, 'Local Mode Active');
+      alert('Synced with local store state.');
+    }
+  } catch (e) {
+    updateSyncBadge(false, 'Local Mode Active');
+    alert('Cloud read restricted by Firestore rules; local data is active and safe.');
   }
 };
 
