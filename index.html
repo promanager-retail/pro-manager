@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.1 — Retail Operations, 10-Division EOD & Staff Performance System</title>
+<title>PRO MANAGER v4.2 — Live Cloud Sync, 10-Division EOD & Staff Performance System</title>
+<script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
     --bg: #f1f5f9;
@@ -139,6 +140,8 @@
   .mt-16 { margin-top: 16px; }
   .form-group { margin-bottom: 12px; }
   .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+  .sync-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warning); }
+  .sync-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
 </style>
 </head>
 <body>
@@ -151,7 +154,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">MADO BAZAAR</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.1</strong> • Retail Operations Suite</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -168,6 +171,11 @@
       </div>
     </div>
 
+    <div class="pill" style="margin-bottom:14px; width:100%; justify-content:center;">
+      <span class="sync-dot" id="loginSyncDot"></span>
+      <span id="loginSyncStatus">Connecting to Cloud Database...</span>
+    </div>
+
     <div class="form-group">
       <label data-i18n="login_id_lbl">Staff ID or 10-Digit Phone Number</label>
       <input type="text" id="loginIdentifier" placeholder="e.g. MGR-01 or 9999999999" />
@@ -179,7 +187,7 @@
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Authorized Store Personnel Only • Build v4.1 (Syntax Verified)
+      Multi-Device Real-Time Sync • Build v4.2
     </p>
   </div>
 </div>
@@ -188,17 +196,22 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.1</span>
+      <span class="brand-badge">PRO MANAGER v4.2</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">MADO BAZAAR</strong>
           <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()">✏️</button>
+          <span class="pill" style="font-size:11px; padding:3px 8px;">
+            <span class="sync-dot" id="appSyncDot"></span>
+            <span id="appSyncStatus">Syncing...</span>
+          </span>
         </div>
         <div style="font-size:11px; opacity:0.8;" id="liveClock">--:--:--</div>
       </div>
     </div>
 
     <div class="header-controls">
+      <button class="btn-ghost btn-sm" onclick="forceCloudPull()">🔄 Sync Now</button>
       <button class="btn-warning btn-sm" onclick="testAlarmModal()">⏰ Test Alarm</button>
       <select id="appThemeSel" onchange="setTheme(this.value)" style="width:auto; padding:5px 8px; font-size:12px;">
         <option value="default">🎨 Default</option>
@@ -314,7 +327,7 @@
 
     <div class="row mt-16" style="justify-content:flex-end;">
       <button class="btn-ghost" onclick="closeModal('staffModal')">Cancel</button>
-      <button class="btn-primary" onclick="saveStaffMember()">💾 Save Staff & Assign SOP</button>
+      <button class="btn-primary" onclick="saveStaffMember()">💾 Save & Sync to Cloud</button>
     </div>
   </div>
 </div>
@@ -326,14 +339,14 @@
       <span>⚡ Bulk Add Staff (50+ Supported)</span>
       <button class="btn-ghost btn-sm" onclick="closeModal('bulkModal')">✕</button>
     </div>
-    <p class="kpi-sub">Paste CSV lines as: <code>Name, Phone, Role(sales_associate/team_leader/head_cashier/cashier), Division, Designation, Password</code> or auto-generate batch staff.</p>
+    <p class="kpi-sub">Paste CSV lines as: <code>Name, Phone, Role(sales_associate/team_leader/head_cashier/cashier), Division, Designation, Password</code></p>
     <div class="form-group mt-12">
       <label>CSV Lines</label>
       <textarea id="bulkCsvInput" rows="5" placeholder="Rahul Sharma, 9800000001, sales_associate, Mens Wear, Senior Sales Associate, pass123"></textarea>
     </div>
     <div class="row" style="justify-content:space-between;">
       <button class="btn-ghost btn-sm" onclick="fillSample50Bulk()">Fill Sample 10 Staff Rows</button>
-      <button class="btn-primary" onclick="processBulkStaff()">Import All Staff</button>
+      <button class="btn-primary" onclick="processBulkStaff()">Import & Cloud Sync All</button>
     </div>
   </div>
 </div>
@@ -376,7 +389,7 @@
     </div>
     <div class="row mt-12" style="justify-content:flex-end;">
       <button class="btn-ghost" onclick="closeModal('assignTaskModal')">Cancel</button>
-      <button class="btn-primary" onclick="submitAssignedTask()">✅ Assign Task Now</button>
+      <button class="btn-primary" onclick="submitAssignedTask()">✅ Assign & Sync Now</button>
     </div>
   </div>
 </div>
@@ -411,7 +424,7 @@
     </div>
     <div class="row mt-12" style="justify-content:flex-end;">
       <button class="btn-ghost" onclick="closeModal('proofModal')">Cancel</button>
-      <button class="btn-success" onclick="confirmProofSubmission()">✅ Verify & Submit With Proof</button>
+      <button class="btn-success" onclick="confirmProofSubmission()">✅ Verify & Sync Proof</button>
     </div>
   </div>
 </div>
@@ -455,9 +468,12 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 /* ================= CONSTANTS & TRANSLATIONS ================= */
-const STORAGE_KEY = 'pm_v4_1_state';
+const STORAGE_KEY = 'pm_v4_2_state';
 const DIVISIONS = [
   '1. Mens Wear', '2. Ladies Wear', '3. Boys Wear', '4. Girls Wear', '5. Infant',
   '6. Saree', '7. Accessories 1', '8. Accessories 2', '9. Winter', '10. Non Trading'
@@ -570,7 +586,6 @@ function generateAiSopForDesignation(role, designation) {
       { id: 'sop4', time: '10:00', en: 'Customer Welcome Position at Main Entrance', hi: 'मेन गेट पर कस्टमर वेलकम पोजीशन लें', bn: 'মেইন গেটে কাস্টমার ওয়েলকাম পজিশন নিন', xp: 30 }
     ];
   }
-  // Default Sales Associate 7-Step SOP
   return [
     { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें (फिंगर लगाएं)', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
     { id: 'sop2', time: '09:40', en: 'Floor Dusting & Section Counter Cleaning', hi: 'फ्लोर डस्टिंग और काउंटर की सफाई करें', bn: 'ফ্লোর ডাস্টিং ও কাউন্টার পরিষ্কার করুন', xp: 30 },
@@ -582,7 +597,7 @@ function generateAiSopForDesignation(role, designation) {
   ];
 }
 
-/* ================= STATE INITIALIZATION ================= */
+/* ================= STATE & FIREBASE CLOUD SYNC ================= */
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function mmddToday() { const d = new Date(); return String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
@@ -609,8 +624,6 @@ function defaultState() {
     storeName: 'MADO BAZAAR',
     theme: 'default',
     lang: 'en',
-    currentUserId: null,
-    activeTab: 'dash',
     customDesignations: ['Senior Sales Associate', 'Visual Merchandiser', 'Floor Team Leader', 'Stock & Inventory Keeper', 'Trial Room Attendant'],
     staff: [mgr],
     sopCompletions: {},
@@ -619,49 +632,147 @@ function defaultState() {
     salesEntries: [],
     ratings: [],
     chatMessages: [
-      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER v4.1! Please submit your time-bound SOP checklists with photo proof on time.', time: '09:30' }
+      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER v4.2! Multi-device live sync is active.', time: '09:30' }
     ],
     aiHistory: [],
-    wishedToday: {}
+    wishedToday: {},
+    updatedAt: 0
   };
 }
 
-let state = loadState();
-function loadState() {
+let state = loadLocalState();
+let currentUserId = sessionStorage.getItem('pm_v4_2_uid') || null;
+let activeTab = 'dash';
+
+function loadLocalState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return { ...defaultState(), ...parsed };
+    return { ...defaultState(), ...JSON.parse(raw) };
   } catch (e) {
     return defaultState();
   }
 }
-function saveState() {
+
+let db = null;
+let stateDocRef = null;
+let isApplyingRemote = false;
+
+function updateSyncBadge(online, text) {
+  ['loginSyncDot', 'appSyncDot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('online', online);
+  });
+  ['loginSyncStatus', 'appSyncStatus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
+}
+
+async function initFirebaseSync() {
+  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    updateSyncBadge(false, 'Offline Local Mode (firebase-config.js missing)');
+    return;
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const app = initializeApp(cfg);
+    db = getFirestore(app);
+    const storeId = cfg.storeId || 'pro-manager-main';
+    stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
+
+    // Initial fetch
+    const snap = await getDoc(stateDocRef);
+    if (snap.exists()) {
+      const remoteData = snap.data();
+      if (remoteData && Array.isArray(remoteData.staff) && remoteData.staff.length > 0) {
+        state = { ...defaultState(), ...remoteData };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (currentUserId) bootApp();
+      }
+    } else {
+      await pushStateToCloud();
+    }
+
+    // Real-time listener across all devices
+    onSnapshot(stateDocRef, (docSnap) => {
+      updateSyncBadge(true, 'Live Cloud Synced');
+      if (!docSnap.exists()) return;
+      const remoteData = docSnap.data();
+      if (!remoteData || !Array.isArray(remoteData.staff)) return;
+      if ((remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
+        isApplyingRemote = true;
+        state = { ...defaultState(), ...remoteData };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (currentUserId) {
+          renderHeaderUserPill(currentUser());
+          renderCelebrations();
+          renderApp();
+        }
+        isApplyingRemote = false;
+      }
+    }, (err) => {
+      console.error('Snapshot error:', err);
+      updateSyncBadge(false, 'Sync Warning: Check Internet');
+    });
   } catch (e) {
-    alert('Storage limit reached! Please export JSON backup and clear old photo proofs if needed.');
+    console.error('Firebase init error:', e);
+    updateSyncBadge(false, 'Cloud Init Error — Local Active');
   }
 }
 
+async function pushStateToCloud() {
+  if (!stateDocRef || isApplyingRemote) return;
+  try {
+    updateSyncBadge(true, 'Saving to Cloud...');
+    await setDoc(stateDocRef, state);
+    updateSyncBadge(true, 'Live Cloud Synced');
+  } catch (e) {
+    console.error('Cloud write failed:', e);
+    updateSyncBadge(false, 'Cloud Save Failed (Check Rules/Size)');
+  }
+}
+
+function saveState() {
+  state.updatedAt = Date.now();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    alert('Local storage full! Export Backup JSON.');
+  }
+  pushStateToCloud();
+}
+
+window.forceCloudPull = async function() {
+  if (!stateDocRef) { alert('Firebase config not connected.'); return; }
+  updateSyncBadge(true, 'Refreshing from Cloud...');
+  const snap = await getDoc(stateDocRef);
+  if (snap.exists()) {
+    state = { ...defaultState(), ...snap.data() };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateSyncBadge(true, 'Live Cloud Synced');
+    if (currentUserId) renderApp();
+    alert('Latest store data & staff list synced from Cloud!');
+  }
+};
+
 /* ================= THEME, LANGUAGE & CLOCK ================= */
-function setTheme(t) {
+window.setTheme = function(t) {
   state.theme = t;
   document.documentElement.setAttribute('data-theme', t);
   document.getElementById('loginThemeSel').value = t;
   document.getElementById('appThemeSel').value = t;
-  saveState();
-}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+};
 
-function setLang(l) {
+window.setLang = function(l) {
   state.lang = l;
   document.getElementById('loginLangSel').value = l;
   document.getElementById('appLangSel').value = l;
   applyI18n();
-  saveState();
-  if (state.currentUserId) renderApp();
-}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (currentUserId) renderApp();
+};
 
 function applyI18n() {
   const dict = I18N[state.lang] || I18N.en;
@@ -679,10 +790,24 @@ setInterval(() => {
 }, 1000);
 
 /* ================= AUTHENTICATION ================= */
-function handleLogin() {
+window.handleLogin = async function() {
   const idInput = document.getElementById('loginIdentifier').value.trim();
   const passInput = document.getElementById('loginPassword').value.trim();
   const errEl = document.getElementById('loginError');
+
+  // Always pull latest cloud staff roster before validating login on a new phone
+  if (stateDocRef) {
+    try {
+      updateSyncBadge(true, 'Verifying with Cloud...');
+      const snap = await getDoc(stateDocRef);
+      if (snap.exists() && Array.isArray(snap.data().staff)) {
+        state = { ...defaultState(), ...snap.data() };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+      updateSyncBadge(true, 'Live Cloud Synced');
+    } catch (e) {}
+  }
+
   const user = state.staff.find(s =>
     s.status === 'active' &&
     (s.id.toLowerCase() === idInput.toLowerCase() || s.phone === idInput) &&
@@ -694,22 +819,22 @@ function handleLogin() {
     return;
   }
   errEl.style.display = 'none';
-  state.currentUserId = user.id;
-  state.activeTab = 'dash';
-  saveState();
+  currentUserId = user.id;
+  sessionStorage.setItem('pm_v4_2_uid', user.id);
+  activeTab = 'dash';
   bootApp();
-}
+};
 
-function logout() {
-  state.currentUserId = null;
-  saveState();
+window.logout = function() {
+  currentUserId = null;
+  sessionStorage.removeItem('pm_v4_2_uid');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
   document.getElementById('loginPassword').value = '';
-}
+};
 
 function currentUser() {
-  return state.staff.find(s => s.id === state.currentUserId) || null;
+  return state.staff.find(s => s.id === currentUserId) || null;
 }
 
 function bootApp() {
@@ -727,13 +852,14 @@ function bootApp() {
 }
 
 function renderHeaderUserPill(u) {
+  if (!u) return;
   const av = u.photo
     ? `<img src="${u.photo}" class="avatar" style="width:26px;height:26px;" />`
     : `<span class="avatar" style="width:26px;height:26px;font-size:11px;">${u.name.slice(0,2).toUpperCase()}</span>`;
   document.getElementById('userPill').innerHTML = `${av} <strong>${u.name}</strong> <span class="badge b-info">${ROLE_LABELS[u.role]}</span>`;
 }
 
-function editStoreName() {
+window.editStoreName = function() {
   if (currentUser()?.role !== 'manager') return;
   const n = prompt('Enter Store Name:', state.storeName);
   if (n && n.trim()) {
@@ -741,7 +867,7 @@ function editStoreName() {
     saveState();
     bootApp();
   }
-}
+};
 
 /* ================= NAVIGATION ================= */
 function renderNav() {
@@ -756,28 +882,27 @@ function renderNav() {
     { id: 'chat', label: dict.tab_chat }
   ];
   document.getElementById('mainNav').innerHTML = tabs.map(t =>
-    `<button class="tab-btn ${state.activeTab === t.id ? 'active' : ''}" onclick="switchTab('${t.id}')">${t.label}</button>`
+    `<button class="tab-btn ${activeTab === t.id ? 'active' : ''}" onclick="switchTab('${t.id}')">${t.label}</button>`
   ).join('');
 }
 
-function switchTab(id) {
-  state.activeTab = id;
-  saveState();
+window.switchTab = function(id) {
+  activeTab = id;
   renderNav();
   renderApp();
-}
+};
 
 function renderApp() {
   const u = currentUser();
   if (!u) return;
   const container = document.getElementById('tabContent');
-  if (state.activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
-  else if (state.activeTab === 'sop') container.innerHTML = renderSopTab(u);
-  else if (state.activeTab === 'eod') container.innerHTML = renderEodTab(u);
-  else if (state.activeTab === 'sales') container.innerHTML = renderSalesTab(u);
-  else if (state.activeTab === 'staff') container.innerHTML = renderStaffTab(u);
-  else if (state.activeTab === 'ai') container.innerHTML = renderAiBuddyTab(u);
-  else if (state.activeTab === 'chat') container.innerHTML = renderChatTab(u);
+  if (activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
+  else if (activeTab === 'sop') container.innerHTML = renderSopTab(u);
+  else if (activeTab === 'eod') container.innerHTML = renderEodTab(u);
+  else if (activeTab === 'sales') container.innerHTML = renderSalesTab(u);
+  else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
+  else if (activeTab === 'ai') container.innerHTML = renderAiBuddyTab(u);
+  else if (activeTab === 'chat') container.innerHTML = renderChatTab(u);
 }
 
 /* ================= HELPER: GET STAFF CHECKLIST & TASKS ================= */
@@ -803,10 +928,7 @@ function getStaffProgressSummary(s) {
   const tasks = getStaffTasksForToday(s);
   const nowHHMM = new Date().toTimeString().slice(0, 5);
 
-  let completed = 0;
-  let pending = 0;
-  let overdue = 0;
-  let proofs = 0;
+  let completed = 0, pending = 0, overdue = 0, proofs = 0;
   const pendingNames = [];
 
   sops.forEach(item => {
@@ -840,6 +962,8 @@ function getStaffProgressSummary(s) {
 /* ================= 1. DASHBOARD & LIVE TRACKER TAB ================= */
 let dashRoleFilter = 'all';
 let dashStatusFilter = 'all';
+window.setDashRoleFilter = v => { dashRoleFilter = v; renderApp(); };
+window.setDashStatusFilter = v => { dashStatusFilter = v; renderApp(); };
 
 function renderDashboardTab(u) {
   const isMgr = u.role === 'manager';
@@ -905,14 +1029,14 @@ function renderDashboardTab(u) {
         </div>
 
         <div class="row" style="margin-bottom:12px;">
-          <select onchange="dashRoleFilter=this.value; renderApp();" style="width:auto;">
+          <select onchange="setDashRoleFilter(this.value)" style="width:auto;">
             <option value="all" ${dashRoleFilter==='all'?'selected':''}>All Roles</option>
             <option value="head_cashier" ${dashRoleFilter==='head_cashier'?'selected':''}>Head Cashier</option>
             <option value="cashier" ${dashRoleFilter==='cashier'?'selected':''}>Cashier</option>
             <option value="team_leader" ${dashRoleFilter==='team_leader'?'selected':''}>Team Leader</option>
             <option value="sales_associate" ${dashRoleFilter==='sales_associate'?'selected':''}>Sales Associate</option>
           </select>
-          <select onchange="dashStatusFilter=this.value; renderApp();" style="width:auto;">
+          <select onchange="setDashStatusFilter(this.value)" style="width:auto;">
             <option value="all" ${dashStatusFilter==='all'?'selected':''}>All Status (Complete & Pending)</option>
             <option value="pending" ${dashStatusFilter==='pending'?'selected':''}>⏳ Pending Only</option>
             <option value="completed" ${dashStatusFilter==='completed'?'selected':''}>✅ 100% Completed Only</option>
@@ -1102,7 +1226,7 @@ function renderStaffChecklistItems(s, canSubmit) {
 
 /* ================= PHOTO PROOF CAPTURE & LIGHTBOX ================= */
 let tempProofDataUrl = '';
-function openProofModal(staffId, itemId, itemType, label) {
+window.openProofModal = function(staffId, itemId, itemType, label) {
   tempProofDataUrl = '';
   document.getElementById('proofStaffId').value = staffId;
   document.getElementById('proofItemId').value = itemId;
@@ -1111,19 +1235,19 @@ function openProofModal(staffId, itemId, itemType, label) {
   document.getElementById('proofNote').value = '';
   document.getElementById('proofPreviewWrap').classList.add('hidden');
   document.getElementById('proofModal').classList.add('open');
-}
+};
 
-function handleProofFile(e) {
+window.handleProofFile = function(e) {
   const file = e.target.files[0];
   if (!file) return;
-  compressImage(file, 480, 0.72, dataUrl => {
+  compressImage(file, 420, 0.65, dataUrl => {
     tempProofDataUrl = dataUrl;
     document.getElementById('proofPreviewImg').src = dataUrl;
     document.getElementById('proofPreviewWrap').classList.remove('hidden');
   });
-}
+};
 
-function confirmProofSubmission() {
+window.confirmProofSubmission = function() {
   const staffId = document.getElementById('proofStaffId').value;
   const itemId = document.getElementById('proofItemId').value;
   const itemType = document.getElementById('proofItemType').value;
@@ -1154,9 +1278,9 @@ function confirmProofSubmission() {
   saveState();
   closeModal('proofModal');
   renderApp();
-}
+};
 
-function openInspectModal(staffId, itemId, itemType) {
+window.openInspectModal = function(staffId, itemId, itemType) {
   const today = todayStr();
   const s = state.staff.find(x => x.id === staffId);
   let rec = null, title = '';
@@ -1183,9 +1307,9 @@ function openInspectModal(staffId, itemId, itemType) {
     <button class="btn-ghost btn-sm" onclick="closeModal('inspectModal')">Close</button>
   `;
   document.getElementById('inspectModal').classList.add('open');
-}
+};
 
-function requestReupload(staffId, title) {
+window.requestReupload = function(staffId, title) {
   state.chatMessages.push({
     id: 'm' + Date.now(),
     channel: 'all',
@@ -1198,18 +1322,18 @@ function requestReupload(staffId, title) {
   saveState();
   closeModal('inspectModal');
   alert('Re-upload notification sent to staff in Team Chat!');
-}
+};
 
-function openStaffDetailModal(staffId) {
+window.openStaffDetailModal = function(staffId) {
   const s = state.staff.find(x => x.id === staffId);
   if (!s) return;
   document.getElementById('detailModalTitle').textContent = `${s.name} (${s.id}) — Full SOP & Task Proofs`;
   document.getElementById('staffDetailBody').innerHTML = renderStaffChecklistItems(s, false);
   document.getElementById('staffDetailModal').classList.add('open');
-}
+};
 
 /* ================= ASSIGN TASK (MANAGER ONLY) ================= */
-function openAssignTaskModal(preselectStaffId) {
+window.openAssignTaskModal = function(preselectStaffId) {
   if (currentUser()?.role !== 'manager') return;
   const sel = document.getElementById('taskTargetSelect');
   const activeStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
@@ -1229,9 +1353,9 @@ function openAssignTaskModal(preselectStaffId) {
   document.getElementById('taskTitleHi').value = '';
   document.getElementById('taskTitleBn').value = '';
   document.getElementById('assignTaskModal').classList.add('open');
-}
+};
 
-function submitAssignedTask() {
+window.submitAssignedTask = function() {
   if (currentUser()?.role !== 'manager') return;
   const rawTarget = document.getElementById('taskTargetSelect').value;
   const titleEn = document.getElementById('taskTitleEn').value.trim();
@@ -1253,7 +1377,7 @@ function submitAssignedTask() {
   saveState();
   closeModal('assignTaskModal');
   renderApp();
-}
+};
 
 /* ================= 3. 10-DIVISION EOD REPORT TAB ================= */
 function renderEodTab(u) {
@@ -1286,7 +1410,7 @@ function renderEodTab(u) {
           Grand Total: <strong>₹0</strong> | Kids Subtotal (Boys+Girls+Infant): <strong>₹0</strong> | ATV: <strong>₹0</strong> | Basket Size (ABS): <strong>0.00</strong> | Conversion: <strong>0%</strong>
         </div>
         <div class="row mt-12" style="justify-content:flex-end;">
-          <button class="btn-primary" onclick="submitEodReport()">💾 Save 10-Division EOD Report</button>
+          <button class="btn-primary" onclick="submitEodReport()">💾 Save & Sync 10-Division EOD</button>
         </div>
       </div>
     `;
@@ -1339,7 +1463,7 @@ function renderEodTab(u) {
   return html;
 }
 
-function calcEodPreview() {
+window.calcEodPreview = function() {
   let tot = 0, kids = 0;
   document.querySelectorAll('.eod-div-inp').forEach(inp => {
     const val = Number(inp.value || 0);
@@ -1356,9 +1480,9 @@ function calcEodPreview() {
   document.getElementById('eodLiveCalc').innerHTML = `
     Grand Total: <strong>₹${tot.toLocaleString('en-IN')}</strong> | Kids Subtotal: <strong>₹${kids.toLocaleString('en-IN')}</strong> | ATV: <strong>₹${atv}</strong> | Basket Size: <strong>${abs}</strong> | Conversion: <strong>${conv}%</strong>
   `;
-}
+};
 
-function submitEodReport() {
+window.submitEodReport = function() {
   const divisions = {};
   document.querySelectorAll('.eod-div-inp').forEach(inp => {
     divisions[inp.getAttribute('data-div')] = Number(inp.value || 0);
@@ -1374,16 +1498,16 @@ function submitEodReport() {
   });
   saveState();
   renderApp();
-}
+};
 
-function deleteEod(id) {
+window.deleteEod = function(id) {
   if (currentUser()?.role !== 'manager') return;
   state.eodReports = state.eodReports.filter(r => r.id !== id);
   saveState();
   renderApp();
-}
+};
 
-function exportEodCsv() {
+window.exportEodCsv = function() {
   const headers = ['Date', ...DIVISIONS, 'GrandTotal', 'Bills', 'Footfall', 'Units', 'SubmittedBy'];
   const rows = state.eodReports.map(r => {
     const vals = DIVISIONS.map(d => r.divisions[d] || 0);
@@ -1391,7 +1515,7 @@ function exportEodCsv() {
     return [r.date, ...vals, tot, r.memos, r.footfall, r.units, r.submittedBy].join(',');
   });
   downloadText('PRO_MANAGER_10_Division_EOD.csv', [headers.join(','), ...rows].join('\n'), 'text/csv');
-}
+};
 
 /* ================= 4. DAILY SALES & MANAGER 5-STAR RATING TAB ================= */
 function renderSalesTab(u) {
@@ -1412,7 +1536,7 @@ function renderSalesTab(u) {
           <div class="form-group"><label>Sale Amount (₹)</label><input type="number" id="saleAmt" placeholder="12500" /></div>
           <div class="form-group"><label>Cash Memos / Bills</label><input type="number" id="saleBills" placeholder="8" /></div>
         </div>
-        <button class="btn-primary" onclick="submitDailySale()">➕ Record Sale Entry</button>
+        <button class="btn-primary" onclick="submitDailySale()">➕ Record & Sync Sale</button>
       </div>
     `;
   }
@@ -1465,7 +1589,7 @@ function renderSalesTab(u) {
   return html;
 }
 
-function submitDailySale() {
+window.submitDailySale = function() {
   const staffId = document.getElementById('saleStaffId')?.value;
   const amount = Number(document.getElementById('saleAmt').value || 0);
   const bills = Number(document.getElementById('saleBills').value || 0);
@@ -1481,17 +1605,17 @@ function submitDailySale() {
   });
   saveState();
   renderApp();
-}
+};
 
-function verifySale(id) {
+window.verifySale = function(id) {
   if (currentUser()?.role !== 'manager') return;
   const e = state.salesEntries.find(x => x.id === id);
   if (e) e.status = 'verified';
   saveState();
   renderApp();
-}
+};
 
-function submitManagerRating() {
+window.submitManagerRating = function() {
   if (currentUser()?.role !== 'manager') return;
   const staffId = document.getElementById('rateStaffId')?.value;
   if (!staffId) return;
@@ -1507,19 +1631,21 @@ function submitManagerRating() {
   saveState();
   alert('Manager 5-Star Rating saved!');
   renderApp();
-}
+};
 
 /* ================= 5. STAFF DIRECTORY & MANAGER CREDENTIALS VAULT ================= */
 let showVaultPasswords = true;
+window.toggleVaultPasswords = function() { showVaultPasswords = !showVaultPasswords; renderApp(); };
+
 function renderStaffTab(u) {
   const isMgr = u.role === 'manager';
   return `
     <div class="card">
       <div class="card-title">
-        <span>👥 Store Staff Directory (Unlimited 50+ Support) ${isMgr ? '• 🔑 Manager Credentials Vault' : ''}</span>
+        <span>👥 Store Staff Directory (Cloud Synced • 50+ Support) ${isMgr ? '• 🔑 Manager Credentials Vault' : ''}</span>
         ${isMgr ? `
           <div class="row">
-            <button class="btn-ghost btn-sm" onclick="showVaultPasswords=!showVaultPasswords; renderApp();">${showVaultPasswords ? '🙈 Mask Passwords' : '👁️ Show Passwords'}</button>
+            <button class="btn-ghost btn-sm" onclick="toggleVaultPasswords()">${showVaultPasswords ? '🙈 Mask Passwords' : '👁️ Show Passwords'}</button>
             <button class="btn-ghost btn-sm" onclick="openBulkModal()">⚡ Bulk Add 50+</button>
             <button class="btn-primary btn-sm" onclick="openStaffModal()">➕ Add New Staff</button>
           </div>
@@ -1550,7 +1676,7 @@ function renderStaffTab(u) {
                       <div style="font-family:monospace; font-size:12px;">
                         ID: <strong>${s.id}</strong> | Ph: <strong>${s.phone}</strong><br>
                         Pass: <strong>${showVaultPasswords ? s.password : '••••••••'}</strong>
-                        <button class="btn-ghost btn-sm" style="margin-left:6px;" onclick="copyCreds('${s.id}','${s.phone}','${s.password}')">📋 Copy</button>
+                        <button class="btn-ghost btn-sm" style="margin-left:6px;" onclick="copyCreds('${s.name.replace(/'/g,"")}','${s.id}','${s.phone}','${s.password}')">📋 Copy Invite</button>
                       </div>
                     </td>
                     <td>
@@ -1570,15 +1696,17 @@ function renderStaffTab(u) {
   `;
 }
 
-function copyCreds(id, phone, pass) {
-  navigator.clipboard?.writeText(`ID: ${id} | Phone: ${phone} | Password: ${pass}`);
-  alert(`Copied credentials for ${id}!`);
-}
+window.copyCreds = function(name, id, phone, pass) {
+  const url = window.location.origin + window.location.pathname;
+  const msg = `Hello ${name}, login to ${state.storeName} PRO MANAGER:\nLink: ${url}\nStaff ID: ${id} (or Phone: ${phone})\nPassword: ${pass}`;
+  navigator.clipboard?.writeText(msg);
+  alert(`Copied login link & credentials for ${name} (${id})! Paste it in WhatsApp to share.`);
+};
 
 let tempStaffPhoto = '';
 let tempGeneratedSop = [];
 
-function openStaffModal(editId) {
+window.openStaffModal = function(editId) {
   if (currentUser()?.role !== 'manager') return;
   document.getElementById('stDivision').innerHTML = DIVISIONS.map(d => `<option value="${d}">${d}</option>`).join('');
   renderDesignationChips();
@@ -1620,7 +1748,7 @@ function openStaffModal(editId) {
   }
   renderAiSopPreview();
   document.getElementById('staffModal').classList.add('open');
-}
+};
 
 function renderDesignationChips() {
   document.getElementById('desigChips').innerHTML = state.customDesignations.map(d =>
@@ -1628,25 +1756,25 @@ function renderDesignationChips() {
   ).join('');
 }
 
-function saveCustomDesignationPreset() {
+window.saveCustomDesignationPreset = function() {
   const val = document.getElementById('stDesig').value.trim();
   if (val && !state.customDesignations.includes(val)) {
     state.customDesignations.push(val);
     saveState();
     renderDesignationChips();
   }
-}
+};
 
-function onRoleOrDesigChange() {
+window.onRoleOrDesigChange = function() {
   const role = document.getElementById('stRole').value;
   const desig = document.getElementById('stDesig').value;
   tempGeneratedSop = generateAiSopForDesignation(role, desig);
   renderAiSopPreview();
-}
+};
 
-function regenerateAiSopPreview() {
+window.regenerateAiSopPreview = function() {
   onRoleOrDesigChange();
-}
+};
 
 function renderAiSopPreview() {
   document.getElementById('aiSopPreviewList').innerHTML = tempGeneratedSop.map(item =>
@@ -1654,13 +1782,13 @@ function renderAiSopPreview() {
   ).join('');
 }
 
-function handleStaffPhotoUpload(e) {
+window.handleStaffPhotoUpload = function(e) {
   const f = e.target.files[0];
   if (!f) return;
-  compressImage(f, 200, 0.75, url => { tempStaffPhoto = url; });
-}
+  compressImage(f, 180, 0.7, url => { tempStaffPhoto = url; });
+};
 
-function saveStaffMember() {
+window.saveStaffMember = function() {
   if (currentUser()?.role !== 'manager') return;
   const origId = document.getElementById('editStaffOrigId').value;
   const id = document.getElementById('stId').value.trim();
@@ -1711,25 +1839,25 @@ function saveStaffMember() {
   saveState();
   closeModal('staffModal');
   renderApp();
-}
+};
 
-function deleteStaff(id) {
+window.deleteStaff = function(id) {
   if (currentUser()?.role !== 'manager' || id === 'MGR-01') return;
   if (!confirm('Delete this staff member?')) return;
   state.staff = state.staff.filter(s => s.id !== id);
   saveState();
   renderApp();
-}
+};
 
-function openBulkModal() { document.getElementById('bulkModal').classList.add('open'); }
-function fillSample50Bulk() {
+window.openBulkModal = function() { document.getElementById('bulkModal').classList.add('open'); };
+window.fillSample50Bulk = function() {
   const lines = [];
   for (let i = 1; i <= 10; i++) {
     lines.push(`Associate ${i}, 98000001${String(i).padStart(2,'0')}, sales_associate, ${DIVISIONS[(i-1)%10]}, Sales Associate, pass${100+i}`);
   }
   document.getElementById('bulkCsvInput').value = lines.join('\n');
-}
-function processBulkStaff() {
+};
+window.processBulkStaff = function() {
   if (currentUser()?.role !== 'manager') return;
   const lines = document.getElementById('bulkCsvInput').value.split('\n').map(x => x.trim()).filter(Boolean);
   let added = 0;
@@ -1751,24 +1879,26 @@ function processBulkStaff() {
   });
   saveState();
   closeModal('bulkModal');
-  alert(`Successfully imported ${added} staff members with AI-assigned SOP checklists!`);
+  alert(`Successfully imported & synced ${added} staff members!`);
   renderApp();
-}
+};
 
 /* ================= 6. AI BUDDY (AI बडी) — LIVE FORMULA & 4-PART COACH ================= */
 let aiBuddyLang = 'en';
+window.setAiBuddyLang = v => { aiBuddyLang = v; };
+
 function renderAiBuddyTab(u) {
   return `
     <div class="card">
       <div class="card-title">
         <span>🤖 AI Buddy (AI बडी) — Retail Formula Solver & Store Management Coach</span>
-        <select onchange="aiBuddyLang=this.value" style="width:auto;">
+        <select onchange="setAiBuddyLang(this.value)" style="width:auto;">
           <option value="en" ${aiBuddyLang==='en'?'selected':''}>🌐 English</option>
           <option value="hi" ${aiBuddyLang==='hi'?'selected':''}>🌐 हिंदी (Hindi)</option>
           <option value="bn" ${aiBuddyLang==='bn'?'selected':''}>🌐 বাংলা (Bengali)</option>
         </select>
       </div>
-      <p class="kpi-sub">Ask any retail question or enter numbers to calculate formulas (e.g. <em>"Calculate ATV and ABS for sales 65000 bills 32 units 80"</em>, <em>"Margin for cost 450 selling 799"</em>, <em>"How to improve conversion rate?"</em>, <em>"How to handle price objection?"</em>).</p>
+      <p class="kpi-sub">Ask any retail question or enter numbers to calculate formulas (e.g. <em>"Calculate ATV and ABS for sales 65000 bills 32 units 80"</em>, <em>"Margin for cost 450 selling 799"</em>, <em>"How to improve conversion rate?"</em>).</p>
 
       <div class="row mt-12" style="gap:6px;">
         <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate ATV and ABS for sales 65000 bills 32 units 80')">🧮 ATV & Basket Size</button>
@@ -1806,19 +1936,19 @@ function renderAiBuddyTab(u) {
   `;
 }
 
-function askPresetAi(q) {
+window.askPresetAi = function(q) {
   document.getElementById('aiQueryInput').value = q;
   runAiBuddy();
-}
+};
 
-function runAiBuddy() {
+window.runAiBuddy = function() {
   const q = document.getElementById('aiQueryInput').value.trim();
   if (!q) return;
   const res = generateAiBuddyResponse(q, aiBuddyLang);
   state.aiHistory.push({ q, ...res });
   saveState();
   renderApp();
-}
+};
 
 function generateAiBuddyResponse(q, lang) {
   const low = q.toLowerCase();
@@ -1919,13 +2049,15 @@ function generateAiBuddyResponse(q, lang) {
 
 /* ================= 7. INTERNAL TEAM CHAT TAB ================= */
 let activeChatChannel = 'all';
+window.setChatChannel = v => { activeChatChannel = v; renderApp(); };
+
 function renderChatTab(u) {
   const msgs = state.chatMessages.filter(m => m.channel === activeChatChannel);
   return `
     <div class="card">
       <div class="card-title">
-        <span>💬 Store Team Chat & Floor Coordination</span>
-        <select onchange="activeChatChannel=this.value; renderApp();" style="width:auto;">
+        <span>💬 Store Team Chat & Floor Coordination (Live Synced)</span>
+        <select onchange="setChatChannel(this.value)" style="width:auto;">
           <option value="all" ${activeChatChannel==='all'?'selected':''}># All-Staff Store Floor</option>
           <option value="leaders" ${activeChatChannel==='leaders'?'selected':''}># Managers & Team Leaders</option>
           <option value="cash" ${activeChatChannel==='cash'?'selected':''}># Billing & Cash Operations</option>
@@ -1954,12 +2086,12 @@ function renderChatTab(u) {
   `;
 }
 
-function sendQuickChat(txt) {
+window.sendQuickChat = function(txt) {
   document.getElementById('chatInput').value = txt;
   sendChatMsg();
-}
+};
 
-function sendChatMsg() {
+window.sendChatMsg = function() {
   const inp = document.getElementById('chatInput');
   const txt = inp.value.trim();
   if (!txt) return;
@@ -1975,7 +2107,7 @@ function sendChatMsg() {
   });
   saveState();
   renderApp();
-}
+};
 
 /* ================= ALARM ENGINE, CELEBRATIONS & UTILITIES ================= */
 let snoozedUntil = 0;
@@ -1998,20 +2130,20 @@ function checkAutoOverdueAlarms() {
   }
 }
 
-function testAlarmModal() {
+window.testAlarmModal = function() {
   triggerAlarmSound();
   document.getElementById('alarmTitle').textContent = '⏰ OVERDUE SOP / TASK ALARM TEST';
   document.getElementById('alarmBody').textContent = 'Automatic deadline reminder triggered with sound & vibration. Staff must submit photo evidence.';
   document.getElementById('alarmActionBtn').onclick = () => closeModal('alarmModal');
   document.getElementById('alarmModal').classList.add('open');
-}
+};
 
-function snoozeAlarm() {
+window.snoozeAlarm = function() {
   snoozedUntil = Date.now() + 5 * 60 * 1000;
   closeModal('alarmModal');
-}
+};
 
-function nudgeStaff(staffId) {
+window.nudgeStaff = function(staffId) {
   const s = state.staff.find(x => x.id === staffId);
   triggerAlarmSound();
   state.chatMessages.push({
@@ -2025,7 +2157,7 @@ function nudgeStaff(staffId) {
   });
   saveState();
   alert(`Alarm reminder & notification sent to ${s?.name}!`);
-}
+};
 
 function triggerAlarmSound() {
   try {
@@ -2060,7 +2192,7 @@ function renderCelebrations() {
   }).join('');
 }
 
-function wishStaff(id) {
+window.wishStaff = function(id) {
   const key = `${todayStr()}_${currentUser().id}_${id}`;
   if (state.wishedToday[key]) { alert('You already sent wishes today!'); return; }
   state.wishedToday[key] = true;
@@ -2068,7 +2200,7 @@ function wishStaff(id) {
   if (s) s.xp = (s.xp || 0) + 50;
   saveState();
   alert(`Warm wishes & +50 Bonus XP sent to ${s?.name}!`);
-}
+};
 
 function compressImage(file, maxDim, quality, cb) {
   const reader = new FileReader();
@@ -2088,11 +2220,11 @@ function compressImage(file, maxDim, quality, cb) {
   reader.readAsDataURL(file);
 }
 
-function exportJsonBackup() {
+window.exportJsonBackup = function() {
   downloadText(`PRO_MANAGER_Backup_${todayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
-}
+};
 
-function importJsonBackup(e) {
+window.importJsonBackup = function(e) {
   const f = e.target.files[0];
   if (!f) return;
   const r = new FileReader();
@@ -2101,11 +2233,11 @@ function importJsonBackup(e) {
       state = { ...defaultState(), ...JSON.parse(ev.target.result) };
       saveState();
       bootApp();
-      alert('Backup restored successfully!');
+      alert('Backup restored & synced to Cloud!');
     } catch (err) { alert('Invalid JSON backup file.'); }
   };
   r.readAsText(f);
-}
+};
 
 function downloadText(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
@@ -2115,12 +2247,13 @@ function downloadText(filename, content, mime) {
   a.click();
 }
 
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
 
 /* ================= BOOT ================= */
 setTheme(state.theme || 'default');
 setLang(state.lang || 'en');
-if (state.currentUserId && currentUser()) {
+initFirebaseSync();
+if (currentUserId && currentUser()) {
   bootApp();
 }
 </script>
