@@ -3447,6 +3447,39 @@ try {
 
 <script>
 (function() {
+  function renderStandaloneFallbackDashboard(matched) {
+    var tabContent = document.getElementById('tabContent');
+    var nav = document.getElementById('mainNav');
+    var hName = document.getElementById('headerStoreName');
+    var pill = document.getElementById('userPill');
+    var syncStatus = document.getElementById('appSyncStatus');
+    var raw = localStorage.getItem('pm_v4_2_state');
+    var st = null;
+    try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
+    var staffList = (st && Array.isArray(st.staff) && st.staff.length) ? st.staff : [matched];
+
+    if (hName) hName.textContent = (st && st.storeName) ? st.storeName : 'RETAIL STORE';
+    if (syncStatus) syncStatus.textContent = 'Ready — Local & Cloud Active';
+    if (pill) {
+      pill.innerHTML = '<strong>' + (matched.name || matched.id) + '</strong> <span class="badge b-info">' + (matched.role || 'Staff') + '</span>';
+    }
+    if (nav && !nav.innerHTML.trim()) {
+      nav.innerHTML = '<button class="tab-btn active" type="button">📊 Dashboard</button>';
+    }
+    if (tabContent) {
+      tabContent.innerHTML =
+        '<div class="card">' +
+          '<div class="card-title"><span>✅ Logged In: ' + (matched.name || matched.id) + ' (' + matched.id + ')</span></div>' +
+          '<p class="kpi-sub">Your existing staff records (' + staffList.length + ') and credentials are preserved. Use <strong>Sync Now</strong> in the header to sync with cloud.</p>' +
+          '<div class="table-wrap mt-12"><table><thead><tr><th>Staff ID</th><th>Name</th><th>Phone</th><th>Role</th></tr></thead><tbody>' +
+          staffList.map(function(s) {
+            return '<tr><td><strong>' + (s.id || '') + '</strong></td><td>' + (s.name || '') + '</td><td>' + (s.phone || '-') + '</td><td>' + (s.role || '') + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+        '</div>';
+    }
+  }
+
   function ensureFallbackReady() {
     if (typeof window.toggleCloudAuthBox !== 'function') {
       window.toggleCloudAuthBox = function() {
@@ -3464,6 +3497,15 @@ try {
       window.closeModal = function(id) {
         var m = document.getElementById(id);
         if (m) m.classList.remove('open');
+      };
+    }
+    if (typeof window.logout !== 'function') {
+      window.logout = function() {
+        sessionStorage.removeItem('pm_v4_2_uid');
+        var loginScreen = document.getElementById('loginScreen');
+        var appShell = document.getElementById('appShell');
+        if (appShell) appShell.classList.add('hidden');
+        if (loginScreen) loginScreen.classList.remove('hidden');
       };
     }
     if (typeof window.handleLogin !== 'function') {
@@ -3502,11 +3544,31 @@ try {
         var appShell = document.getElementById('appShell');
         if (loginScreen) loginScreen.classList.add('hidden');
         if (appShell) appShell.classList.remove('hidden');
+        renderStandaloneFallbackDashboard(matched);
       };
     }
     var stEl = document.getElementById('loginSyncStatus');
     if (stEl && stEl.textContent === 'Connecting to Cloud Database...') {
       stEl.textContent = 'Ready — Staff ID Login Enabled';
+    }
+    var appShell = document.getElementById('appShell');
+    var tabContent = document.getElementById('tabContent');
+    var savedUid = sessionStorage.getItem('pm_v4_2_uid');
+    if (appShell && !appShell.classList.contains('hidden') && tabContent && !tabContent.innerHTML.trim()) {
+      if (savedUid) {
+        var raw = localStorage.getItem('pm_v4_2_state');
+        var st = null;
+        try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
+        var list = (st && Array.isArray(st.staff)) ? st.staff : [];
+        var found = list.find(function(s) { return s.id === savedUid; });
+        if (found) {
+          renderStandaloneFallbackDashboard(found);
+        } else {
+          window.logout();
+        }
+      } else {
+        window.logout();
+      }
     }
   }
   setTimeout(ensureFallbackReady, 1500);
