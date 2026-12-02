@@ -1,7 +1,6 @@
-// Firebase Web App configuration for PRO MANAGER
-// Client-side Firebase config is intended for web apps. Keep Firestore Security Rules enabled.
+// firebase-config.js
 window.PRO_MANAGER_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAoxafNPo3rXlNAHJE0ZA8k4GLSYpZSe4g",
+  apiKey: "AIzaSyAoxafNPu3rTUAHJE02A8k40LSYpZSw4g",
   authDomain: "pro-manager-8b803.firebaseapp.com",
   projectId: "pro-manager-8b803",
   storageBucket: "pro-manager-8b803.firebasestorage.app",
