@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.2 — Live Cloud Sync, 10-Division EOD & Staff Performance System</title>
+<title>PRO MANAGER v4.2.1 — Live Cloud Sync, 10-Division EOD & Staff Performance System</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -154,7 +154,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">MADO BAZAAR</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2</strong> • Live Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2.1</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -187,7 +187,7 @@
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Multi-Device Real-Time Sync • Build v4.2
+      Multi-Device Real-Time Sync • Build v4.2.1
     </p>
   </div>
 </div>
@@ -196,7 +196,7 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.2</span>
+      <span class="brand-badge">PRO MANAGER v4.2.1</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">MADO BAZAAR</strong>
@@ -632,7 +632,7 @@ function defaultState() {
     salesEntries: [],
     ratings: [],
     chatMessages: [
-      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER v4.2! Multi-device live sync is active.', time: '09:30' }
+      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER v4.2.1! Multi-device live sync is active.', time: '09:30' }
     ],
     aiHistory: [],
     wishedToday: {},
@@ -1023,6 +1023,7 @@ function renderDashboardTab(u) {
           <div class="row">
             <button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign Task / Checklist</button>
             <button class="btn-ghost btn-sm" onclick="openStaffModal()">➕ Add Staff</button>
+            <button class="btn-warning btn-sm" onclick="migrateOldLocalData()">📥 Import Old v4.1 Staff</button>
             <button class="btn-ghost btn-sm" onclick="exportJsonBackup()">⬇️ Backup JSON</button>
             <label class="btn-ghost btn-sm" style="cursor:pointer;">⬆️ Restore JSON<input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" /></label>
           </div>
@@ -2219,6 +2220,41 @@ function compressImage(file, maxDim, quality, cb) {
   };
   reader.readAsDataURL(file);
 }
+
+
+window.migrateOldLocalData = function() {
+  if (currentUser()?.role !== 'manager') return;
+  const legacyKeys = ['pm_v4_1_state', 'pm_v4_state'];
+  let importedCount = 0;
+  legacyKeys.forEach(k => {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) return;
+      const oldData = JSON.parse(raw);
+      if (Array.isArray(oldData.staff)) {
+        oldData.staff.forEach(st => {
+          if (st.id === 'MGR-01') return;
+          if (!state.staff.some(x => x.id.toLowerCase() === st.id.toLowerCase() || x.phone === st.phone)) {
+            state.staff.push(st);
+            importedCount++;
+          }
+        });
+      }
+      if (Array.isArray(oldData.customDesignations)) {
+        oldData.customDesignations.forEach(d => {
+          if (!state.customDesignations.includes(d)) state.customDesignations.push(d);
+        });
+      }
+    } catch (e) {}
+  });
+  if (importedCount > 0) {
+    saveState();
+    renderApp();
+    alert(`Successfully migrated ${importedCount} staff member(s) from v4.1 into Live Cloud Sync!`);
+  } else {
+    alert('No unmigrated v4.1 staff found in this browser. If you saved a JSON backup file earlier, use "⬆️ Restore JSON" next to it.');
+  }
+};
 
 window.exportJsonBackup = function() {
   downloadText(`PRO_MANAGER_Backup_${todayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
