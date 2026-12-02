@@ -186,7 +186,7 @@
       <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
     </div>
     <div class="form-group" style="margin-bottom:8px;">
-      <label style="cursor:pointer; color:var(--primary);" onclick="toggleCloudAuthBox()">☁️ Cloud Member Email Sign-In (For Strict Firestore Rules)</label>
+      <button type="button" class="btn-ghost btn-sm" style="width:100%; color:var(--primary); border-color:var(--primary);" onclick="toggleCloudAuthBox()">☁️ Cloud Member Email Sign-In (For Strict Firestore Rules)</button>
       <div id="cloudAuthBox" class="hidden mt-8" style="padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);">
         <input type="email" id="cloudAuthEmail" placeholder="Member Email (e.g. manager@store.com)" style="margin-bottom:8px;" />
         <input type="password" id="cloudAuthPass" placeholder="Firebase Auth Password" onkeydown="if(event.key==='Enter') handleCloudAuthSignIn()" />
