@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.3.2 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
+<title>PRO MANAGER v4.2.9 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -155,7 +155,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.2</strong> • Live Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2.9</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -185,19 +185,11 @@
       <label data-i18n="login_pass_lbl">Password</label>
       <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
     </div>
-    <div class="form-group" style="margin-bottom:8px;">
-      <button type="button" class="btn-ghost btn-sm" style="width:100%; color:var(--primary); border-color:var(--primary);" onclick="toggleCloudAuthBox()">☁️ Cloud Member Email Sign-In (For Strict Firestore Rules)</button>
-      <div id="cloudAuthBox" class="hidden mt-8" style="padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);">
-        <input type="email" id="cloudAuthEmail" placeholder="Member Email (e.g. manager@store.com)" style="margin-bottom:8px;" />
-        <input type="password" id="cloudAuthPass" placeholder="Firebase Auth Password" onkeydown="if(event.key==='Enter') handleCloudAuthSignIn()" />
-        <button type="button" class="btn-success btn-sm mt-8" style="width:100%;" onclick="handleCloudAuthSignIn()">☁️ Connect Cloud Member Session</button>
-      </div>
-    </div>
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Retail Playground • Live Sync • Build v4.3.2
+      Retail Playground • Live Sync • Build v4.2.9
     </p>
   </div>
 </div>
@@ -206,7 +198,7 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.3.2</span>
+      <span class="brand-badge">PRO MANAGER v4.2.9</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">RETAIL STORE</strong>
@@ -411,68 +403,51 @@
   </div>
 </div>
 
-<!-- 4. Photo Proof Capture / Upload Modal (1 to 6 Photos + Yes / No / Custom Option) -->
+<!-- 4. Photo Proof Capture / Upload Modal -->
 <div id="proofModal" class="modal-backdrop">
   <div class="modal">
     <div class="card-title">
-      <span>📸 Submit Task / SOP Response & Photo Evidence (Max 6 Photos)</span>
+      <span>📸 Submit Task / SOP Photo Evidence</span>
       <button class="btn-ghost btn-sm" onclick="closeModal('proofModal')">✕</button>
     </div>
     <p id="proofTaskLabel" style="font-weight:700; margin-bottom:10px;"></p>
     <input type="hidden" id="proofStaffId" />
     <input type="hidden" id="proofItemId" />
     <input type="hidden" id="proofItemType" />
-
-    <div class="form-group">
-      <label>Task / Checklist Status Option *</label>
-      <div class="row" style="gap:8px;">
-        <label class="btn-ghost btn-sm" style="cursor:pointer; flex:1; text-align:center;">
-          <input type="radio" name="taskChoice" value="Yes" checked onchange="onTaskChoiceChange()" style="width:auto; margin-right:5px;" /> ✅ Yes (Complete)
-        </label>
-        <label class="btn-ghost btn-sm" style="cursor:pointer; flex:1; text-align:center;">
-          <input type="radio" name="taskChoice" value="No" onchange="onTaskChoiceChange()" style="width:auto; margin-right:5px;" /> ❌ No (Pending/Not Done)
-        </label>
-        <label class="btn-ghost btn-sm" style="cursor:pointer; flex:1; text-align:center;">
-          <input type="radio" name="taskChoice" value="Custom" onchange="onTaskChoiceChange()" style="width:auto; margin-right:5px;" /> ✍️ Custom Note
-        </label>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label id="proofNoteLabel">Remark / Custom Reason / Note (Optional for Yes, Recommended for No/Custom)</label>
-      <input type="text" id="proofNote" placeholder="e.g. Completed cleanly / Pending due to stock arrival..." />
-    </div>
-
     <div class="grid grid-2">
-      <label class="btn-primary" style="text-align:center; padding:11px; cursor:pointer;">
+      <label class="btn-primary" style="text-align:center; padding:12px; cursor:pointer;">
         📷 Take Live Photo (Camera)
         <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleProofFile(event)" />
       </label>
-      <label class="btn-ghost" style="text-align:center; padding:11px; cursor:pointer;">
-        🖼️ Upload From Gallery (1–6 Photos)
-        <input type="file" accept="image/*" multiple style="display:none;" onchange="handleProofFile(event)" />
+      <label class="btn-ghost" style="text-align:center; padding:12px; cursor:pointer;">
+        🖼️ Upload From Gallery
+        <input type="file" accept="image/*" style="display:none;" onchange="handleProofFile(event)" />
       </label>
     </div>
-    <div style="font-size:12px; color:var(--muted); margin-top:6px;">
-      Uploaded Photos: <strong id="proofCountBadge">0 / 6</strong> (Min 1 photo for Yes/Complete, up to 6 photos max)
+    <div id="proofPreviewWrap" class="mt-12 hidden" style="text-align:center;">
+      <img id="proofPreviewImg" style="max-height:220px; border-radius:12px; border:2px solid var(--success);" />
     </div>
-    <div id="proofPreviewGrid" class="row mt-12" style="gap:8px; flex-wrap:wrap;"></div>
-
-    <div class="row mt-16" style="justify-content:flex-end;">
+    <div class="form-group mt-12">
+      <label>Work Remark / Note</label>
+      <input type="text" id="proofNote" placeholder="e.g. Display refilled and price tags checked" />
+    </div>
+    <div class="row mt-12" style="justify-content:flex-end;">
       <button class="btn-ghost" onclick="closeModal('proofModal')">Cancel</button>
-      <button class="btn-success" onclick="confirmProofSubmission()">✅ Save & Sync Response</button>
+      <button class="btn-success" onclick="confirmProofSubmission()">✅ Verify & Sync Proof</button>
     </div>
   </div>
 </div>
 
-<!-- 5. Lightbox Proof Inspection Modal (Multi-Photo Gallery) -->
+<!-- 5. Lightbox Proof Inspection Modal -->
 <div id="inspectModal" class="modal-backdrop">
-  <div class="modal" style="max-width:720px;">
+  <div class="modal">
     <div class="card-title">
-      <span>🔍 Task Response & Photo Evidence Gallery</span>
+      <span>🔍 Photo Evidence Inspection</span>
       <button class="btn-ghost btn-sm" onclick="closeModal('inspectModal')">✕</button>
     </div>
-    <div id="inspectGallery" class="row" style="gap:10px; justify-content:center; flex-wrap:wrap;"></div>
+    <div style="text-align:center;">
+      <img id="inspectImg" style="max-width:100%; max-height:340px; border-radius:12px; border:1px solid var(--border);" />
+    </div>
     <div id="inspectMeta" class="mt-12" style="font-size:13px; line-height:1.6;"></div>
     <div id="inspectActions" class="row mt-12" style="justify-content:flex-end;"></div>
   </div>
@@ -547,25 +522,7 @@
 </div>
 
 <script type="module">
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(regs) {
-    for (var i = 0; i < regs.length; i++) {
-      regs[i].unregister();
-    }
-  }).catch(function() {});
-}
-if (window.caches && caches.keys) {
-  caches.keys().then(function(names) {
-    for (var i = 0; i < names.length; i++) {
-      if (names[i].indexOf('pro-manager') !== -1 || names[i].indexOf('pm_') !== -1 || names[i].indexOf('workbox') !== -1) {
-        caches.delete(names[i]);
-      }
-    }
-  }).catch(function() {});
-}
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ================= CONSTANTS & TRANSLATIONS ================= */
@@ -610,10 +567,7 @@ const I18N = {
     login_pass_lbl: 'Password',
     login_btn: '🔐 Sign In to PRO MANAGER',
     tab_dash: '📊 Dashboard & Live Tracker',
-    tab_sop: '📸 Tasks & SOP (1–6 Photos)',
-    tab_hourly: '⏱️ Hourly Sale Report',
-    tab_attend: '📅 Monthly Attendance',
-    tab_leader: '🏆 Leaderboard',
+    tab_sop: '📸 Tasks & Photo-Proof SOP',
     tab_wo: '🌴 Week Off Roster',
     tab_eod: '🧾 10-Division EOD Report',
     tab_sales: '💰 Daily Sales & Rating',
@@ -627,9 +581,6 @@ const I18N = {
     login_btn: '🔐 PRO MANAGER में लॉगिन करें',
     tab_dash: '📊 डैशबोर्ड और लाइव ट्रैकर',
     tab_sop: '📸 टास्क और फोटो-प्रूफ SOP',
-    tab_hourly: '⏱️ आवरली सेल रिपोर्ट',
-    tab_attend: '📅 मंथली अटेंडेंस',
-    tab_leader: '🏆 लीडरबोर्ड',
     tab_wo: '🌴 वीक ऑफ रोस्टर',
     tab_eod: '🧾 10-डिवीज़न EOD रिपोर्ट',
     tab_sales: '💰 डेली सेल और रेटिंग',
@@ -643,9 +594,6 @@ const I18N = {
     login_btn: '🔐 PRO MANAGER-এ লগইন করুন',
     tab_dash: '📊 ড্যাশবোর্ড ও লাইভ ট্র্যাকার',
     tab_sop: '📸 টাস্ক ও ফটো-প্রুফ SOP',
-    tab_hourly: '⏱️ আওয়ারলি সেল রিপোর্ট',
-    tab_attend: '📅 মাসিক উপস্থিতি',
-    tab_leader: '🏆 লিডারবোর্ড',
     tab_wo: '🌴 উইক অফ রোস্টার',
     tab_eod: '🧾 ১০-ডিভিশন EOD রিপোর্ট',
     tab_sales: '💰 ডেইলি সেল ও রেটিং',
@@ -785,8 +733,6 @@ function defaultState() {
     staff: [mgr],
     weekOffSchedule: {},
     weekOffAck: {},
-    attendanceLog: {}, // { 'YYYY-MM-DD': { [staffId]: { status: 'P'|'WO', time: '09:30' } } }
-    hourlySalesReports: [], // [{ id, date, slot, sales, bills, footfall, topDiv, note, submittedBy, time }]
     sopCompletions: {},
     assignedTasks: [],
     eodReports: [],
@@ -805,138 +751,66 @@ let state = loadLocalState();
 let currentUserId = sessionStorage.getItem('pm_v4_2_uid') || null;
 let activeTab = 'dash';
 
-function mergePreservingStaff(baseObj, incomingObj) {
-  const base = { ...defaultState(), ...(baseObj || {}) };
-  const inc = incomingObj || {};
-  const merged = { ...base, ...inc };
-
-  const baseStaff = Array.isArray(base.staff) ? base.staff : [];
-  const incStaff = Array.isArray(inc.staff) ? inc.staff : [];
-  const byKey = new Map();
-
-  // Keep every existing local staff member & password unless explicitly matched by ID
-  baseStaff.forEach(s => {
-    if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s });
-  });
-  incStaff.forEach(s => {
-    if (!s || !s.id) return;
-    const key = String(s.id).toLowerCase();
-    const prev = byKey.get(key);
-    // Preserve non-empty password if incoming has blank password
-    const safePass = (s.password && String(s.password).trim() !== '') ? s.password : (prev && prev.password ? prev.password : 'store123');
-    byKey.set(key, { ...(prev || {}), ...s, password: safePass });
-  });
-
-  merged.staff = Array.from(byKey.values());
-  if (merged.staff.length === 0) {
-    merged.staff = defaultState().staff;
-  }
-  return merged;
-}
-
 function loadLocalState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return mergePreservingStaff(defaultState(), JSON.parse(raw));
+    return { ...defaultState(), ...JSON.parse(raw) };
   } catch (e) {
     return defaultState();
   }
 }
 
-function updateSyncBadge(online, labelText) {
-  ['loginSyncDot', 'appSyncDot'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('online', Boolean(online));
-  });
-  ['loginSyncStatus', 'appSyncStatus'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el && labelText) el.textContent = labelText;
-  });
-}
-
-let app = null;
-let auth = null;
 let db = null;
 let stateDocRef = null;
 let isApplyingRemote = false;
 let initialCloudLoaded = false;
-let unsubscribeStateSnap = null;
 
-window.toggleCloudAuthBox = function() {
-  document.getElementById('cloudAuthBox')?.classList.toggle('hidden');
-};
+function updateSyncBadge(online, text) {
+  ['loginSyncDot', 'appSyncDot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('online', online);
+  });
+  ['loginSyncStatus', 'appSyncStatus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
+}
 
-window.handleCloudAuthSignIn = async function() {
-  const email = (document.getElementById('cloudAuthEmail')?.value || '').trim();
-  const pass = (document.getElementById('cloudAuthPass')?.value || '').trim();
-  if (!email || !pass) {
-    alert('Please enter your Cloud Member Email and Password.');
-    return;
-  }
-  if (!auth) {
-    const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
-    if (cfg && cfg.apiKey && cfg.projectId) {
-      try {
-        app = initializeApp(cfg);
-        auth = getAuth(app);
-        db = getFirestore(app);
-      } catch (e) {}
-    }
-  }
-  if (!auth) {
-    alert('Firebase Auth SDK not ready. Local login still works directly with Staff ID / Phone & Password.');
+async function initFirebaseSync() {
+  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.projectId) {
+    updateSyncBadge(false, 'Offline Local Mode (firebase-config.js missing)');
     return;
   }
   try {
-    updateSyncBadge(false, 'Signing in to Cloud Auth...');
-    const cred = await signInWithEmailAndPassword(auth, email, pass);
-    attachCloudStateListeners();
-    updateSyncBadge(true, 'Live Cloud Synced (' + (cred.user?.email || 'Member') + ')');
-    alert('Cloud Member authenticated! Live Firestore sync is now active.');
-  } catch (err) {
-    console.error('Cloud Auth failed:', err);
-    const msg = (err && (err.code || err.message)) ? String(err.code || err.message) : 'Check Email & Password';
-    updateSyncBadge(false, 'Cloud Auth Issue — Staff Login Ready');
-    alert('Cloud Auth error: ' + msg + '\n\nTip: You can still sign in directly with your Staff ID / Phone Number and Password.');
-  }
-};
+    const app = initializeApp(cfg);
+    db = getFirestore(app);
+    const storeId = cfg.storeId || 'pro-manager-main';
+    stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
 
-function attachCloudStateListeners() {
-  if (!db) return;
-  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG || {};
-  const storeId = cfg.storeId || 'pro-manager-main';
-  stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
-
-  if (unsubscribeStateSnap) {
-    try { unsubscribeStateSnap(); } catch (e) {}
-    unsubscribeStateSnap = null;
-  }
-
-  getDoc(stateDocRef).then(async (snap) => {
+    const snap = await getDoc(stateDocRef);
     initialCloudLoaded = true;
     if (snap.exists()) {
       const remoteData = snap.data();
       if (remoteData && Array.isArray(remoteData.staff) && remoteData.staff.length > 0) {
-        state = mergePreservingStaff(state, remoteData);
+        state = { ...defaultState(), ...remoteData };
         state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp();
       }
-      updateSyncBadge(true, 'Live Cloud Synced');
     } else {
       await pushStateToCloud();
-      updateSyncBadge(true, 'Live Cloud Synced');
     }
 
-    unsubscribeStateSnap = onSnapshot(stateDocRef, (docSnap) => {
+    onSnapshot(stateDocRef, (docSnap) => {
       updateSyncBadge(true, 'Live Cloud Synced');
       if (!docSnap.exists()) return;
       const remoteData = docSnap.data();
       if (!remoteData || !Array.isArray(remoteData.staff)) return;
       if ((remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
         isApplyingRemote = true;
-        state = mergePreservingStaff(state, remoteData);
+        state = { ...defaultState(), ...remoteData };
         state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) {
@@ -948,61 +822,12 @@ function attachCloudStateListeners() {
         isApplyingRemote = false;
       }
     }, (err) => {
-      console.error('Firestore snapshot error:', err);
-      if (err && (err.code === 'permission-denied' || String(err.message || '').includes('permission'))) {
-        updateSyncBadge(false, 'Cloud Rules Locked — Local Active');
-      } else {
-        updateSyncBadge(false, 'Sync Paused — Local Active');
-      }
-    });
-  }).catch((err) => {
-    console.error('Firestore getDoc error:', err);
-    initialCloudLoaded = true;
-    if (err && (err.code === 'permission-denied' || String(err.message || '').includes('permission'))) {
-      updateSyncBadge(false, 'Cloud Rules Locked — Local Active');
-    } else {
-      updateSyncBadge(false, 'Offline / Local Mode Active');
-    }
-  });
-}
-
-function setCloudStatusText(online, text) {
-  updateSyncBadge(Boolean(online), text);
-}
-
-async function initFirebaseSync() {
-  // Set immediate ready status so login is never blocked or stuck on Connecting...
-  updateSyncBadge(false, 'Ready — Staff ID Login Enabled');
-
-  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
-  if (!cfg || !cfg.apiKey || !cfg.projectId) {
-    initialCloudLoaded = true;
-    updateSyncBadge(false, 'Local Mode Active (No Config)');
-    return;
-  }
-
-  // Safety timeout: if cloud takes > 3.5s, allow clean login immediately
-  const safetyTimer = setTimeout(() => {
-    initialCloudLoaded = true;
-    if (document.getElementById('loginSyncStatus')?.textContent === 'Connecting to Cloud Database...') {
-      updateSyncBadge(false, 'Ready — Local + Cloud Auth Enabled');
-    }
-  }, 3500);
-
-  try {
-    app = initializeApp(cfg);
-    auth = getAuth(app);
-    db = getFirestore(app);
-
-    onAuthStateChanged(auth, () => {
-      clearTimeout(safetyTimer);
-      attachCloudStateListeners();
+      console.error('Snapshot error:', err);
+      updateSyncBadge(false, 'Sync Warning: Check Internet');
     });
   } catch (e) {
-    clearTimeout(safetyTimer);
     console.error('Firebase init error:', e);
-    initialCloudLoaded = true;
-    updateSyncBadge(false, 'Ready — Local Mode Active');
+    updateSyncBadge(false, 'Cloud Init Error — Local Active');
   }
 }
 
@@ -1015,7 +840,7 @@ async function pushStateToCloud() {
     updateSyncBadge(true, 'Live Cloud Synced');
   } catch (e) {
     console.error('Cloud write failed:', e);
-    updateSyncBadge(false, 'Local Saved (Rules Need Auth)');
+    updateSyncBadge(false, 'Cloud Save Failed (Check Rules/Size)');
   }
 }
 
@@ -1030,26 +855,15 @@ function saveState() {
 }
 
 window.forceCloudPull = async function() {
-  if (!stateDocRef) {
-    alert('Running in Local Mode. Data is saved safely in this browser.');
-    return;
-  }
-  try {
-    updateSyncBadge(true, 'Refreshing from Cloud...');
-    const snap = await getDoc(stateDocRef);
-    if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
-      state = mergePreservingStaff(state, snap.data());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateSyncBadge(true, 'Live Cloud Synced');
-      if (currentUserId) renderApp();
-      alert('Latest store data synced from Cloud!');
-    } else {
-      updateSyncBadge(false, 'Local Mode Active');
-      alert('Synced with local store state.');
-    }
-  } catch (e) {
-    updateSyncBadge(false, 'Local Mode Active');
-    alert('Cloud read restricted by Firestore rules; local data is active and safe.');
+  if (!stateDocRef) { alert('Firebase config not connected.'); return; }
+  updateSyncBadge(true, 'Refreshing from Cloud...');
+  const snap = await getDoc(stateDocRef);
+  if (snap.exists()) {
+    state = { ...defaultState(), ...snap.data() };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateSyncBadge(true, 'Live Cloud Synced');
+    if (currentUserId) renderApp();
+    alert('Latest store data & staff list synced from Cloud!');
   }
 };
 
@@ -1170,24 +984,16 @@ function triggerCelebrationTune() {
 
 /* ================= AUTHENTICATION ================= */
 window.handleLogin = async function() {
-  const idInput = (document.getElementById('loginIdentifier')?.value || '').trim();
-  const passInput = (document.getElementById('loginPassword')?.value || '').trim();
+  const idInput = document.getElementById('loginIdentifier').value.trim();
+  const passInput = document.getElementById('loginPassword').value.trim();
   const errEl = document.getElementById('loginError');
-
-  if (!idInput || !passInput) {
-    if (errEl) {
-      errEl.textContent = 'Please enter both Staff ID / Phone Number and Password.';
-      errEl.style.display = 'block';
-    }
-    return;
-  }
 
   if (stateDocRef) {
     try {
       updateSyncBadge(true, 'Verifying with Cloud...');
       const snap = await getDoc(stateDocRef);
       if (snap.exists() && Array.isArray(snap.data().staff)) {
-        state = mergePreservingStaff(state, snap.data());
+        state = { ...defaultState(), ...snap.data() };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
       updateSyncBadge(true, 'Live Cloud Synced');
@@ -1223,51 +1029,14 @@ function currentUser() {
   return state.staff.find(s => s.id === currentUserId) || null;
 }
 
-function markStaffPresentToday(staffId) {
-  if (!staffId || staffId === 'MGR-01') return;
-  const today = todayStr();
-  if (!state.attendanceLog) state.attendanceLog = {};
-  if (!state.attendanceLog[today]) state.attendanceLog[today] = {};
-  if (!state.attendanceLog[today][staffId]) {
-    state.attendanceLog[today][staffId] = {
-      status: 'P',
-      time: new Date().toTimeString().slice(0, 5)
-    };
-    saveState();
-  }
-}
-
 function bootApp() {
-  let u = currentUser();
-  if (!u && currentUserId) {
-    // Recover user safely if ID matches case-insensitively or phone
-    u = state.staff.find(s =>
-      (s.id && s.id.toLowerCase() === String(currentUserId).toLowerCase()) ||
-      (s.phone && String(s.phone) === String(currentUserId))
-    ) || null;
-    if (u) currentUserId = u.id;
-  }
-  if (!u) {
-    // If no matching user exists, return to login screen cleanly instead of showing a blank app shell
-    currentUserId = null;
-    sessionStorage.removeItem('pm_v4_2_uid');
-    const appEl = document.getElementById('appShell');
-    const loginEl = document.getElementById('loginScreen');
-    if (appEl) appEl.classList.add('hidden');
-    if (loginEl) loginEl.classList.remove('hidden');
-    return;
-  }
-  markStaffPresentToday(u.id);
-  const loginEl = document.getElementById('loginScreen');
-  const appEl = document.getElementById('appShell');
-  if (loginEl) loginEl.classList.add('hidden');
-  if (appEl) appEl.classList.remove('hidden');
-  const hName = document.getElementById('headerStoreName');
-  const lTitle = document.getElementById('loginStoreTitle');
-  const editBtn = document.getElementById('editStoreBtn');
-  if (hName) hName.textContent = state.storeName || 'RETAIL STORE';
-  if (lTitle) lTitle.textContent = state.storeName || 'RETAIL STORE';
-  if (editBtn) editBtn.classList.toggle('hidden', u.role !== 'manager');
+  const u = currentUser();
+  if (!u) { logout(); return; }
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  document.getElementById('headerStoreName').textContent = state.storeName;
+  document.getElementById('loginStoreTitle').textContent = state.storeName;
+  document.getElementById('editStoreBtn').classList.toggle('hidden', u.role !== 'manager');
   renderHeaderUserPill(u);
   renderCelebrations();
   renderNav();
@@ -1299,9 +1068,6 @@ function renderNav() {
   const tabs = [
     { id: 'dash', label: dict.tab_dash },
     { id: 'sop', label: dict.tab_sop },
-    { id: 'hourly', label: dict.tab_hourly || '⏱️ Hourly Sale Report' },
-    { id: 'attend', label: dict.tab_attend || '📅 Monthly Attendance' },
-    { id: 'leader', label: dict.tab_leader || '🏆 Leaderboard' },
     { id: 'wo', label: dict.tab_wo },
     { id: 'eod', label: dict.tab_eod },
     { id: 'sales', label: dict.tab_sales },
@@ -1326,9 +1092,6 @@ function renderApp() {
   const container = document.getElementById('tabContent');
   if (activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
   else if (activeTab === 'sop') container.innerHTML = renderSopTab(u);
-  else if (activeTab === 'hourly') container.innerHTML = renderHourlySalesTab(u);
-  else if (activeTab === 'attend') container.innerHTML = renderMonthlyAttendanceTab(u);
-  else if (activeTab === 'leader') container.innerHTML = renderLeaderboardTab(u);
   else if (activeTab === 'wo') container.innerHTML = renderWeekOffTab(u);
   else if (activeTab === 'eod') container.innerHTML = renderEodTab(u);
   else if (activeTab === 'sales') container.innerHTML = renderSalesTab(u);
@@ -1561,376 +1324,6 @@ function renderDashboardTab(u) {
   return html;
 }
 
-
-/* ================= HOURLY SALE REPORT TAB (LIVE TEAM SHARE) ================= */
-function renderHourlySalesTab(u) {
-  const today = todayStr();
-  const todaysHourly = (state.hourlySalesReports || []).filter(r => r.date === today);
-  const totalHourlySales = todaysHourly.reduce((a, b) => a + Number(b.sales || 0), 0);
-  const totalHourlyBills = todaysHourly.reduce((a, b) => a + Number(b.bills || 0), 0);
-  const totalHourlyFootfall = todaysHourly.reduce((a, b) => a + Number(b.footfall || 0), 0);
-
-  const slots = [
-    '10:00 AM - 11:00 AM', '11:00 AM - 12:00 PM', '12:00 PM - 01:00 PM',
-    '01:00 PM - 02:00 PM', '02:00 PM - 03:00 PM', '03:00 PM - 04:00 PM',
-    '04:00 PM - 05:00 PM', '05:00 PM - 06:00 PM', '06:00 PM - 07:00 PM',
-    '07:00 PM - 08:00 PM', '08:00 PM - 09:00 PM', '09:00 PM - 10:00 PM'
-  ];
-
-  return `
-    <div class="grid grid-3">
-      <div class="card">
-        <div class="kpi-sub">Cumulative Hourly Sales (${today})</div>
-        <div class="kpi-val" style="color:var(--success);">₹${totalHourlySales.toLocaleString('en-IN')}</div>
-        <div class="kpi-sub">${todaysHourly.length} Hourly Slots Reported</div>
-      </div>
-      <div class="card">
-        <div class="kpi-sub">Total Bills (Hourly Sum)</div>
-        <div class="kpi-val">${totalHourlyBills}</div>
-        <div class="kpi-sub">Avg ATV: ₹${totalHourlyBills ? Math.round(totalHourlySales / totalHourlyBills) : 0}</div>
-      </div>
-      <div class="card">
-        <div class="kpi-sub">Total Walk-ins / Footfall</div>
-        <div class="kpi-val" style="color:var(--primary);">${totalHourlyFootfall}</div>
-        <div class="kpi-sub">Conversion: ${totalHourlyFootfall ? ((totalHourlyBills / totalHourlyFootfall)*100).toFixed(1) : '0.0'}%</div>
-      </div>
-    </div>
-
-    <div class="card mt-16">
-      <div class="card-title">
-        <span>⏱️ Submit Hourly Sale Update (Auto-Shared With Entire Store Team)</span>
-        <button class="btn-ghost btn-sm" onclick="copyHourlySummaryForWhatsApp()">📋 Copy Full Hourly Board</button>
-      </div>
-      <div class="grid grid-4">
-        <div class="form-group">
-          <label>Hour Time Slot *</label>
-          <select id="hrSlot">
-            ${slots.map(sl => `<option value="${sl}">${sl}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>This Hour Sale (₹) *</label>
-          <input type="number" id="hrSales" placeholder="e.g. 18500" />
-        </div>
-        <div class="form-group">
-          <label>Bills / Cash Memos</label>
-          <input type="number" id="hrBills" placeholder="e.g. 12" />
-        </div>
-        <div class="form-group">
-          <label>Footfall / Walk-ins</label>
-          <input type="number" id="hrFootfall" placeholder="e.g. 30" />
-        </div>
-      </div>
-      <div class="grid grid-2">
-        <div class="form-group">
-          <label>Top Performing Department / Division</label>
-          <select id="hrTopDiv">
-            ${(state.departments || DEFAULT_DEPARTMENTS).map(d => `<option value="${d}">${d}</option>`).join('')}
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Hour Highlight / Floor Note</label>
-          <input type="text" id="hrNote" placeholder="e.g. Strong Mens & Kids rush in this hour!" />
-        </div>
-      </div>
-      <button class="btn-primary" onclick="submitHourlySaleReport()">🚀 Publish & Share With All Team</button>
-    </div>
-
-    <div class="card mt-16">
-      <div class="card-title">
-        <span>📊 Live Hourly Sales Board — Visible to All Staff (${today})</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Hour Slot</th>
-              <th>Hour Sale (₹)</th>
-              <th>Running Total (₹)</th>
-              <th>Bills / Footfall</th>
-              <th>Top Dept</th>
-              <th>Note & Shared By</th>
-              ${u.role === 'manager' ? '<th>Action</th>' : ''}
-            </tr>
-          </thead>
-          <tbody>
-            ${todaysHourly.length === 0 ? `<tr><td colspan="7" class="kpi-sub">No hourly reports posted yet today. Submit the first hour above to share with the whole team!</td></tr>` : (() => {
-              let running = 0;
-              return todaysHourly.map(r => {
-                running += Number(r.sales || 0);
-                return `
-                  <tr>
-                    <td><strong>⏰ ${r.slot}</strong></td>
-                    <td><strong style="color:var(--success);">₹${Number(r.sales).toLocaleString('en-IN')}</strong></td>
-                    <td><strong>₹${running.toLocaleString('en-IN')}</strong></td>
-                    <td>${r.bills} Bills / ${r.footfall} Walk-ins</td>
-                    <td><span class="badge b-info">${r.topDiv}</span></td>
-                    <td>${r.note || '—'} <div class="kpi-sub">Shared by ${r.submittedBy} at ${r.time}</div></td>
-                    ${u.role === 'manager' ? `<td><button class="btn-danger btn-sm" onclick="deleteHourlyReport('${r.id}')">🗑️</button></td>` : ''}
-                  </tr>
-                `;
-              }).join('');
-            })()}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-window.submitHourlySaleReport = function() {
-  const slot = document.getElementById('hrSlot').value;
-  const sales = Number(document.getElementById('hrSales').value || 0);
-  const bills = Number(document.getElementById('hrBills').value || 0);
-  const footfall = Number(document.getElementById('hrFootfall').value || 0);
-  const topDiv = document.getElementById('hrTopDiv').value;
-  const note = document.getElementById('hrNote').value.trim();
-
-  if (sales <= 0) {
-    alert('Please enter valid Hour Sale amount!');
-    return;
-  }
-  const u = currentUser();
-  const timeNow = new Date().toTimeString().slice(0, 5);
-  if (!Array.isArray(state.hourlySalesReports)) state.hourlySalesReports = [];
-
-  // Update if slot already exists today, else append
-  const idx = state.hourlySalesReports.findIndex(r => r.date === todayStr() && r.slot === slot);
-  const entry = {
-    id: idx > -1 ? state.hourlySalesReports[idx].id : 'HR-' + Date.now(),
-    date: todayStr(),
-    slot,
-    sales,
-    bills,
-    footfall,
-    topDiv,
-    note,
-    submittedBy: u.name,
-    time: timeNow
-  };
-  if (idx > -1) state.hourlySalesReports[idx] = entry;
-  else state.hourlySalesReports.push(entry);
-
-  // Broadcast automatically to Team Chat so every staff member sees it live
-  const dayTotal = state.hourlySalesReports.filter(r => r.date === todayStr()).reduce((a, b) => a + Number(b.sales || 0), 0);
-  state.chatMessages.push({
-    id: 'm' + Date.now(),
-    channel: 'all',
-    senderId: u.id,
-    senderName: u.name,
-    senderRole: ROLE_LABELS[u.role],
-    text: `⏱️ HOURLY SALE UPDATE (${slot}): ₹${sales.toLocaleString('en-IN')} (${bills} Bills, ${footfall} Walk-ins) | Top: ${topDiv} | Day Total: ₹${dayTotal.toLocaleString('en-IN')}${note ? ' — ' + note : ''}`,
-    time: timeNow
-  });
-
-  saveState();
-  renderApp();
-};
-
-window.deleteHourlyReport = function(id) {
-  if (currentUser()?.role !== 'manager') return;
-  state.hourlySalesReports = state.hourlySalesReports.filter(r => r.id !== id);
-  saveState();
-  renderApp();
-};
-
-window.copyHourlySummaryForWhatsApp = function() {
-  const today = todayStr();
-  const list = (state.hourlySalesReports || []).filter(r => r.date === today);
-  if (!list.length) { alert('No hourly reports submitted today.'); return; }
-  let tot = 0;
-  const lines = list.map(r => {
-    tot += Number(r.sales || 0);
-    return `• ${r.slot}: ₹${Number(r.sales).toLocaleString('en-IN')} (${r.bills} Bills) [Cum: ₹${tot.toLocaleString('en-IN')}]`;
-  });
-  const text = `📊 *${state.storeName} — Hourly Sales Report (${today})*
-` + lines.join('
-') + `
-*Total Day Sale: ₹${tot.toLocaleString('en-IN')}*`;
-  navigator.clipboard?.writeText(text);
-  alert('Copied full Hourly Sales Report for WhatsApp!');
-};
-
-/* ================= MONTHLY ATTENDANCE TAB (AUTO-GENERATED FROM PRESENT) ================= */
-let selectedAttendMonth = todayStr().slice(0, 7); // YYYY-MM
-window.setAttendMonth = v => { selectedAttendMonth = v; renderApp(); };
-
-function computeMonthlyAttendanceForStaff(s, ym) {
-  const [yStr, mStr] = ym.split('-');
-  const year = Number(yStr), month = Number(mStr);
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const today = todayStr();
-  const woDay = (state.weekOffSchedule && state.weekOffSchedule[s.id]?.day) || '';
-
-  let presentDays = 0, weekOffDays = 0, absentDays = 0;
-  const dayCells = [];
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${ym}-${String(d).padStart(2, '0')}`;
-    if (dateStr > today) {
-      dayCells.push({ d, code: '-', color: 'var(--muted)' });
-      continue;
-    }
-    // Check if staff was present (via attendanceLog, SOP completion, Task completion, or Sales entry on that date)
-    const loggedPresent = state.attendanceLog?.[dateStr]?.[s.id]?.status === 'P';
-    const hasSop = Object.keys(state.sopCompletions || {}).some(k => k.startsWith(`${dateStr}_${s.id}_`));
-    const hasTask = (state.assignedTasks || []).some(t => t.date === dateStr && t.completions?.[s.id]);
-    const hasSale = (state.salesEntries || []).some(e => e.date === dateStr && e.staffId === s.id);
-    const isPresent = loggedPresent || hasSop || hasTask || hasSale;
-
-    const dtObj = new Date(year, month - 1, d);
-    const wkName = WEEKDAYS[dtObj.getDay()];
-    const shiftedTo = state.weekOffSchedule?.[s.id]?.shiftedToDate;
-    const isWo = (shiftedTo === dateStr) || (woDay === wkName && !shiftedTo);
-
-    if (isPresent) {
-      presentDays++;
-      dayCells.push({ d, code: 'P', color: 'var(--success)' });
-    } else if (isWo) {
-      weekOffDays++;
-      dayCells.push({ d, code: 'WO', color: '#0284c7' });
-    } else {
-      absentDays++;
-      dayCells.push({ d, code: 'A', color: 'var(--danger)' });
-    }
-  }
-  const payableDays = presentDays + weekOffDays;
-  return { presentDays, weekOffDays, absentDays, payableDays, dayCells };
-}
-
-function renderMonthlyAttendanceTab(u) {
-  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  return `
-    <div class="card">
-      <div class="card-title">
-        <span>📅 Auto-Generated Monthly Attendance Sheet (${selectedAttendMonth})</span>
-        <div class="row">
-          <input type="month" value="${selectedAttendMonth}" onchange="setAttendMonth(this.value)" style="width:auto;" />
-          <button class="btn-ghost btn-sm" onclick="exportMonthlyAttendanceCsv()">⬇️ Export CSV</button>
-        </div>
-      </div>
-      <p class="kpi-sub">Attendance is automatically calculated from daily login punch, SOP/Task submissions, daily sales entries, and scheduled Week-Offs (<strong>P</strong> = Present, <strong>WO</strong> = Week Off, <strong>A</strong> = Absent).</p>
-
-      <div class="table-wrap mt-16">
-        <table>
-          <thead>
-            <tr>
-              <th>Employee</th>
-              <th>Dept & Role</th>
-              <th>Present (P)</th>
-              <th>Week Off (WO)</th>
-              <th>Absent (A)</th>
-              <th>Payable Days (P+WO)</th>
-              <th>Daily Strip</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${staffList.map(s => {
-              const att = computeMonthlyAttendanceForStaff(s, selectedAttendMonth);
-              return `
-                <tr>
-                  <td><strong>${s.name}</strong><div class="kpi-sub">${s.id}</div></td>
-                  <td>${s.division}<div class="kpi-sub">${ROLE_LABELS[s.role]}</div></td>
-                  <td><strong style="color:var(--success);">${att.presentDays}</strong></td>
-                  <td><strong style="color:#0284c7;">${att.weekOffDays}</strong></td>
-                  <td><strong style="color:var(--danger);">${att.absentDays}</strong></td>
-                  <td><span class="badge b-ok">${att.payableDays} Days</span></td>
-                  <td>
-                    <div style="display:flex; gap:2px; flex-wrap:wrap; max-width:340px;">
-                      ${att.dayCells.map(c => `<span title="Day ${c.d}: ${c.code}" style="display:inline-block; width:18px; text-align:center; font-size:10px; font-weight:700; border-radius:4px; background:var(--surface-2); color:${c.color}; border:1px solid var(--border);">${c.code}</span>`).join('')}
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-window.exportMonthlyAttendanceCsv = function() {
-  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  const headers = ['EmployeeCode', 'Name', 'Department', 'Role', 'Month', 'PresentDays', 'WeekOffDays', 'AbsentDays', 'PayableDays'];
-  const rows = staffList.map(s => {
-    const att = computeMonthlyAttendanceForStaff(s, selectedAttendMonth);
-    return [s.id, s.name, s.division, ROLE_LABELS[s.role], selectedAttendMonth, att.presentDays, att.weekOffDays, att.absentDays, att.payableDays].join(',');
-  });
-  downloadText(`Monthly_Attendance_${selectedAttendMonth}.csv`, [headers.join(','), ...rows].join('
-'), 'text/csv');
-};
-
-/* ================= LEADERBOARD TAB (GAMIFIED PERFORMANCE RANKING) ================= */
-function renderLeaderboardTab(u) {
-  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  const ranked = staffList.map(s => {
-    const prog = getStaffProgressSummary(s);
-    const totalSales = (state.salesEntries || [])
-      .filter(e => e.staffId === s.id)
-      .reduce((a, b) => a + Number(b.amount || 0), 0);
-    const staffRatings = (state.ratings || []).filter(r => r.staffId === s.id);
-    const avgStar = staffRatings.length
-      ? (staffRatings.reduce((a, r) => a + ((r.salesStar + r.taskStar + r.discStar) / 3), 0) / staffRatings.length).toFixed(1)
-      : '5.0';
-    const score = (s.xp || 100) + (prog.completed * 25) + Math.round(totalSales / 500);
-    return { s, prog, totalSales, avgStar, score };
-  }).sort((a, b) => b.score - a.score);
-
-  const medals = ['🥇', '🥈', '🥉'];
-
-  return `
-    <div class="card">
-      <div class="card-title">
-        <span>🏆 Store Champions Leaderboard — Live XP, Sales & SOP Ranking</span>
-        <span class="badge b-info">Updated Real-Time</span>
-      </div>
-      <p class="kpi-sub">Staff earn XP and rank points automatically by completing daily SOPs with photo proof, achieving sales targets, and earning 5-Star Manager ratings.</p>
-
-      <div class="grid grid-3 mt-16">
-        ${ranked.slice(0, 3).map((item, idx) => `
-          <div class="card" style="background:var(--surface-2); border-top:4px solid ${idx===0?'#f59e0b':idx===1?'#94a3b8':'#b45309'}; text-align:center;">
-            <div style="font-size:32px;">${medals[idx]}</div>
-            <strong style="font-size:16px;">${item.s.name}</strong>
-            <div class="kpi-sub">${item.s.division} • ${item.s.designation}</div>
-            <div class="kpi-val" style="color:var(--primary);">${item.score} Pts</div>
-            <div class="kpi-sub">XP: ${item.s.xp || 100} • Sales: ₹${item.totalSales.toLocaleString('en-IN')} • ⭐ ${item.avgStar}</div>
-          </div>
-        `).join('')}
-      </div>
-
-      <div class="table-wrap mt-16">
-        <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Staff Member</th>
-              <th>Department & Role</th>
-              <th>Today's SOPs</th>
-              <th>Total Sales</th>
-              <th>Rating</th>
-              <th>Total Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ranked.map((item, idx) => `
-              <tr>
-                <td><strong>${medals[idx] || '#' + (idx + 1)}</strong></td>
-                <td><strong>${item.s.name}</strong> <span class="kpi-sub">(${item.s.id})</span></td>
-                <td>${item.s.division} • ${ROLE_LABELS[item.s.role]}</td>
-                <td><span class="badge b-ok">${item.prog.completed}/${item.prog.total}</span></td>
-                <td>₹${item.totalSales.toLocaleString('en-IN')}</td>
-                <td>⭐ ${item.avgStar}</td>
-                <td><strong>${item.score} Pts</strong> (${item.s.xp || 100} XP)</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
 /* ================= WEEK-OFF ROSTER & SHIFT TRACKER TAB ================= */
 function renderWeekOffTab(u) {
   const isMgr = u.role === 'manager';
@@ -2099,19 +1492,6 @@ function renderSopTab(u) {
   return html;
 }
 
-function getRecPhotos(rec) {
-  if (!rec) return [];
-  if (Array.isArray(rec.photos)) return rec.photos;
-  if (rec.photo) return [rec.photo];
-  return [];
-}
-
-function renderChoiceBadge(choice) {
-  if (!choice || choice === 'Yes') return `<span class="badge b-ok">✅ Yes</span>`;
-  if (choice === 'No') return `<span class="badge b-late">❌ No</span>`;
-  return `<span class="badge b-pend">✍️ Custom</span>`;
-}
-
 function renderStaffChecklistItems(s, canSubmit) {
   const today = todayStr();
   const nowHHMM = new Date().toTimeString().slice(0, 5);
@@ -2122,28 +1502,24 @@ function renderStaffChecklistItems(s, canSubmit) {
   sops.forEach(item => {
     const key = `${today}_${s.id}_${item.id}`;
     const rec = state.sopCompletions[key];
-    const photos = getRecPhotos(rec);
     const overdue = !rec && nowHHMM > item.time;
     const label = item[state.lang] || item.en;
     html += `
-      <div class="sop-item ${rec ? (rec.choice==='No' ? 'overdue' : 'done') : overdue ? 'overdue' : ''}">
-        <div style="flex:1;">
+      <div class="sop-item ${rec ? 'done' : overdue ? 'overdue' : ''}">
+        <div>
           <div class="row">
             <span class="badge b-info">⏰ ${item.time}</span>
             <strong>${label}</strong>
             <span class="badge b-ok">+${item.xp} XP</span>
-            ${rec ? renderChoiceBadge(rec.choice) : (overdue ? `<span class="badge b-late">OVERDUE</span>` : '')}
+            ${overdue ? `<span class="badge b-late">OVERDUE</span>` : ''}
           </div>
-          ${rec ? `<div class="kpi-sub mt-8">Submitted at ${rec.time} • Photos: <strong>${photos.length}/6</strong> ${rec.note ? '• Note: <strong>' + rec.note + '</strong>' : ''}</div>` : ''}
+          ${rec ? `<div class="kpi-sub mt-8">✅ Submitted at ${rec.time} (${rec.onTime ? 'On-Time' : 'Late'}) ${rec.note ? '• Note: ' + rec.note : ''}</div>` : ''}
         </div>
         <div class="row">
-          ${photos.length ? `<div class="row" style="gap:4px;" onclick="openInspectModal('${s.id}','${item.id}','sop')" title="Click to inspect all ${photos.length} photo(s)">
-            ${photos.slice(0,3).map(p => `<img src="${p}" class="proof-thumb" />`).join('')}
-            ${photos.length > 3 ? `<span class="badge b-info">+${photos.length - 3}</span>` : ''}
-          </div>` : ''}
+          ${rec && rec.photo ? `<img src="${rec.photo}" class="proof-thumb" onclick="openInspectModal('${s.id}','${item.id}','sop')" title="Click to inspect photo proof" />` : ''}
           ${canSubmit && s.id === currentUser()?.id ? `
             <button class="${rec ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="openProofModal('${s.id}','${item.id}','sop','${label.replace(/'/g,"")}')">
-              ${rec ? '🔄 Update (Yes/No/Custom & Photos)' : '📸 Submit (Yes/No/Custom)'}
+              ${rec ? '🔄 Update Proof' : '📸 Upload Photo Proof'}
             </button>
           ` : ''}
         </div>
@@ -2153,28 +1529,23 @@ function renderStaffChecklistItems(s, canSubmit) {
 
   tasks.forEach(t => {
     const rec = t.completions && t.completions[s.id];
-    const photos = getRecPhotos(rec);
     const overdue = !rec && nowHHMM > t.dueTime;
     const label = (state.lang === 'hi' && t.titleHi) ? t.titleHi : (state.lang === 'bn' && t.titleBn) ? t.titleBn : t.titleEn;
     html += `
-      <div class="sop-item ${rec ? (rec.choice==='No' ? 'overdue' : 'done') : overdue ? 'overdue' : ''}">
-        <div style="flex:1;">
+      <div class="sop-item ${rec ? 'done' : overdue ? 'overdue' : ''}">
+        <div>
           <div class="row">
-            <span class="badge b-pend">📌 Task • Due ${t.dueTime}</span>
+            <span class="badge b-pend">📌 Manager Task • Due ${t.dueTime}</span>
             <strong>${label}</strong>
             <span class="badge b-ok">+${t.xp} XP</span>
-            ${rec ? renderChoiceBadge(rec.choice) : ''}
           </div>
-          ${rec ? `<div class="kpi-sub mt-8">Submitted at ${rec.time} • Photos: <strong>${photos.length}/6</strong> ${rec.note ? '• Note: <strong>' + rec.note + '</strong>' : ''}</div>` : ''}
+          ${rec ? `<div class="kpi-sub mt-8">✅ Submitted at ${rec.time} ${rec.note ? '• Note: ' + rec.note : ''}</div>` : ''}
         </div>
         <div class="row">
-          ${photos.length ? `<div class="row" style="gap:4px;" onclick="openInspectModal('${s.id}','${t.id}','task')" title="Click to inspect all ${photos.length} photo(s)">
-            ${photos.slice(0,3).map(p => `<img src="${p}" class="proof-thumb" />`).join('')}
-            ${photos.length > 3 ? `<span class="badge b-info">+${photos.length - 3}</span>` : ''}
-          </div>` : ''}
+          ${rec && rec.photo ? `<img src="${rec.photo}" class="proof-thumb" onclick="openInspectModal('${s.id}','${t.id}','task')" />` : ''}
           ${canSubmit && s.id === currentUser()?.id ? `
             <button class="${rec ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="openProofModal('${s.id}','${t.id}','task','${label.replace(/'/g,"")}')">
-              ${rec ? '🔄 Update' : '📸 Yes / No / Custom'}
+              ${rec ? '🔄 Update' : t.requireProof ? '📸 Submit With Photo' : '✅ Complete'}
             </button>
           ` : ''}
         </div>
@@ -2185,130 +1556,55 @@ function renderStaffChecklistItems(s, canSubmit) {
   return html || `<p class="kpi-sub">No SOP items assigned.</p>`;
 }
 
-/* ================= PHOTO PROOF CAPTURE (1–6 PHOTOS) & YES/NO/CUSTOM ================= */
-let tempProofPhotos = [];
-
-window.onTaskChoiceChange = function() {
-  const val = document.querySelector('input[name="taskChoice"]:checked')?.value || 'Yes';
-  const lbl = document.getElementById('proofNoteLabel');
-  const inp = document.getElementById('proofNote');
-  if (val === 'Yes') {
-    lbl.textContent = 'Remark / Note (Optional)';
-    inp.placeholder = 'e.g. Display refilled and checked';
-  } else if (val === 'No') {
-    lbl.textContent = 'Reason why it is No / Not Completed *';
-    inp.placeholder = 'e.g. Pending due to stock unloading / customer rush';
-  } else {
-    lbl.textContent = 'Custom Status / Type Your Note *';
-    inp.placeholder = 'Type custom update e.g. 50% done, rest in evening shift...';
-  }
-};
-
-function renderTempProofGrid() {
-  document.getElementById('proofCountBadge').textContent = `${tempProofPhotos.length} / 6`;
-  document.getElementById('proofPreviewGrid').innerHTML = tempProofPhotos.map((src, idx) => `
-    <div style="position:relative; display:inline-block;">
-      <img src="${src}" style="width:76px; height:76px; object-fit:cover; border-radius:10px; border:2px solid var(--success);" />
-      <button type="button" onclick="removeTempProofPhoto(${idx})" style="position:absolute; top:-6px; right:-6px; background:var(--danger); color:#fff; border-radius:50%; width:20px; height:20px; padding:0; font-size:11px;">✕</button>
-    </div>
-  `).join('');
-}
-
-window.removeTempProofPhoto = function(idx) {
-  tempProofPhotos.splice(idx, 1);
-  renderTempProofGrid();
-};
-
+/* ================= PHOTO PROOF CAPTURE & LIGHTBOX ================= */
+let tempProofDataUrl = '';
 window.openProofModal = function(staffId, itemId, itemType, label) {
-  const today = todayStr();
-  let existing = null;
-  if (itemType === 'sop') existing = state.sopCompletions[`${today}_${staffId}_${itemId}`];
-  else {
-    const t = state.assignedTasks.find(x => x.id === itemId);
-    existing = t?.completions?.[staffId];
-  }
-  tempProofPhotos = existing ? [...getRecPhotos(existing)] : [];
+  tempProofDataUrl = '';
   document.getElementById('proofStaffId').value = staffId;
   document.getElementById('proofItemId').value = itemId;
   document.getElementById('proofItemType').value = itemType;
   document.getElementById('proofTaskLabel').textContent = label;
-  document.getElementById('proofNote').value = existing?.note || '';
-
-  const choiceVal = existing?.choice || 'Yes';
-  const radio = document.querySelector(`input[name="taskChoice"][value="${choiceVal}"]`);
-  if (radio) radio.checked = true;
-  onTaskChoiceChange();
-  renderTempProofGrid();
+  document.getElementById('proofNote').value = '';
+  document.getElementById('proofPreviewWrap').classList.add('hidden');
   document.getElementById('proofModal').classList.add('open');
 };
 
 window.handleProofFile = function(e) {
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
-  const remaining = 6 - tempProofPhotos.length;
-  if (remaining <= 0) {
-    alert('Maximum 6 photos allowed per checklist/task!');
-    e.target.value = '';
-    return;
-  }
-  const toProcess = files.slice(0, remaining);
-  if (files.length > remaining) {
-    alert(`Only ${remaining} more photo(s) can be added (Max 6 photos limit).`);
-  }
-  toProcess.forEach(file => {
-    compressImage(file, 380, 0.58, dataUrl => {
-      if (tempProofPhotos.length < 6) {
-        tempProofPhotos.push(dataUrl);
-        renderTempProofGrid();
-      }
-    });
+  const file = e.target.files[0];
+  if (!file) return;
+  compressImage(file, 420, 0.65, dataUrl => {
+    tempProofDataUrl = dataUrl;
+    document.getElementById('proofPreviewImg').src = dataUrl;
+    document.getElementById('proofPreviewWrap').classList.remove('hidden');
   });
-  e.target.value = '';
 };
 
 window.confirmProofSubmission = function() {
   const staffId = document.getElementById('proofStaffId').value;
   const itemId = document.getElementById('proofItemId').value;
   const itemType = document.getElementById('proofItemType').value;
-  const choice = document.querySelector('input[name="taskChoice"]:checked')?.value || 'Yes';
   const note = document.getElementById('proofNote').value.trim();
 
-  if (choice === 'Yes' && tempProofPhotos.length === 0) {
-    alert('Please add at least 1 photo proof (up to 6 photos max) when selecting Yes!');
+  if (!tempProofDataUrl) {
+    alert('Please capture a live camera photo or upload a gallery photo as proof!');
     return;
   }
-  if ((choice === 'No' || choice === 'Custom') && !note) {
-    alert('Please write a short reason or custom note!');
-    return;
-  }
-
   const now = new Date();
   const timeStr = now.toTimeString().slice(0, 5);
   const today = todayStr();
   const staff = state.staff.find(s => s.id === staffId);
-  markStaffPresentToday(staffId);
-
-  const payload = {
-    choice,
-    photos: [...tempProofPhotos],
-    photo: tempProofPhotos[0] || '',
-    note,
-    time: timeStr,
-    onTime: true
-  };
 
   if (itemType === 'sop') {
     const sopItem = getStaffSopList(staff).find(x => x.id === itemId);
-    payload.onTime = sopItem ? timeStr <= sopItem.time : true;
-    state.sopCompletions[`${today}_${staffId}_${itemId}`] = payload;
-    if (staff && choice === 'Yes') staff.xp = (staff.xp || 0) + (sopItem?.xp || 30);
+    const onTime = sopItem ? timeStr <= sopItem.time : true;
+    state.sopCompletions[`${today}_${staffId}_${itemId}`] = { photo: tempProofDataUrl, note, time: timeStr, onTime };
+    if (staff) staff.xp = (staff.xp || 0) + (sopItem?.xp || 30);
   } else {
     const task = state.assignedTasks.find(t => t.id === itemId);
     if (task) {
       if (!task.completions) task.completions = {};
-      payload.onTime = timeStr <= task.dueTime;
-      task.completions[staffId] = payload;
-      if (staff && choice === 'Yes') staff.xp = (staff.xp || 0) + (task.xp || 40);
+      task.completions[staffId] = { photo: tempProofDataUrl, note, time: timeStr, onTime: timeStr <= task.dueTime };
+      if (staff) staff.xp = (staff.xp || 0) + (task.xp || 40);
     }
   }
   saveState();
@@ -2330,15 +1626,12 @@ window.openInspectModal = function(staffId, itemId, itemType) {
     title = t ? t.titleEn : itemId;
   }
   if (!rec) return;
-  const photos = getRecPhotos(rec);
-  document.getElementById('inspectGallery').innerHTML = photos.length
-    ? photos.map((p, i) => `<div style="text-align:center;"><img src="${p}" style="max-width:210px; max-height:220px; border-radius:10px; border:2px solid var(--success);" /><div class="kpi-sub">Photo ${i+1} of ${photos.length}</div></div>`).join('')
-    : `<p class="kpi-sub">No photo attached (${rec.choice || 'Note only'}).</p>`;
+  document.getElementById('inspectImg').src = rec.photo;
   document.getElementById('inspectMeta').innerHTML = `
     <strong>Staff:</strong> ${s?.name} (${staffId}) • ${s?.designation}<br>
     <strong>Task:</strong> ${title}<br>
-    <strong>Status Choice:</strong> ${rec.choice || 'Yes'} • <strong>Submitted At:</strong> ${rec.time}<br>
-    <strong>Note / Reason:</strong> ${rec.note || 'None'}
+    <strong>Submitted At:</strong> ${rec.time} (${rec.onTime ? '✅ On-Time' : '⚠️ After Deadline'})<br>
+    <strong>Remark:</strong> ${rec.note || 'None'}
   `;
   const isMgr = currentUser()?.role === 'manager' || currentUser()?.role === 'team_leader';
   document.getElementById('inspectActions').innerHTML = `
@@ -2355,12 +1648,12 @@ window.requestReupload = function(staffId, title) {
     senderId: currentUser().id,
     senderName: currentUser().name,
     senderRole: ROLE_LABELS[currentUser().role],
-    text: `@${staffId} Please update / re-upload clearer photo proof for: ${title}`,
+    text: `@${staffId} Please re-upload a clearer photo proof for: ${title}`,
     time: new Date().toTimeString().slice(0, 5)
   });
   saveState();
   closeModal('inspectModal');
-  alert('Notification sent to staff in Team Chat!');
+  alert('Re-upload notification sent to staff in Team Chat!');
 };
 
 window.openStaffDetailModal = function(staffId) {
@@ -3249,11 +2542,7 @@ function triggerAlarmSound() {
 
 function renderCelebrations() {
   const md = mmddToday();
-  const matchesMd = val => {
-    if (!val) return false;
-    const clean = String(val).trim();
-    return clean === md || clean.endsWith('-' + md) || clean.endsWith('/' + md);
-  };
+  const matchesMd = val => val && (val === md || val.endsWith('-' + md));
   const celebrants = state.staff.filter(s => s.status === 'active' && (matchesMd(s.dob) || matchesMd(s.anniv)));
   const banner = document.getElementById('celebrationBanner');
   if (!celebrants.length) { banner.classList.add('hidden'); return; }
@@ -3262,9 +2551,9 @@ function renderCelebrations() {
   banner.innerHTML = celebrants.map(c => {
     const isBday = matchesMd(c.dob);
     return `
-      <div class="row" style="justify-content:space-between; margin:6px 0; padding:6px 4px;">
-        <div style="font-size:14px;">🎂🎉 <strong>${isBday ? 'Happy Birthday' : 'Happy Work Anniversary'}, ${c.name}!</strong> <span class="badge b-info">${c.division} • ${ROLE_LABELS[c.role]}</span></div>
-        <button class="btn-warning btn-sm" onclick="wishStaff('${c.id}')">🎁 Send Wishes (+50 XP)</button>
+      <div class="row" style="justify-content:space-between; margin:4px 0;">
+        <div>🎉 <strong>${isBday ? 'Happy Birthday' : 'Happy Work Anniversary'}, ${c.name}!</strong> (${ROLE_LABELS[c.role]})</div>
+        <button class="btn-warning btn-sm" onclick="wishStaff('${c.id}')">🎂 Send Wish (+50 XP)</button>
       </div>
     `;
   }).join('');
@@ -3391,7 +2680,7 @@ window.submitSelfPasswordReset = async function() {
     try {
       const snap = await getDoc(stateDocRef);
       if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
-        state = mergePreservingStaff(state, snap.data());
+        state = { ...defaultState(), ...snap.data() };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
     } catch (e) {}
@@ -3431,148 +2720,12 @@ window.submitSelfPasswordReset = async function() {
 window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
 
 /* ================= BOOT ================= */
-try {
-  setTheme(state.theme || 'default');
-  setLang(state.lang || 'en');
-  updateSyncBadge(false, 'Ready — Staff ID Login Enabled');
-  initFirebaseSync();
-  if (currentUserId) {
-    bootApp();
-  }
-} catch (bootErr) {
-  console.error('Boot error:', bootErr);
-  updateSyncBadge(false, 'Ready — Local Mode Active');
+setTheme(state.theme || 'default');
+setLang(state.lang || 'en');
+initFirebaseSync();
+if (currentUserId && currentUser()) {
+  bootApp();
 }
-</script>
-
-<script>
-(function() {
-  function renderStandaloneFallbackDashboard(matched) {
-    var tabContent = document.getElementById('tabContent');
-    var nav = document.getElementById('mainNav');
-    var hName = document.getElementById('headerStoreName');
-    var pill = document.getElementById('userPill');
-    var syncStatus = document.getElementById('appSyncStatus');
-    var raw = localStorage.getItem('pm_v4_2_state');
-    var st = null;
-    try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-    var staffList = (st && Array.isArray(st.staff) && st.staff.length) ? st.staff : [matched];
-
-    if (hName) hName.textContent = (st && st.storeName) ? st.storeName : 'RETAIL STORE';
-    if (syncStatus) syncStatus.textContent = 'Ready — Local & Cloud Active';
-    if (pill) {
-      pill.innerHTML = '<strong>' + (matched.name || matched.id) + '</strong> <span class="badge b-info">' + (matched.role || 'Staff') + '</span>';
-    }
-    if (nav && !nav.innerHTML.trim()) {
-      nav.innerHTML = '<button class="tab-btn active" type="button">📊 Dashboard</button>';
-    }
-    if (tabContent) {
-      tabContent.innerHTML =
-        '<div class="card">' +
-          '<div class="card-title"><span>✅ Logged In: ' + (matched.name || matched.id) + ' (' + matched.id + ')</span></div>' +
-          '<p class="kpi-sub">Your existing staff records (' + staffList.length + ') and credentials are preserved. Use <strong>Sync Now</strong> in the header to sync with cloud.</p>' +
-          '<div class="table-wrap mt-12"><table><thead><tr><th>Staff ID</th><th>Name</th><th>Phone</th><th>Role</th></tr></thead><tbody>' +
-          staffList.map(function(s) {
-            return '<tr><td><strong>' + (s.id || '') + '</strong></td><td>' + (s.name || '') + '</td><td>' + (s.phone || '-') + '</td><td>' + (s.role || '') + '</td></tr>';
-          }).join('') +
-          '</tbody></table></div>' +
-        '</div>';
-    }
-  }
-
-  function ensureFallbackReady() {
-    if (typeof window.toggleCloudAuthBox !== 'function') {
-      window.toggleCloudAuthBox = function() {
-        var box = document.getElementById('cloudAuthBox');
-        if (box) box.classList.toggle('hidden');
-      };
-    }
-    if (typeof window.openForgotPasswordModal !== 'function') {
-      window.openForgotPasswordModal = function() {
-        var m = document.getElementById('forgotPassModal');
-        if (m) m.classList.add('open');
-      };
-    }
-    if (typeof window.closeModal !== 'function') {
-      window.closeModal = function(id) {
-        var m = document.getElementById(id);
-        if (m) m.classList.remove('open');
-      };
-    }
-    if (typeof window.logout !== 'function') {
-      window.logout = function() {
-        sessionStorage.removeItem('pm_v4_2_uid');
-        var loginScreen = document.getElementById('loginScreen');
-        var appShell = document.getElementById('appShell');
-        if (appShell) appShell.classList.add('hidden');
-        if (loginScreen) loginScreen.classList.remove('hidden');
-      };
-    }
-    if (typeof window.handleLogin !== 'function') {
-      window.handleLogin = function() {
-        var idInput = (document.getElementById('loginIdentifier') && document.getElementById('loginIdentifier').value || '').trim();
-        var passInput = (document.getElementById('loginPassword') && document.getElementById('loginPassword').value || '').trim();
-        var errEl = document.getElementById('loginError');
-        if (!idInput || !passInput) {
-          if (errEl) {
-            errEl.textContent = 'Please enter both Staff ID / Phone Number and Password.';
-            errEl.style.display = 'block';
-          }
-          return;
-        }
-        var raw = localStorage.getItem('pm_v4_2_state');
-        var st = null;
-        try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-        var list = (st && Array.isArray(st.staff) && st.staff.length) ? st.staff : [
-          { id: 'MGR-01', name: 'Store Manager', phone: '9999999999', password: 'admin123', role: 'manager', status: 'active' }
-        ];
-        var matched = list.find(function(s) {
-          return s.status !== 'inactive' &&
-            ((s.id && s.id.toLowerCase() === idInput.toLowerCase()) || (s.phone && s.phone === idInput)) &&
-            s.password === passInput;
-        });
-        if (!matched) {
-          if (errEl) {
-            errEl.textContent = 'Invalid Staff ID / Phone Number or Password.';
-            errEl.style.display = 'block';
-          }
-          return;
-        }
-        if (errEl) errEl.style.display = 'none';
-        sessionStorage.setItem('pm_v4_2_uid', matched.id);
-        var loginScreen = document.getElementById('loginScreen');
-        var appShell = document.getElementById('appShell');
-        if (loginScreen) loginScreen.classList.add('hidden');
-        if (appShell) appShell.classList.remove('hidden');
-        renderStandaloneFallbackDashboard(matched);
-      };
-    }
-    var stEl = document.getElementById('loginSyncStatus');
-    if (stEl && stEl.textContent === 'Connecting to Cloud Database...') {
-      stEl.textContent = 'Ready — Staff ID Login Enabled';
-    }
-    var appShell = document.getElementById('appShell');
-    var tabContent = document.getElementById('tabContent');
-    var savedUid = sessionStorage.getItem('pm_v4_2_uid');
-    if (appShell && !appShell.classList.contains('hidden') && tabContent && !tabContent.innerHTML.trim()) {
-      if (savedUid) {
-        var raw = localStorage.getItem('pm_v4_2_state');
-        var st = null;
-        try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
-        var list = (st && Array.isArray(st.staff)) ? st.staff : [];
-        var found = list.find(function(s) { return s.id === savedUid; });
-        if (found) {
-          renderStandaloneFallbackDashboard(found);
-        } else {
-          window.logout();
-        }
-      } else {
-        window.logout();
-      }
-    }
-  }
-  setTimeout(ensureFallbackReady, 1500);
-})();
 </script>
 </body>
 </html>
