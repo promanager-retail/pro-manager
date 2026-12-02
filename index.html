@@ -1,187 +1,2135 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="default">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#172554">
-<meta name="description" content="PRO MANAGER – Garment Retail Operations, Sales, Tasks and Team Performance">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>PRO MANAGER – GARMENT RETAIL</title>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./firebase-config.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PRO MANAGER — Retail Operations, 10-Division EOD & Staff Performance System</title>
 <style>
-:root{--navy:#172554;--blue:#2563eb;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#64748b;--line:#e5eaf2;--green:#15803d;--red:#b91c1c;--amber:#b45309}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
-button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:white;font-weight:650}button.secondary{background:#eef2ff;color:#1e40af}button.ghost{background:transparent;color:var(--muted)}button.danger{background:#fee2e2;color:#991b1b}
-.app{min-height:100vh}.top{height:64px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}.brand{font-weight:850;font-size:17px;letter-spacing:.2px}.brand small{display:block;font-size:10px;color:#bfdbfe;font-weight:500;letter-spacing:1.5px}.topright{display:flex;gap:10px;align-items:center}.pill{border:1px solid #ffffff45;padding:6px 10px;border-radius:20px;font-size:12px}
-.layout{display:grid;grid-template-columns:230px 1fr;max-width:1500px;margin:auto}.side{padding:20px 14px;background:#fff;border-right:1px solid var(--line);min-height:calc(100vh - 64px)}.navlabel{font-size:10px;color:#94a3b8;font-weight:800;letter-spacing:1.3px;margin:12px 10px 8px}.nav button{display:flex;width:100%;text-align:left;align-items:center;gap:10px;background:transparent;color:#475569;margin:3px 0;padding:11px 12px;font-weight:600}.nav button.active,.nav button:hover{background:#eff6ff;color:#1d4ed8}.main{padding:26px;min-width:0}.welcome{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}.welcome h1{font-size:25px;margin:0 0 4px}.sub{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 2px 8px #0f172a06}.stat-label{color:var(--muted);font-size:12px;font-weight:650}.stat{font-size:27px;font-weight:850;margin:8px 0 2px}.stat-note{font-size:11px;color:#94a3b8}.section{margin-top:18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}.sectionhead h2{font-size:16px;margin:0}.split{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.activity{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.activity:last-child{border:0}.tag{display:inline-block;border-radius:20px;padding:3px 8px;font-size:11px;font-weight:700;background:#eff6ff;color:#1d4ed8}.tag.green{background:#dcfce7;color:#166534}.tag.red{background:#fee2e2;color:#991b1b}.tag.amber{background:#fef3c7;color:#92400e}
-table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.5px}td small{color:var(--muted)}.tablewrap{overflow:auto}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.toolbar input,.toolbar select,.field input,.field select,.field textarea{border:1px solid #dbe2ec;background:white;border-radius:9px;padding:10px 11px;color:var(--text);width:100%}.toolbar input{max-width:260px}.field{display:grid;gap:5px;margin-bottom:12px}.field label{font-size:12px;color:#475569;font-weight:700}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.empty{padding:28px;text-align:center;color:var(--muted)}.checkrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.checkrow input{width:18px;height:18px}.checkrow .right{margin-left:auto;color:var(--muted);font-size:11px}.progress{height:8px;background:#e2e8f0;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:#16a34a}.modalback{position:fixed;inset:0;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal{background:white;border-radius:18px;width:min(540px,100%);max-height:90vh;overflow:auto;padding:22px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modalhead h2{margin:0;font-size:18px}.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#172554,#1d4ed8)}.loginbox{width:min(420px,100%);background:white;border-radius:22px;padding:28px;box-shadow:0 20px 70px #0f172a40}.loginbox h1{margin:0}.loginbox .field{margin-top:15px}.hint{font-size:12px;color:var(--muted);background:#f8fafc;padding:12px;border-radius:10px;margin-top:14px}.toast{position:fixed;bottom:20px;right:20px;background:#172554;color:white;padding:12px 16px;border-radius:12px;display:none;z-index:30;box-shadow:0 8px 30px #0002}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.side{min-height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 12px;position:sticky;top:64px;z-index:4}.nav{display:flex;overflow:auto;gap:4px}.navlabel{display:none}.nav button{white-space:nowrap;width:auto;font-size:12px;padding:9px}.main{padding:18px}.side .nav button span{display:none}}
-@media(max-width:520px){.top{padding:0 14px}.topright .pill{display:none}.grid{gap:9px}.card{padding:13px}.stat{font-size:23px}.welcome h1{font-size:21px}.main{padding:14px}.formgrid{grid-template-columns:1fr}.side{top:64px}}
+  :root, [data-theme="default"] {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --header-bg: #0f172a;
+    --header-text: #f8fafc;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --accent: #f59e0b;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --shadow: 0 4px 16px rgba(15,23,42,0.08);
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --header-bg: #ffffff;
+    --header-text: #0f172a;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --accent: #d97706;
+    --success: #15803d;
+    --danger: #b91c1c;
+    --warning: #b45309;
+    --shadow: 0 2px 10px rgba(0,0,0,0.05);
+  }
+  [data-theme="dark"] {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --header-bg: #0f172a;
+    --header-text: #f8fafc;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --primary: #6366f1;
+    --primary-hover: #818cf8;
+    --accent: #fbbf24;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 13px; transition: all 0.15s; }
+  input, select, textarea { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 13px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Header */
+  header { background: var(--header-bg); color: var(--header-text); padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge { background: linear-gradient(135deg, #4f46e5, #f59e0b); color: #fff; font-weight: 800; padding: 6px 10px; border-radius: 10px; font-size: 14px; }
+  .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill { background: rgba(148,163,184,0.16); padding: 5px 10px; border-radius: 999px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Nav Tabs */
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 20px; display: flex; flex-wrap: wrap; gap: 6px; overflow-x: auto; }
+  .tab-btn { background: transparent; color: var(--muted); padding: 8px 13px; border-radius: 8px; font-size: 13px; }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+
+  /* Container & Cards */
+  .container { max-width: 1380px; margin: 0 auto; padding: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+  .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0; }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+
+  /* Badges & Tables */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .b-ok { background: rgba(22,163,74,0.15); color: var(--success); }
+  .b-pend { background: rgba(217,119,6,0.15); color: var(--warning); }
+  .b-late { background: rgba(220,38,38,0.15); color: var(--danger); }
+  .b-info { background: rgba(79,70,229,0.15); color: var(--primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { background: var(--surface-2); font-weight: 700; color: var(--muted); font-size: 12px; }
+  .table-wrap { overflow-x: auto; }
+
+  /* Progress */
+  .progress { background: var(--surface-2); height: 8px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width 0.3s; }
+
+  /* Avatar */
+  .avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; border: 2px solid var(--border); }
+  .avatar-lg { width: 64px; height: 64px; font-size: 22px; }
+
+  /* Login Screen */
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-box { width: 100%; max-width: 430px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+
+  /* SOP & Proof */
+  .sop-item { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .sop-item.done { border-left: 4px solid var(--success); }
+  .sop-item.overdue { border-left: 4px solid var(--danger); }
+  .proof-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 2px solid var(--success); cursor: pointer; }
+
+  /* Chat & AI Buddy */
+  .chat-box { height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; }
+  .msg-me { align-self: flex-end; background: var(--primary); color: #fff; }
+  .msg-other { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
+  .ai-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .ai-sec { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; line-height: 1.5; }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
 </style>
 </head>
 <body>
-<div id="root"></div>
-<div class="modalback" id="modalback"><div class="modal"><div class="modalhead"><h2 id="modaltitle">Add</h2><button class="ghost" onclick="closeModal()">✕</button></div><div id="modalbody"></div></div></div>
-<div class="toast" id="toast"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-box">
+    <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+      <div class="brand">
+        <span class="brand-badge">PM</span>
+        <div>
+          <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">MY RETAIL STORE</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER v4.0 • Retail Operations</div>
+        </div>
+      </div>
+      <div class="row">
+        <select id="loginThemeSel" onchange="setTheme(this.value)" style="width:auto; padding:5px 8px; font-size:12px;">
+          <option value="default">🎨 Default</option>
+          <option value="light">☀️ Light</option>
+          <option value="dark">🌙 Dark</option>
+        </select>
+        <select id="loginLangSel" onchange="setLang(this.value)" style="width:auto; padding:5px 8px; font-size:12px;">
+          <option value="en">🌐 EN</option>
+          <option value="hi">🌐 हिंदी</option>
+          <option value="bn">🌐 বাংলা</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="login_id_lbl">Staff ID or 10-Digit Phone Number</label>
+      <input type="text" id="loginIdentifier" placeholder="e.g. MGR-01 or 9999999999" />
+    </div>
+    <div class="form-group">
+      <label data-i18n="login_pass_lbl">Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
+    </div>
+    <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
+    <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
+    <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
+      Authorized Store Personnel Only • Managed Exclusively by Store Manager
+    </p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appShell" class="hidden">
+  <header>
+    <div class="brand">
+      <span class="brand-badge">PRO MANAGER</span>
+      <div>
+        <div class="row" style="gap:6px;">
+          <strong id="headerStoreName" style="font-size:16px;">MY RETAIL STORE</strong>
+          <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()">✏️</button>
+        </div>
+        <div style="font-size:11px; opacity:0.8;" id="liveClock">--:--:--</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <button class="btn-warning btn-sm" onclick="testAlarmModal()">⏰ Test Alarm</button>
+      <select id="appThemeSel" onchange="setTheme(this.value)" style="width:auto; padding:5px 8px; font-size:12px;">
+        <option value="default">🎨 Default</option>
+        <option value="light">☀️ Light</option>
+        <option value="dark">🌙 Dark</option>
+      </select>
+      <select id="appLangSel" onchange="setLang(this.value)" style="width:auto; padding:5px 8px; font-size:12px;">
+        <option value="en">🌐 English</option>
+        <option value="hi">🌐 हिंदी</option>
+        <option value="bn">🌐 বাংলা</option>
+      </select>
+      <div class="pill" id="userPill"></div>
+      <button class="btn-danger btn-sm" onclick="logout()">🚪 Logout</button>
+    </div>
+  </header>
+
+  <nav id="mainNav"></nav>
+
+  <div class="container">
+    <div id="celebrationBanner" class="card hidden" style="margin-bottom:16px; border-left:4px solid var(--accent); background:linear-gradient(90deg, rgba(245,158,11,0.12), transparent);"></div>
+    <div id="tabContent"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- 1. Add/Edit Staff Modal (Manager Only) -->
+<div id="staffModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span id="staffModalTitle">➕ Add Staff Member</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('staffModal')">✕</button>
+    </div>
+    <input type="hidden" id="editStaffOrigId" />
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>Staff ID *</label>
+        <input type="text" id="stId" placeholder="e.g. SA-01, TL-01, HC-01, CSH-01" />
+      </div>
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" id="stName" placeholder="Staff Full Name" />
+      </div>
+      <div class="form-group">
+        <label>10-Digit Phone Number *</label>
+        <input type="text" id="stPhone" maxlength="10" placeholder="9876543210" />
+      </div>
+      <div class="form-group">
+        <label>Login Password *</label>
+        <input type="text" id="stPass" placeholder="Set password" />
+      </div>
+      <div class="form-group">
+        <label>System Role *</label>
+        <select id="stRole" onchange="onRoleOrDesigChange()">
+          <option value="sales_associate">Sales Associate</option>
+          <option value="team_leader">Team Leader (TL)</option>
+          <option value="head_cashier">Head Cashier</option>
+          <option value="cashier">Cashier</option>
+          <option value="manager">Manager</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Primary Division</label>
+        <select id="stDivision"></select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Designation / Job Title (Type Custom or Pick Preset — Auto-Generates AI SOP Checklist)</label>
+      <div class="row">
+        <input type="text" id="stDesig" placeholder="e.g. Senior Sales Associate, Visual Merchandiser, Floor TL..." oninput="onRoleOrDesigChange()" style="flex:1;" />
+        <button type="button" class="btn-ghost btn-sm" onclick="saveCustomDesignationPreset()">+ Save Preset</button>
+      </div>
+      <div id="desigChips" class="row mt-8" style="gap:6px;"></div>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="form-group">
+        <label>Daily Target (₹)</label>
+        <input type="number" id="stDailyTarget" value="15000" />
+      </div>
+      <div class="form-group">
+        <label>Monthly Target (₹)</label>
+        <input type="number" id="stMonthlyTarget" value="400000" />
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="stStatus">
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Birth Date (MM-DD)</label>
+        <input type="text" id="stDob" placeholder="08-15" />
+      </div>
+      <div class="form-group">
+        <label>Work Anniversary (MM-DD)</label>
+        <input type="text" id="stAnniv" placeholder="03-10" />
+      </div>
+      <div class="form-group">
+        <label>Profile Photo</label>
+        <input type="file" accept="image/*" onchange="handleStaffPhotoUpload(event)" />
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--surface-2); padding:12px; margin-top:6px;">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="font-size:12px;">✨ AI-Generated Time-Bound Photo SOP Preview</strong>
+        <button type="button" class="btn-primary btn-sm" onclick="regenerateAiSopPreview()">Regenerate AI SOP</button>
+      </div>
+      <div id="aiSopPreviewList" style="font-size:12px; margin-top:8px; max-height:130px; overflow-y:auto;"></div>
+    </div>
+
+    <div class="row mt-16" style="justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeModal('staffModal')">Cancel</button>
+      <button class="btn-primary" onclick="saveStaffMember()">💾 Save Staff & Assign SOP</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Bulk Add Staff Modal -->
+<div id="bulkModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span>⚡ Bulk Add Staff (50+ Supported)</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('bulkModal')">✕</button>
+    </div>
+    <p class="kpi-sub">Paste CSV lines as: <code>Name, Phone, Role(sales_associate/team_leader/head_cashier/cashier), Division, Designation, Password</code> or auto-generate batch staff.</p>
+    <div class="form-group mt-12">
+      <label>CSV Lines</label>
+      <textarea id="bulkCsvInput" rows="5" placeholder="Rahul Sharma, 9800000001, sales_associate, Mens Wear, Senior Sales Associate, pass123"></textarea>
+    </div>
+    <div class="row" style="justify-content:space-between;">
+      <button class="btn-ghost btn-sm" onclick="fillSample50Bulk()">Fill Sample 10 Staff Rows</button>
+      <button class="btn-primary" onclick="processBulkStaff()">Import All Staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Assign Task / Checklist Modal (Manager Only) -->
+<div id="assignTaskModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span>➕ Assign Task / Checklist Step (Manager)</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('assignTaskModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Assign To (Individual Staff or Entire Role Group) *</label>
+      <select id="taskTargetSelect"></select>
+    </div>
+    <div class="form-group">
+      <label>Task / Checklist Title (English) *</label>
+      <input type="text" id="taskTitleEn" placeholder="e.g. Refill Winter Jacket Rack & Verify Barcode Tags" />
+    </div>
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label>Title in Hindi (Optional)</label>
+        <input type="text" id="taskTitleHi" placeholder="विंटर जैकेट रैक रिफिल करें" />
+      </div>
+      <div class="form-group">
+        <label>Title in Bengali (Optional)</label>
+        <input type="text" id="taskTitleBn" placeholder="উইন্টার জ্যাকেট র‍্যাক রিফিল করুন" />
+      </div>
+      <div class="form-group">
+        <label>Deadline Time (24h HH:MM) *</label>
+        <input type="time" id="taskDueTime" value="11:30" />
+      </div>
+      <div class="form-group">
+        <label>XP Reward</label>
+        <input type="number" id="taskXp" value="40" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label><input type="checkbox" id="taskRequireProof" checked style="width:auto; margin-right:6px;" /> Require Camera / Gallery Photo Evidence on Submission</label>
+    </div>
+    <div class="row mt-12" style="justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeModal('assignTaskModal')">Cancel</button>
+      <button class="btn-primary" onclick="submitAssignedTask()">✅ Assign Task Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Photo Proof Capture / Upload Modal -->
+<div id="proofModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span>📸 Submit Task / SOP Photo Evidence</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('proofModal')">✕</button>
+    </div>
+    <p id="proofTaskLabel" style="font-weight:700; margin-bottom:10px;"></p>
+    <input type="hidden" id="proofStaffId" />
+    <input type="hidden" id="proofItemId" />
+    <input type="hidden" id="proofItemType" />
+    <div class="grid grid-2">
+      <label class="btn-primary" style="text-align:center; padding:12px; cursor:pointer;">
+        📷 Take Live Photo (Camera)
+        <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleProofFile(event)" />
+      </label>
+      <label class="btn-ghost" style="text-align:center; padding:12px; cursor:pointer;">
+        🖼️ Upload From Gallery
+        <input type="file" accept="image/*" style="display:none;" onchange="handleProofFile(event)" />
+      </label>
+    </div>
+    <div id="proofPreviewWrap" class="mt-12 hidden" style="text-align:center;">
+      <img id="proofPreviewImg" style="max-height:220px; border-radius:12px; border:2px solid var(--success);" />
+    </div>
+    <div class="form-group mt-12">
+      <label>Work Remark / Note</label>
+      <input type="text" id="proofNote" placeholder="e.g. Display refilled and price tags checked" />
+    </div>
+    <div class="row mt-12" style="justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeModal('proofModal')">Cancel</button>
+      <button class="btn-success" onclick="confirmProofSubmission()">✅ Verify & Submit With Proof</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Lightbox Proof Inspection Modal -->
+<div id="inspectModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span>🔍 Photo Evidence Inspection</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('inspectModal')">✕</button>
+    </div>
+    <div style="text-align:center;">
+      <img id="inspectImg" style="max-width:100%; max-height:340px; border-radius:12px; border:1px solid var(--border);" />
+    </div>
+    <div id="inspectMeta" class="mt-12" style="font-size:13px; line-height:1.6;"></div>
+    <div id="inspectActions" class="row mt-12" style="justify-content:flex-end;"></div>
+  </div>
+</div>
+
+<!-- 6. Staff Details & Pending Tracker Drawer Modal -->
+<div id="staffDetailModal" class="modal-backdrop">
+  <div class="modal" style="max-width:760px;">
+    <div class="card-title">
+      <span id="detailModalTitle">Staff Task & SOP Report</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('staffDetailModal')">✕</button>
+    </div>
+    <div id="staffDetailBody"></div>
+  </div>
+</div>
+
+<!-- 7. Overdue Alarm Modal -->
+<div id="alarmModal" class="modal-backdrop">
+  <div class="modal" style="border:2px solid var(--danger); text-align:center;">
+    <div style="font-size:40px;">⏰🚨</div>
+    <h3 style="color:var(--danger); margin:8px 0;" id="alarmTitle">TASK / SOP DEADLINE OVERDUE!</h3>
+    <p id="alarmBody" style="font-size:14px; margin-bottom:16px;"></p>
+    <div class="row" style="justify-content:center;">
+      <button class="btn-success" id="alarmActionBtn">📸 Complete & Upload Proof Now</button>
+      <button class="btn-ghost" onclick="snoozeAlarm()">Snooze 5 Min</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const STORE_KEY='mado_retailpro_v1';
-const seed={
- settings:{storeName:'PRO MANAGER – GARMENT RETAIL',openTime:'10:00',closeTime:'22:00',weeklyOff:'None'},
- salesTargets:[], sales:[], ratings:[], nightReports:[],
- employees:[
- {id:'MB001',name:'Store Manager',role:'Manager',department:'Management',phone:'',status:'Active'},
- {id:'MB002',name:'Assistant Manager',role:'Manager',department:'Management',phone:'',status:'Active'},
- {id:'MB003',name:'Sales Executive 1',role:'Staff',department:'Sales Floor',phone:'',status:'Active'},
- {id:'MB004',name:'Cashier 1',role:'Staff',department:'Cash Counter',phone:'',status:'Active'},
- {id:'MB005',name:'Stock Executive 1',role:'Staff',department:'Stock Room',phone:'',status:'Active'},
-  {id:'MB006',name:'Team Leader 1',role:'TL',department:'Sales Floor',phone:'',status:'Active'}
- ],
- attendance:[],tasks:[
- {id:1,title:'Arrange front display',assigned:'MB003',priority:'Medium',due:new Date().toISOString().slice(0,10),status:'Pending'},
- {id:2,title:'Verify cash counter setup',assigned:'MB004',priority:'High',due:new Date().toISOString().slice(0,10),status:'Pending'}
- ],
- checklist:[
- {id:1,title:'Store entrance and floor cleaning',type:'Opening',done:false},
- {id:2,title:'Lighting and AC check',type:'Opening',done:false},
- {id:3,title:'POS and cash counter preparation',type:'Opening',done:false},
- {id:4,title:'Trial room and product display check',type:'Opening',done:false},
- {id:5,title:'Final sales and cash reconciliation',type:'Closing',done:false},
- {id:6,title:'Switch off lights and AC',type:'Closing',done:false},
- {id:7,title:'Final security check',type:'Closing',done:false}
- ],
- activity:[]
+/* ================= CONSTANTS & TRANSLATIONS ================= */
+const STORAGE_KEY = 'pm_v4_state';
+const DIVISIONS = [
+  '1. Mens Wear', '2. Ladies Wear', '3. Boys Wear', '4. Girls Wear', '5. Infant',
+  '6. Saree', '7. Accessories 1', '8. Accessories 2', '9. Winter', '10. Non Trading'
+];
+
+const ROLE_LABELS = {
+  manager: 'Manager',
+  head_cashier: 'Head Cashier',
+  team_leader: 'Team Leader',
+  cashier: 'Cashier',
+  sales_associate: 'Sales Associate'
 };
-let db=load(), user=null, page='Dashboard';
-const FIREBASE_STORE_ID=(window.PRO_MANAGER_FIREBASE_CONFIG&&window.PRO_MANAGER_FIREBASE_CONFIG.storeId)||'pro-manager-main';
-let cloudAuth=null, cloudStore=null, cloudUnsubscribe=null, cloudReady=false, cloudApplying=false;
-function load(){try{let d=JSON.parse(localStorage.getItem(STORE_KEY))||structuredClone(seed);['salesTargets','sales','ratings','nightReports'].forEach(k=>{if(!d[k])d[k]=[]});return d}catch(e){return structuredClone(seed)}}
-function save(){
- localStorage.setItem(STORE_KEY,JSON.stringify(db));
- if(cloudReady && cloudStore && !cloudApplying){
-  cloudStore.collection('stores').doc(FIREBASE_STORE_ID).collection('app').doc('state').set({data:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})
-   .catch(err=>{console.error('Cloud save failed',err);toast('Cloud save failed: '+(err.code||'check connection'))});
- }
-}
-function today(){return new Date().toISOString().slice(0,10)}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
-function log(s){db.activity.unshift({text:s,time:new Date().toLocaleString()});db.activity=db.activity.slice(0,30);save()}
-async function login(){
- const email=document.getElementById('loginemail').value.trim(), password=document.getElementById('loginpassword').value;
- if(!window.PRO_MANAGER_FIREBASE_CONFIG || !window.PRO_MANAGER_FIREBASE_CONFIG.apiKey){toast('Firebase config is not added yet');return}
- if(!email||!password){toast('Enter your email and password');return}
- try{
-  await cloudAuth.signInWithEmailAndPassword(email,password);
-  toast('Signing in…');
- }catch(err){console.error(err);toast(firebaseError(err))}
-}
-async function loadSignedInMember(authUser){
- try{
-  const memberRef=cloudStore.collection('stores').doc(FIREBASE_STORE_ID).collection('members').doc(authUser.uid);
-  const snap=await memberRef.get();
-  if(!snap.exists || snap.data().active===false){await cloudAuth.signOut();toast('This account is not enabled for this store');return}
-  const m=snap.data();
-  if(!['Admin','Manager','TL','Staff'].includes(m.role)){await cloudAuth.signOut();toast('Invalid role in store membership');return}
-  user={uid:authUser.uid,email:authUser.email,role:m.role,name:m.name||authUser.email,employeeId:m.employeeId||''};
-  await startCloudSync();
-  render();
- }catch(err){console.error(err);toast('Could not load your store profile: '+firebaseError(err))}
-}
-function firebaseError(err){const map={'auth/invalid-credential':'Email or password is incorrect','auth/user-not-found':'Account not found','auth/wrong-password':'Email or password is incorrect','auth/too-many-requests':'Too many attempts. Try later','auth/network-request-failed':'Network connection problem','permission-denied':'Firestore permission denied'};return map[err.code]||err.message||'Firebase error'}
-async function startCloudSync(){
- if(cloudUnsubscribe)cloudUnsubscribe();
- const ref=cloudStore.collection('stores').doc(FIREBASE_STORE_ID).collection('app').doc('state');
- cloudUnsubscribe=ref.onSnapshot(snap=>{
-  if(!snap.exists){ref.set({data:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('Cloud initialization failed'));return}
-  const remote=snap.data()?.data;
-  if(remote && typeof remote==='object'){
-   cloudApplying=true;db={...structuredClone(seed),...remote};
-   ['salesTargets','sales','ratings','nightReports','attendance','tasks','checklist','employees','activity'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
-   if(!db.settings)db.settings=structuredClone(seed.settings);
-   localStorage.setItem(STORE_KEY,JSON.stringify(db));cloudApplying=false;
-   if(user)render();
+
+const I18N = {
+  en: {
+    login_id_lbl: 'Staff ID or 10-Digit Phone Number',
+    login_pass_lbl: 'Password',
+    login_btn: '🔐 Sign In to PRO MANAGER',
+    tab_dash: '📊 Dashboard & Live Tracker',
+    tab_sop: '📸 Tasks & Photo-Proof SOP',
+    tab_eod: '🧾 10-Division EOD Report',
+    tab_sales: '💰 Daily Sales & Rating',
+    tab_staff: '👥 Staff & Credentials (50+)',
+    tab_ai: '🤖 AI Buddy (AI बडी)',
+    tab_chat: '💬 Team Chat'
+  },
+  hi: {
+    login_id_lbl: 'स्टाफ ID या 10-अंकों का फ़ोन नंबर',
+    login_pass_lbl: 'पासवर्ड',
+    login_btn: '🔐 PRO MANAGER में लॉगिन करें',
+    tab_dash: '📊 डैशबोर्ड और लाइव ट्रैकर',
+    tab_sop: '📸 टास्क और फोटो-प्रूफ SOP',
+    tab_eod: '🧾 10-डिवीज़न EOD रिपोर्ट',
+    tab_sales: '💰 डेली सेल और रेटिंग',
+    tab_staff: '👥 स्टाफ और पासवर्ड वॉल्ट (50+)',
+    tab_ai: '🤖 AI बडी (रिटेल कोच)',
+    tab_chat: '💬 टीम चैट'
+  },
+  bn: {
+    login_id_lbl: 'স্টাফ ID বা ১০-সংখ্যার ফোন নম্বর',
+    login_pass_lbl: 'পাসওয়ার্ড',
+    login_btn: '🔐 PRO MANAGER-এ লগইন করুন',
+    tab_dash: '📊 ড্যাশবোর্ড ও লাইভ ট্র্যাকার',
+    tab_sop: '📸 টাস্ক ও ফটো-প্রুফ SOP',
+    tab_eod: '🧾 ১০-ডিভিশন EOD রিপোর্ট',
+    tab_sales: '💰 ডেইলি সেল ও রেটিং',
+    tab_staff: '👥 স্টাফ ও পাসওয়ার্ড ভল্ট (৫০+)',
+    tab_ai: '🤖 AI বাডি (রিটেল কোচ)',
+    tab_chat: '💬 টিম চ্যাট'
   }
- },err=>{console.error('Cloud listener',err);toast('Live sync disconnected: '+firebaseError(err))});
- cloudReady=true;
+};
+
+/* ================= AI DESIGNATION SOP GENERATOR ================= */
+function generateAiSopForDesignation(role, designation) {
+  const d = (designation || ROLE_LABELS[role] || 'Sales Associate').toLowerCase();
+  if (role === 'head_cashier' || d.includes('head cashier')) {
+    return [
+      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In & Shift Sign-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+      { id: 'sop2', time: '09:40', en: 'Cash Vault & Opening Float Verification', hi: 'कैश वॉल्ट और ओपनिंग फ्लोट चेक करें', bn: 'ক্যাশ ভল্ট ও ওপেনিং ফ্লোট যাচাই করুন', xp: 30 },
+      { id: 'sop3', time: '09:50', en: 'POS Server, EDC Swipe Machines & Scanners Check', hi: 'POS सर्वर, EDC मशीन और स्कैनर जांचें', bn: 'POS সার্ভার, EDC ও স্ক্যানার চেক করুন', xp: 30 },
+      { id: 'sop4', time: '10:00', en: 'Yesterday EOD Cash & Bank Deposit Reconciliation', hi: 'कल की EOD कैश और बैंक जमा मिलान करें', bn: 'গতকালের EOD ক্যাশ ও ব্যাংক জমার হিসাব মেলান', xp: 30 },
+      { id: 'sop5', time: '10:10', en: 'Cashier Counter Till Float Distribution', hi: 'कैशियर काउंटर्स को फ्लोट कैश दें', bn: 'ক্যাশিয়ার কাউন্টারে ফ্লোট বিতরণ করুন', xp: 30 },
+      { id: 'sop6', time: '10:25', en: 'Promo Codes & Billing Queue Readiness', hi: 'प्रोमो कोड और बिलिंग काउंटर तैयार करें', bn: 'প্রোমো কোড ও বিলিং কাউন্টার প্রস্তুত করুন', xp: 30 }
+    ];
+  }
+  if (role === 'cashier' || d.includes('cashier') || d.includes('billing')) {
+    return [
+      { id: 'sop1', time: '09:35', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+      { id: 'sop2', time: '09:45', en: 'Collect Till Float & Count Denominations', hi: 'टिल फ्लोट लें और कैश गिनें', bn: 'টিল ফ্লোট সংগ্রহ করে নোট গুনুন', xp: 30 },
+      { id: 'sop3', time: '09:55', en: 'Counter Cleaning, Printer Roll & Carry Bag Stock', hi: 'काउंटर सफाई, प्रिंटर रोल और कैरी बैग चेक करें', bn: 'কাউন্টার পরিষ্কার, প্রিন্টার রোল ও ব্যাগ চেক করুন', xp: 30 },
+      { id: 'sop4', time: '10:05', en: 'POS Terminal Login & EDC Swipe Test', hi: 'POS लॉगिन और EDC स्वाइप टेस्ट करें', bn: 'POS লগইন ও EDC সোয়াইপ টেস্ট করুন', xp: 30 },
+      { id: 'sop5', time: '10:15', en: 'Verify Active Offers & Return/Exchange Policy', hi: 'ऑफर और एक्सचेंज पॉलिसी चेक करें', bn: 'অফার ও এক্সচেঞ্জ পলিসি দেখে নিন', xp: 30 },
+      { id: 'sop6', time: '10:20', en: 'Open Counter Ready for First Customer', hi: 'पहले ग्राहक के लिए काउंटर तैयार करें', bn: 'প্রথম ক্রেতার জন্য কাউন্টার প্রস্তুত করুন', xp: 30 }
+    ];
+  }
+  if (role === 'team_leader' || d.includes('team leader') || d.includes('tl') || d.includes('supervisor')) {
+    return [
+      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+      { id: 'sop2', time: '09:40', en: 'Staff Attendance & Grooming Morning Briefing', hi: 'स्टाफ अटेंडेंस और ग्रूमिंग ब्रीफिंग करें', bn: 'স্টাফ উপস্থিতি ও গ্রুমিং ব্রিফিং করুন', xp: 30 },
+      { id: 'sop3', time: '09:50', en: 'Check Staff Performance & Live Rankings', hi: 'स्टाफ परफॉर्मेंस और रैंकिंग चेक करें', bn: 'স্টাফ পারফরম্যান্স ও র‍্যাঙ্কিং চেক করুন', xp: 30 },
+      { id: 'sop4', time: '10:00', en: 'One-on-One Staff Coaching & Target Guidance', hi: 'स्टाफ को टारगेट गाइड और मोटिवेट करें', bn: 'স্টাফদের টার্গেট গাইড ও পরামর্শ দিন', xp: 30 },
+      { id: 'sop5', time: '10:10', en: 'Visual Merchandising (VM) & Mannequin Audit', hi: 'विज़ुअल मर्चेंडाइज़िंग और मैनीक्विन चेक करें', bn: 'ভিজ্যুয়াল মার্চেন্ডাইজিং ও ম্যানিকুইন অডিট করুন', xp: 30 },
+      { id: 'sop6', time: '10:20', en: 'High-Margin & Slow-Moving Stock Check', hi: 'हाई-मार्जिन और स्लो-मूविंग स्टॉक चेक करें', bn: 'হাই-মার্জিন ও স্লো-মুভিং স্টক চেক করুন', xp: 30 },
+      { id: 'sop7', time: '10:30', en: 'Floor Zone Allocation & Shift Readiness', hi: 'फ्लोर ज़ोन ड्यूटी और शिफ्ट रेडीनेस फाइनल करें', bn: 'ফ্লোর জোন বণ্টন ও শিফট প্রস্তুতি সম্পন্ন করুন', xp: 30 }
+    ];
+  }
+  if (d.includes('visual') || d.includes('vm') || d.includes('merchandis')) {
+    return [
+      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+      { id: 'sop2', time: '09:40', en: 'Window Display & Focal Point Lighting Check', hi: 'विंडो डिस्प्ले और फोकल लाइटिंग चेक करें', bn: 'উইন্ডো ডিসপ্লে ও ফোকাল লাইটিং চেক করুন', xp: 30 },
+      { id: 'sop3', time: '09:50', en: 'Mannequin Styling & Fresh Outfit Pairing', hi: 'मैनीक्विन स्टाइलिंग और आउटफिट सेट करें', bn: 'ম্যানিকুইন স্টাইলিং ও আউটফিট সেট করুন', xp: 30 },
+      { id: 'sop4', time: '10:00', en: 'Promo Standees, Offer Tent Cards & Signage Check', hi: 'प्रोमो स्टैंडी और ऑफर साइनेज लगाएं', bn: 'প্রোমো স্ট্যান্ডি ও অফার সাইনেজ লাগান', xp: 30 },
+      { id: 'sop5', time: '10:15', en: 'Color-Blocking & Section Display Readiness', hi: 'कलर-ब्लॉकिंग और डिस्प्ले फाइनल करें', bn: 'কালার-ব্লকিং ও ডিসপ্লে ফাইনাল করুন', xp: 30 }
+    ];
+  }
+  if (d.includes('stock') || d.includes('warehouse') || d.includes('inventory')) {
+    return [
+      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+      { id: 'sop2', time: '09:40', en: 'Backroom Stockroom Opening & Safety Check', hi: 'स्टॉकरूम ओपनिंग और सेफ्टी चेक करें', bn: 'স্টকরুম ওপেনিং ও সেফটি চেক করুন', xp: 30 },
+      { id: 'sop3', time: '09:50', en: 'Yesterday Sold Size-Set Replenishment Pull', hi: 'कल बिके हुए साइज़ का स्टॉक निकालें', bn: 'গতকাল বিক্রি হওয়া সাইজের স্টক বের করুন', xp: 30 },
+      { id: 'sop4', time: '10:05', en: 'Barcode Tagging & Inward GRN Verification', hi: 'बारकोड टैगिंग और इनवर्ड GRN चेक करें', bn: 'বারকোড ট্যাগিং ও ইনওয়ার্ড GRN যাচাই করুন', xp: 30 },
+      { id: 'sop5', time: '10:15', en: 'Handover Refill Stock to Floor Associates', hi: 'फ्लोर एसोसिएट्स को रिफिल स्टॉक सौंपें', bn: 'ফ্লোর অ্যাসোসিয়েটদের রিফিল স্টক হস্তান্তর করুন', xp: 30 }
+    ];
+  }
+  if (d.includes('security') || d.includes('guard')) {
+    return [
+      { id: 'sop1', time: '09:25', en: 'Biometric Punch-In & Gate Inspection', hi: 'बायोमेट्रिक पंच-इन और मेन गेट जांच', bn: 'বায়োমেট্রিক পাঞ্চ-ইন ও গেট পরিদর্শন', xp: 30 },
+      { id: 'sop2', time: '09:35', en: 'EAS Anti-Theft Sensor Gate & CCTV Check', hi: 'EAS सेंसर गेट और CCTV चेक करें', bn: 'EAS সেন্সর গেট ও CCTV চেক করুন', xp: 30 },
+      { id: 'sop3', time: '09:45', en: 'Baggage Counter & Entry Logbook Setup', hi: 'बैगेज काउंटर और एंट्री रजिस्टर तैयार करें', bn: 'ব্যাগেজ কাউন্টার ও এন্ট্রি খাতা প্রস্তুত করুন', xp: 30 },
+      { id: 'sop4', time: '10:00', en: 'Customer Welcome Position at Main Entrance', hi: 'मेन गेट पर कस्टमर वेलकम पोजीशन लें', bn: 'মেইন গেটে কাস্টমার ওয়েলকাম পজিশন নিন', xp: 30 }
+    ];
+  }
+  // Default Sales Associate 7-Step SOP
+  return [
+    { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें (फिंगर लगाएं)', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
+    { id: 'sop2', time: '09:40', en: 'Floor Dusting & Section Counter Cleaning', hi: 'फ्लोर डस्टिंग और काउंटर की सफाई करें', bn: 'ফ্লোর ডাস্টিং ও কাউন্টার পরিষ্কার করুন', xp: 30 },
+    { id: 'sop3', time: '09:45', en: 'Turn ON All Store & Display Lights', hi: 'स्टोर और डिस्प्ले की सभी लाइट्स ऑन करें', bn: 'স্টোর ও ডিসপ্লের সব লাইট অন করুন', xp: 30 },
+    { id: 'sop4', time: '09:55', en: 'Display Refilling & Missing Size Replenishment', hi: 'डिस्प्ले रिफिलिंग और मिसिंग साइज़ भरें', bn: 'ডিসপ্লে রিফিলিং ও মিসিং সাইজ পূরণ করুন', xp: 30 },
+    { id: 'sop5', time: '10:00', en: 'Check Yesterday Sale Report', hi: 'कल की सेल रिपोर्ट चेक करें', bn: 'গতকালের সেল রিপোর্ট চেক করুন', xp: 30 },
+    { id: 'sop6', time: '10:10', en: 'Analyze Sale Data & Complete Pending Reports', hi: 'सेल डेटा एनालाइज़ कर पेंडिंग रिपोर्ट पर काम करें', bn: 'সেল ডেটা বিশ্লেষণ করে পেন্ডিং রিপোর্টের কাজ করুন', xp: 30 },
+    { id: 'sop7', time: '10:15', en: 'Final Floor Readiness for Sale & Customer Welcome', hi: 'फाइनल सेल के लिए फ्लोर पूरी तरह तैयार करें', bn: 'ফাইনাল সেলের জন্য ফ্লোর সম্পূর্ণ প্রস্তুত করুন', xp: 30 }
+  ];
 }
-async function logout(){try{if(cloudUnsubscribe)cloudUnsubscribe();cloudUnsubscribe=null;cloudReady=false;await cloudAuth.signOut()}catch(e){console.warn(e)}user=null;render()}
-function initFirebase(){
- if(!window.PRO_MANAGER_FIREBASE_CONFIG || !window.PRO_MANAGER_FIREBASE_CONFIG.apiKey)return;
- try{
-  if(!firebase.apps.length)firebase.initializeApp(window.PRO_MANAGER_FIREBASE_CONFIG);
-  cloudAuth=firebase.auth();cloudStore=firebase.firestore();
-  cloudAuth.onAuthStateChanged(authUser=>{if(authUser&&!user)loadSignedInMember(authUser);else if(!authUser){cloudReady=false;if(cloudUnsubscribe)cloudUnsubscribe();cloudUnsubscribe=null;user=null;render()}});
- }catch(e){console.error('Firebase init',e);toast('Firebase initialization failed')}
+
+/* ================= STATE INITIALIZATION ================= */
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function mmddToday() { const d = new Date(); return String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+
+function defaultState() {
+  const mgr = {
+    id: 'MGR-01',
+    name: 'Store Manager',
+    phone: '9999999999',
+    password: 'admin123',
+    role: 'manager',
+    designation: 'Store Manager',
+    division: '1. Mens Wear',
+    dailyTarget: 0,
+    monthlyTarget: 0,
+    status: 'active',
+    dob: mmddToday(),
+    anniv: '',
+    photo: '',
+    xp: 500,
+    streak: 1,
+    customSop: []
+  };
+  return {
+    storeName: 'MY RETAIL STORE',
+    theme: 'default',
+    lang: 'en',
+    currentUserId: null,
+    activeTab: 'dash',
+    customDesignations: ['Senior Sales Associate', 'Visual Merchandiser', 'Floor Team Leader', 'Stock & Inventory Keeper', 'Trial Room Attendant'],
+    staff: [mgr],
+    sopCompletions: {}, // key: `${date}_${staffId}_${sopId}` => { photo, note, time, onTime }
+    assignedTasks: [],  // { id, targetType, targetId, titleEn, titleHi, titleBn, dueTime, xp, requireProof, date, completions: { [staffId]: { photo, note, time, onTime } } }
+    eodReports: [],     // { id, date, submittedBy, memos, footfall, units, divisions: { [div]: amount } }
+    salesEntries: [],   // { id, date, staffId, amount, bills, status: 'pending'|'verified', enteredBy }
+    ratings: [],        // { id, date, staffId, salesStar, taskStar, discStar, note }
+    chatMessages: [
+      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER! Please submit your time-bound SOP checklists with photo proof on time.', time: '09:30' }
+    ],
+    aiHistory: [],
+    wishedToday: {}
+  };
 }
-function allowed(p){if(user?.role==='Staff')return ['Dashboard','My Attendance','My Tasks','Checklist','Sales & Targets','Night Reports','Ratings','Profile'].includes(p);if(user?.role==='TL')return ['Dashboard','My Attendance','Tasks','Checklist','Sales & Targets','Ratings','Night Reports','Reports','Profile'].includes(p);return true}
-const navItems=[['Dashboard','▦'],['Employees','♙'],['Attendance','◷'],['Tasks','✓'],['Checklist','☑'],['Sales & Targets','₹'],['Ratings','★'],['Night Reports','☾'],['Reports','▤'],['Settings','⚙']];
-function render(){let root=document.getElementById('root');if(!user){root.innerHTML=`<div class="login"><div class="loginbox"><div class="brand" style="color:#172554">PRO MANAGER<small style="color:#64748b">GARMENT RETAIL · LIVE CLOUD</small></div><h1 style="margin-top:22px">Welcome back</h1><p class="sub">Sign in to your store workspace</p><div class="field"><label>Email address</label><input id="loginemail" type="email" autocomplete="username" placeholder="name@company.com" required></div><div class="field"><label>Password</label><input id="loginpassword" type="password" autocomplete="current-password" placeholder="Your password" required></div><button style="width:100%;margin-top:8px" onclick="login()">Secure Sign In →</button><div class="hint"><b>Cloud login:</b> Firebase Authentication and an approved store membership are required. The app no longer trusts a user-selected role. Ask your store administrator to create your account.</div></div></div>`;return}
-let pages=navItems.filter(x=>allowed(x[0]));if(user.role==='Staff')pages=[['Dashboard','▦'],['My Attendance','◷'],['My Tasks','✓'],['Checklist','☑'],['Sales & Targets','₹'],['Night Reports','☾'],['Ratings','★'],['Profile','♙']];
-root.innerHTML=`<div class="app"><header class="top"><div class="brand">PRO MANAGER<small>GARMENT RETAIL</small></div><div class="topright"><span class="pill">${esc(user.role)}</span><span class="pill" style="color:#bbf7d0">● LIVE CLOUD</span><span style="font-size:12px">${esc(user.name)}</span><button class="secondary" id="installBtn" onclick="installApp()" style="display:none">＋ Install App</button><button class="secondary" onclick="enableReminder()">🔔 Reminders</button><button class="secondary" onclick="logout()">Log out</button></div></header><div class="layout"><aside class="side"><div class="navlabel">WORKSPACE</div><nav class="nav">${pages.map(x=>`<button class="${page===x[0]?'active':''}" onclick="go('${x[0]}')"><b>${x[1]}</b> ${x[0]}</button>`).join('')}</nav></aside><main class="main">${content()}</main></div></div>`;
+
+let state = loadState();
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed };
+  } catch (e) {
+    return defaultState();
+  }
 }
-function go(p){page=p;render()}
-function content(){switch(page){case'Employees':return employeesPage();case'Attendance':case'My Attendance':return attendancePage();case'Tasks':case'My Tasks':return tasksPage();case'Checklist':return checklistPage();case'Sales & Targets':return salesPage();case'Ratings':return ratingsPage();case'Night Reports':return nightReportsPage();case'Reports':return reportsPage();case'Settings':return settingsPage();case'Profile':return profilePage();default:return dashboard()}}
-function dashboard(){if(user.role==='Staff'||user.role==='TL')return staffDashboard();let present=db.attendance.filter(a=>a.date===today()&&a.out===null).length;let done=db.tasks.filter(t=>t.status==='Completed').length;let pending=db.tasks.filter(t=>t.status!=='Completed').length;let checked=db.checklist.filter(c=>c.done).length;return `<div class="welcome"><div><h1>Good ${new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening'}, ${esc(user.name)} 👋</h1><div class="sub">${esc(db.settings.storeName)} · ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div><button onclick="go('Tasks')">＋ Assign Task</button></div><div class="grid">${stat('Total Employees',db.employees.filter(e=>e.status==='Active').length,'Active team members')}${stat('Checked In Today',present,'Open attendance sessions')}${stat('Pending Tasks',pending,'Tasks awaiting completion')}${stat('Completed Tasks',done,'All-time completed')}</div><div class="split section"><div class="card"><div class="sectionhead"><h2>Store operations</h2><span class="tag">${checked}/${db.checklist.length} checklist items</span></div><div class="progress"><span style="width:${db.checklist.length?checked/db.checklist.length*100:0}%"></span></div><div class="activity"><span>Opening checklist</span><b>${db.checklist.filter(c=>c.type==='Opening'&&c.done).length}/${db.checklist.filter(c=>c.type==='Opening').length}</b></div><div class="activity"><span>Closing checklist</span><b>${db.checklist.filter(c=>c.type==='Closing'&&c.done).length}/${db.checklist.filter(c=>c.type==='Closing').length}</b></div><div class="sectionhead" style="margin-top:14px"><h2>Quick actions</h2></div><div class="toolbar"><button class="secondary" onclick="go('Attendance')">Attendance</button><button class="secondary" onclick="go('Checklist')">Checklist</button><button class="secondary" onclick="go('Employees')">Employees</button></div></div><div class="card"><div class="sectionhead"><h2>Recent activity</h2><span class="tag">Latest</span></div>${db.activity.slice(0,5).map(a=>`<div class="activity"><span>${esc(a.text)}</span><small>${esc(a.time)}</small></div>`).join('')||'<div class="empty">No activity yet. Your actions will appear here.</div>'}</div></div><div class="grid section">${stat('Today sales',money(db.sales.filter(x=>x.date===today()&&x.status==='Verified').reduce((a,x)=>a+Number(x.amount),0)),'Verified sales')}${stat('Sales target',money(activeTargetTotal()),'Active daily targets')}${stat('Pending verification',db.sales.filter(x=>x.status==='Pending').length,'Sales entries to review')}${stat('Night reports',db.nightReports.filter(x=>x.date===today()).length,'Shared today')}</div><div class="card section"><div class="sectionhead"><h2>Today's tasks</h2><button class="secondary" onclick="go('Tasks')">View all</button></div>${db.tasks.slice(0,5).map(t=>`<div class="activity"><span><b>${esc(t.title)}</b><br><small>${esc(empName(t.assigned))} · Due ${esc(t.due)}</small></span><span class="tag ${t.status==='Completed'?'green':'amber'}">${esc(t.status)}</span></div>`).join('')||'<div class="empty">No tasks assigned yet.</div>'}</div>`}
-function stat(a,b,c){return `<div class="card"><div class="stat-label">${a}</div><div class="stat">${b}</div><div class="stat-note">${c}</div></div>`}
-function empName(id){return db.employees.find(e=>e.id===id)?.name||'Unassigned'}
-function employeesPage(){return `<div class="welcome"><div><h1>Employees</h1><div class="sub">Manage your Mado Bazaar team and departments.</div></div><button onclick="employeeModal()">＋ Add Employee</button></div><div class="card"><div class="toolbar"><input id="empsearch" placeholder="Search name, ID or department" oninput="filterEmployees()"><select id="empdept" onchange="filterEmployees()"><option value="">All departments</option>${['Management','Sales Floor','Cash Counter','Stock Room','Housekeeping','Security'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="tablewrap"><table><thead><tr><th>Employee</th><th>ID</th><th>Role</th><th>Department</th><th>Phone</th><th>Status</th></tr></thead><tbody id="emptbody">${employeeRows(db.employees)}</tbody></table></div></div>`}
-function employeeRows(arr){return arr.map(e=>`<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.id)}</td><td>${esc(e.role)}</td><td>${esc(e.department)}</td><td>${esc(e.phone||'—')}</td><td><span class="tag ${e.status==='Active'?'green':'red'}">${esc(e.status)}</span></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No employees found.</td></tr>'}
-function filterEmployees(){let q=document.getElementById('empsearch').value.toLowerCase(),d=document.getElementById('empdept').value;document.getElementById('emptbody').innerHTML=employeeRows(db.employees.filter(e=>(e.name+e.id+e.department).toLowerCase().includes(q)&&(!d||e.department===d)))}
-function employeeModal(){openModal('Add employee',`<form onsubmit="addEmployee(event)"><div class="formgrid"><div class="field"><label>Employee ID *</label><input name="id" required placeholder="MB006"></div><div class="field"><label>Full name *</label><input name="name" required></div><div class="field"><label>Role</label><select name="role"><option>Staff</option><option>Manager</option><option>Admin</option></select></div><div class="field"><label>Department</label><select name="department">${['Management','Sales Floor','Cash Counter','Stock Room','Housekeeping','Security'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>Mobile number</label><input name="phone" inputmode="tel"></div><div class="field"><label>Status</label><select name="status"><option>Active</option><option>Inactive</option></select></div></div><button type="submit">Save employee</button></form>`)}
-function addEmployee(e){e.preventDefault();let f=new FormData(e.target),v=Object.fromEntries(f);if(db.employees.some(x=>x.id===v.id)){toast('Employee ID already exists');return}db.employees.push(v);save();log('Added employee '+v.name);closeModal();render();toast('Employee added')}
-function attendancePage(){let mine=(user.role==='Staff'||user.role==='TL')?db.attendance.filter(a=>a.employee===user.employeeId):db.attendance;return `<div class="welcome"><div><h1>Attendance</h1><div class="sub">Daily check-in and check-out records.</div></div></div><div class="grid">${stat('Today records',db.attendance.filter(a=>a.date===today()).length,'Attendance entries')}${stat('Currently checked in',db.attendance.filter(a=>a.date===today()&&!a.out).length,'Active sessions')}${stat('Total employees',db.employees.length,'All employee records')}${stat('Store timing',db.settings.openTime+' – '+db.settings.closeTime,'Configured store hours')}</div><div class="card section"><div class="sectionhead"><h2>${user.role==='Staff'?'My attendance':'Attendance actions'}</h2><button onclick="checkInOut()">${isCheckedIn()?'Check Out':'Check In'}</button></div><div class="sub" style="margin-bottom:12px">Demo attendance records are stored in this browser. GPS verification is not enabled in this prototype.</div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>Check In</th><th>Check Out</th><th>Status</th></tr></thead><tbody>${mine.slice().reverse().map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(empName(a.employee))}</td><td>${esc(a.in)}</td><td>${esc(a.out||'—')}</td><td><span class="tag ${a.out?'green':'amber'}">${a.out?'Completed':'Checked In'}</span></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No attendance records yet.</td></tr>'}</tbody></table></div></div>`}
-function currentEmployee(){return user.employeeId||db.employees.find(e=>e.role==='Staff')?.id||db.employees[0]?.id}
-function isCheckedIn(){return db.attendance.some(a=>a.date===today()&&a.employee===currentEmployee()&&!a.out)}
-function checkInOut(){let a=db.attendance.find(a=>a.date===today()&&a.employee===currentEmployee()&&!a.out);if(a){a.out=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});log(empName(a.employee)+' checked out')}else{db.attendance.push({date:today(),employee:currentEmployee(),in:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),out:null});log(empName(currentEmployee())+' checked in')}save();render();toast('Attendance updated')}
-function tasksPage(){let taskList=user.role==='Staff'?db.tasks.filter(t=>t.assigned===currentEmployee()):db.tasks;return `<div class="welcome"><div><h1>Task Management</h1><div class="sub">Assign, track and complete daily store responsibilities.</div></div>${user.role==='Staff'?'':`<button onclick="taskModal()">＋ Create Task</button>`}</div><div class="card"><div class="tablewrap"><table><thead><tr><th>Task</th><th>Assigned to</th><th>Priority</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>${taskList.map(t=>`<tr><td><b>${esc(t.title)}</b></td><td>${esc(empName(t.assigned))}</td><td>${esc(t.priority)}</td><td>${esc(t.due)}</td><td><span class="tag ${t.status==='Completed'?'green':'amber'}">${esc(t.status)}</span></td><td>${t.status==='Completed'?'—':`<button class="secondary" onclick="completeTask(${t.id})">Mark done</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No tasks created yet.</td></tr>'}</tbody></table></div></div>`}
-function taskModal(){openModal('Create task',`<form onsubmit="addTask(event)"><div class="field"><label>Task title *</label><input name="title" required></div><div class="formgrid"><div class="field"><label>Assign employee</label><select name="assigned">${db.employees.filter(e=>e.status==='Active').map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</select></div><div class="field"><label>Priority</label><select name="priority"><option>Medium</option><option>High</option><option>Low</option></select></div><div class="field"><label>Due date</label><input type="date" name="due" value="${today()}"></div></div><button type="submit">Create task</button></form>`)}
-function addTask(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));db.tasks.push({...v,id:Date.now(),status:'Pending'});save();log('Created task '+v.title);closeModal();render();toast('Task created')}
-function completeTask(id){let t=db.tasks.find(x=>x.id===id);t.status='Completed';save();log('Completed task '+t.title);render();toast('Task marked completed')}
-function checklistPage(){return `<div class="welcome"><div><h1>Store Checklist</h1><div class="sub">Opening and closing readiness for ${esc(db.settings.storeName)}.</div></div><button onclick="checklistModal()">＋ Add item</button></div><div class="grid">${['Opening','Closing'].map(type=>{let a=db.checklist.filter(c=>c.type===type),n=a.filter(c=>c.done).length;return `<div class="card"><div class="stat-label">${type} checklist</div><div class="stat">${n}/${a.length}</div><div class="progress"><span style="width:${a.length?n/a.length*100:0}%"></span></div></div>`}).join('')}</div><div class="split section">${['Opening','Closing'].map(type=>`<div class="card"><div class="sectionhead"><h2>${type} Checklist</h2><span class="tag">${db.checklist.filter(c=>c.type===type&&c.done).length}/${db.checklist.filter(c=>c.type===type).length}</span></div>${db.checklist.filter(c=>c.type===type).map(c=>`<label class="checkrow"><input type="checkbox" ${c.done?'checked':''} onchange="toggleCheck(${c.id},this.checked)"><span style="${c.done?'text-decoration:line-through;color:#94a3b8':''}">${esc(c.title)}</span><span class="right">${c.done?'Done':'Pending'}</span></label>`).join('')||'<div class="empty">No checklist items.</div>'}</div>`).join('')}</div>`}
-function toggleCheck(id,v){let c=db.checklist.find(x=>x.id===id);c.done=v;save();log((v?'Completed ':'Reopened ')+c.title);render()}
-function checklistModal(){openModal('Add checklist item',`<form onsubmit="addCheck(event)"><div class="field"><label>Checklist item *</label><input name="title" required></div><div class="field"><label>Checklist type</label><select name="type"><option>Opening</option><option>Closing</option></select></div><button type="submit">Add item</button></form>`)}
-function addCheck(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));db.checklist.push({...v,id:Date.now(),done:false});save();closeModal();render();toast('Checklist item added')}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    alert('Storage limit reached! Please export JSON backup and clear old photo proofs if needed.');
+  }
+}
 
-function enableReminder(){if('Notification'in window){Notification.requestPermission().then(p=>{if(p==='granted'){toast('Browser reminders enabled');if(navigator.vibrate)navigator.vibrate(80)}else toast('Notification permission not granted')})}else toast('Browser notifications are not supported') }
-function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0})}
-function activeTargetTotal(){return db.salesTargets.filter(t=>t.period==='Daily'&&t.start<=today()&&t.end>=today()).reduce((a,t)=>a+Number(t.amount||0),0)}
-function targetFor(id){return db.salesTargets.filter(t=>t.employee===id&&t.start<=today()&&t.end>=today()).reduce((a,t)=>a+Number(t.amount||0),0)}
-function mySales(id){return db.sales.filter(x=>x.employee===id&&x.date===today()&&x.status==='Verified').reduce((a,x)=>a+Number(x.amount||0),0)}
-function staffDashboard(){let id=currentEmployee(),target=targetFor(id),sales=mySales(id),tasks=db.tasks.filter(t=>t.assigned===id),done=tasks.filter(t=>t.status==='Completed').length,review=db.ratings.filter(r=>r.employee===id).slice(-1)[0];return `<div class="welcome"><div><h1>My Performance</h1><div class="sub">${esc(empName(id))} · ${today()}</div></div><button onclick="go('Sales & Targets')">＋ Submit Sales</button></div><div class="grid">${stat('Daily Sales Target',money(target),'Manager assigned')}${stat('Verified Sales',money(sales),'Approved by manager')}${stat('Target Achievement',target?Math.round(sales/target*100)+'%':'—',target?money(Math.max(0,target-sales))+' remaining':'No target assigned')}${stat('Latest Rating',review?review.overall+'/5':'—',review?.feedback||'Awaiting manager review')}</div><div class="split section"><div class="card"><h2 style="font-size:16px">My task progress</h2><p class="sub">${done} of ${tasks.length} tasks completed</p><div class="progress"><span style="width:${tasks.length?done/tasks.length*100:0}%"></span></div><button class="secondary" style="margin-top:14px" onclick="go('My Tasks')">View my tasks</button></div><div class="card"><h2 style="font-size:16px">My attendance</h2><p class="sub">Check in/out and review your attendance records.</p><button class="secondary" onclick="go('My Attendance')">Open attendance</button></div></div><div class="card section"><h2 style="font-size:16px">Manager feedback</h2>${review?`<p><b>${review.overall}/5 stars</b> · ${esc(review.feedback||'No written feedback')}</p>`:'<p class="sub">No rating published yet.</p>'}</div>`}
-function salesPage(){let staff=user.role==='Staff',personal=(user.role==='Staff'||user.role==='TL'),id=currentEmployee(),targets=personal?db.salesTargets.filter(t=>t.employee===id):db.salesTargets,sales=personal?db.sales.filter(s=>s.employee===id):db.sales;return `<div class="welcome"><div><h1>Sales & Targets</h1><div class="sub">Set targets, submit daily sales and verify performance.</div></div>${personal?'':`<button onclick="targetModal()">＋ Assign Target</button>`}</div>${staff?`<div class="card section"><div class="sectionhead"><h2>Submit today's sales</h2></div><form onsubmit="submitSale(event)"><div class="formgrid"><div class="field"><label>Sales amount (₹)</label><input name="amount" type="number" min="1" step="1" required></div><div class="field"><label>Bill / reference (optional)</label><input name="reference" placeholder="Bill number"></div></div><div class="field"><label>Note</label><textarea name="note" rows="2" placeholder="Optional details"></textarea></div><button type="submit">Submit for verification</button></form></div>`:''}<div class="card section"><h2 style="font-size:16px">${personal?'My assigned targets':'Assigned sales targets'}</h2><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Period</th><th>Target</th><th>Start</th><th>End</th></tr></thead><tbody>${targets.slice().reverse().map(t=>`<tr><td>${esc(empName(t.employee))}</td><td>${esc(t.period)}</td><td>${money(t.amount)}</td><td>${esc(t.start)}</td><td>${esc(t.end)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No targets assigned yet.</td></tr>'}</tbody></table></div></div><div class="card section"><div class="sectionhead"><h2>${personal?'My sales entries':'Sales verification queue'}</h2></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Employee</th><th>Amount</th><th>Reference</th><th>Status</th>${personal?'':'<th>Action</th>'}</tr></thead><tbody>${sales.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(empName(x.employee))}</td><td>${money(x.amount)}</td><td>${esc(x.reference||'—')}</td><td><span class="tag ${x.status==='Verified'?'green':x.status==='Rejected'?'red':'amber'}">${esc(x.status)}</span></td>${personal?'':`<td>${x.status==='Pending'?`<button class="secondary" onclick="verifySale(${x.id},'Verified')">Verify</button> <button class="danger" onclick="verifySale(${x.id},'Rejected')">Reject</button>`:'—'}</td>`}</tr>`).join('')||`<tr><td colspan="${personal?5:6}" class="empty">No sales entries found.</td></tr>`}</tbody></table></div></div>`}
-function targetModal(){openModal('Assign sales target',`<form onsubmit="addTarget(event)"><div class="field"><label>Employee</label><select name="employee">${db.employees.filter(e=>e.role==='Staff'&&e.status==='Active').map(e=>`<option value="${e.id}">${esc(e.name)} (${e.id})</option>`).join('')}</select></div><div class="formgrid"><div class="field"><label>Target amount (₹)</label><input name="amount" type="number" min="1" required></div><div class="field"><label>Period</label><select name="period"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></div><div class="field"><label>Start date</label><input name="start" type="date" value="${today()}" required></div><div class="field"><label>End date</label><input name="end" type="date" value="${today()}" required></div></div><button type="submit">Save target</button></form>`)}
-function addTarget(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));db.salesTargets.push({...v,id:Date.now()});save();log('Assigned '+v.period.toLowerCase()+' sales target to '+empName(v.employee));closeModal();render();toast('Sales target assigned')}
-function submitSale(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));db.sales.push({...v,id:Date.now(),employee:currentEmployee(),date:today(),status:'Pending'});save();log(empName(currentEmployee())+' submitted sales for verification');render();toast('Sales submitted to manager')}
-function verifySale(id,status){let x=db.sales.find(s=>s.id===id);if(!x)return;x.status=status;x.verifiedBy=user.name;x.verifiedAt=new Date().toISOString();save();log(status+' sales entry for '+empName(x.employee));render();toast('Sales '+status.toLowerCase())}
-function ratingsPage(){if(user.role==='Staff'){let mine=db.ratings.filter(r=>r.employee===currentEmployee()).slice().reverse();return `<div class="welcome"><div><h1>My Ratings & Feedback</h1><div class="sub">Manager reviews and performance feedback.</div></div></div><div class="card">${mine.map(r=>`<div class="activity"><div><b>${r.overall}/5 ★</b><div class="sub">Sales ${r.sales}/5 · Tasks ${r.tasks}/5 · Discipline ${r.discipline}/5</div><p>${esc(r.feedback||'No feedback')}</p></div><small>${esc(r.date)}</small></div>`).join('')||'<div class="empty">No manager rating yet.</div>'}</div>`}return `<div class="welcome"><div><h1>Employee Ratings</h1><div class="sub">Manager-only performance rating and feedback.</div></div><button onclick="ratingModal()">＋ Rate Employee</button></div><div class="card"><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Sales</th><th>Tasks</th><th>Discipline</th><th>Overall</th><th>Feedback</th><th>Date</th></tr></thead><tbody>${db.ratings.slice().reverse().map(r=>`<tr><td>${esc(empName(r.employee))}</td><td>${r.sales}/5</td><td>${r.tasks}/5</td><td>${r.discipline}/5</td><td><b>${r.overall}/5 ★</b></td><td>${esc(r.feedback||'—')}</td><td>${esc(r.date)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No ratings submitted yet.</td></tr>'}</tbody></table></div></div>`}
-function ratingModal(){openModal('Rate employee',`<form onsubmit="saveRating(event)"><div class="field"><label>Employee</label><select name="employee">${db.employees.filter(e=>e.role==='Staff').map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div><div class="formgrid">${[['sales','Sales Performance'],['tasks','Task Performance'],['discipline','Discipline & Attendance']].map(([n,l])=>`<div class="field"><label>${l} (1–5)</label><select name="${n}"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>`).join('')}</div><div class="field"><label>Manager feedback</label><textarea name="feedback" rows="3"></textarea></div><button type="submit">Publish rating</button></form>`)}
-function saveRating(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));v.overall=Number(((Number(v.sales)+Number(v.tasks)+Number(v.discipline))/3).toFixed(1));v.id=Date.now();v.date=today();v.manager=user.name;db.ratings.push(v);save();log('Rated '+empName(v.employee)+' '+v.overall+'/5');closeModal();render();toast('Rating published')}
-function nightReportsPage(){let staff=user.role==='Staff',items=db.nightReports.slice().reverse();return `<div class="welcome"><div><h1>Night Reports</h1><div class="sub">Shared store updates visible to the entire team.</div></div></div>${staff?'':`<div class="card"><form onsubmit="postNightReport(event)"><div class="field"><label>Report title</label><input name="title" required placeholder="End-of-day store report"></div><div class="field"><label>Report details</label><textarea name="body" rows="4" required placeholder="Sales summary, pending work, incidents, handover notes..."></textarea></div><button type="submit">Publish report</button></form></div>`}<div class="section">${items.map(r=>`<div class="card section"><div class="sectionhead"><h2 style="font-size:16px">${esc(r.title)}</h2><span class="tag">${esc(r.date)}</span></div><p>${esc(r.body).replace(/\n/g,'<br>')}</p><div class="sub">Posted by ${esc(r.author)} · ${esc(r.time)}</div></div>`).join('')||'<div class="card empty">No night reports shared yet.</div>'}</div>`}
-function postNightReport(e){e.preventDefault();let v=Object.fromEntries(new FormData(e.target));db.nightReports.push({...v,id:Date.now(),date:today(),author:user.name,time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});save();log('Published night report');render();toast('Night report shared with team');}
+/* ================= THEME, LANGUAGE & CLOCK ================= */
+function setTheme(t) {
+  state.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('loginThemeSel').value = t;
+  document.getElementById('appThemeSel').value = t;
+  saveState();
+}
 
-function reportsPage(){let total=db.attendance.length,complete=db.tasks.filter(t=>t.status==='Completed').length,verified=db.sales.filter(x=>x.status==='Verified').reduce((a,x)=>a+Number(x.amount),0);return `<div class="welcome"><div><h1>Reports</h1><div class="sub">Quick operational summary for your store.</div></div><button class="secondary" onclick="exportCSV()">Export attendance CSV</button></div><div class="grid">${stat('Attendance entries',total,'All recorded sessions')}${stat('Tasks created',db.tasks.length,'All tasks')}${stat('Tasks completed',complete,'Completed tasks')}${stat('Checklist items',db.checklist.length,'Opening and closing')}${stat('Verified sales',money(verified),'Approved sales entries')}</div><div class="card section"><h2 style="font-size:16px">Task completion overview</h2><p class="sub">${db.tasks.length?Math.round(complete/db.tasks.length*100):0}% of all created tasks are completed.</p><div class="progress"><span style="width:${db.tasks.length?complete/db.tasks.length*100:0}%"></span></div><p class="hint">Sales figures include only entries verified by a Manager/Admin. POS integration is not connected in this browser-based version.</p></div>`}
-function exportCSV(){let rows=[['Date','Employee ID','Employee','Check In','Check Out'],...db.attendance.map(a=>[a.date,a.employee,empName(a.employee),a.in,a.out||''])];let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mado-bazaar-attendance.csv';a.click();URL.revokeObjectURL(url);toast('CSV exported')}
-function settingsPage(){return `<div class="welcome"><div><h1>Store Settings</h1><div class="sub">Configure your store identity and working hours.</div></div></div><div class="card" style="max-width:650px"><form onsubmit="saveSettings(event)"><div class="field"><label>Store name</label><input name="storeName" value="${esc(db.settings.storeName)}" required></div><div class="formgrid"><div class="field"><label>Opening time</label><input type="time" name="openTime" value="${esc(db.settings.openTime)}" required></div><div class="field"><label>Closing time</label><input type="time" name="closeTime" value="${esc(db.settings.closeTime)}" required></div></div><div class="field"><label>Weekly off</label><select name="weeklyOff">${['None','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(x=>`<option ${db.settings.weeklyOff===x?'selected':''}>${x}</option>`).join('')}</select></div><button type="submit">Save settings</button></form><div class="hint">Your selected custom timing will be used as the store's configured hours. Firebase Cloud Firestore sync is enabled in this build. Add your Firebase project configuration and create approved member accounts to use live sync across devices.</div>
-    <div class="section"><h2 style="font-size:16px">Data backup</h2><p class="sub">Download a backup of the shared store data or restore a previously exported PRO MANAGER JSON file.</p><div class="toolbar"><button type="button" class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:10px;cursor:pointer;color:#1e40af;background:#eef2ff;font-weight:650">Restore backup<input type="file" accept="application/json,.json" onchange="importBackup(event)" style="display:none"></label></div></div></div>`}
-function saveSettings(e){e.preventDefault();db.settings=Object.fromEntries(new FormData(e.target));save();log('Updated store settings');render();toast('Settings saved')}
-function profilePage(){return `<div class="welcome"><div><h1>My Profile</h1><div class="sub">Current prototype session information.</div></div></div><div class="card" style="max-width:500px"><h2>${esc(user.name)}</h2><p class="sub">Role: ${esc(user.role)}</p><p class="sub">Store: ${esc(db.settings.storeName)}</p><p class="hint">Employee login accounts and individual passwords will be configured when the secure authentication backend is connected.</p></div>`}
-function openModal(title,body){document.getElementById('modaltitle').textContent=title;document.getElementById('modalbody').innerHTML=body;document.getElementById('modalback').style.display='flex'}
-function closeModal(){document.getElementById('modalback').style.display='none'}
-document.getElementById('modalback').addEventListener('click',e=>{if(e.target.id==='modalback')closeModal()});
+function setLang(l) {
+  state.lang = l;
+  document.getElementById('loginLangSel').value = l;
+  document.getElementById('appLangSel').value = l;
+  applyI18n();
+  saveState();
+  if (state.currentUserId) renderApp();
+}
 
-let deferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;const b=document.getElementById('installBtn');if(b)b.style.display='inline-block'});
-window.addEventListener('appinstalled',()=>{toast('PRO MANAGER installed');deferredInstallPrompt=null});
-async function installApp(){if(!deferredInstallPrompt){toast('To install: open browser menu and choose Install app / Add to Home screen');return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null}
-function exportBackup(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pro-manager-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('Backup downloaded')}
-function importBackup(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||!Array.isArray(data.employees)||!Array.isArray(data.tasks))throw new Error('Invalid backup');if(!confirm('Restore this backup? Current browser data will be replaced.'))return;db={...structuredClone(seed),...data};save();render();toast('Backup restored')}catch(err){toast('Could not restore: invalid backup file')}};reader.readAsText(file);e.target.value=''}
-if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+function applyI18n() {
+  const dict = I18N[state.lang] || I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
 
-initFirebase();
-render();
+setInterval(() => {
+  const now = new Date();
+  const el = document.getElementById('liveClock');
+  if (el) el.textContent = now.toLocaleDateString() + ' • ' + now.toLocaleTimeString();
+  checkAutoOverdueAlarms();
+}, 1000);
+
+/* ================= AUTHENTICATION ================= */
+function handleLogin() {
+  const idInput = document.getElementById('loginIdentifier').value.trim();
+  const passInput = document.getElementById('loginPassword').value.trim();
+  const errEl = document.getElementById('loginError');
+  const user = state.staff.find(s =>
+    s.status === 'active' &&
+    (s.id.toLowerCase() === idInput.toLowerCase() || s.phone === idInput) &&
+    s.password === passInput
+  );
+  if (!user) {
+    errEl.textContent = 'Invalid Staff ID / Phone Number or Password (or inactive account).';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  state.currentUserId = user.id;
+  state.activeTab = 'dash';
+  saveState();
+  bootApp();
+}
+
+function logout() {
+  state.currentUserId = null;
+  saveState();
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('loginPassword').value = '';
+}
+
+function currentUser() {
+  return state.staff.find(s => s.id === state.currentUserId) || null;
+}
+
+function bootApp() {
+  const u = currentUser();
+  if (!u) { logout(); return; }
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  document.getElementById('headerStoreName').textContent = state.storeName;
+  document.getElementById('loginStoreTitle').textContent = state.storeName;
+  document.getElementById('editStoreBtn').classList.toggle('hidden', u.role !== 'manager');
+  renderHeaderUserPill(u);
+  renderCelebrations();
+  renderNav();
+  renderApp();
+}
+
+function renderHeaderUserPill(u) {
+  const av = u.photo
+    ? `<img src="${u.photo}" class="avatar" style="width:26px;height:26px;" />`
+    : `<span class="avatar" style="width:26px;height:26px;font-size:11px;">${u.name.slice(0,2).toUpperCase()}</span>`;
+  document.getElementById('userPill').innerHTML = `${av} <strong>${u.name}</strong> <span class="badge b-info">${ROLE_LABELS[u.role]}</span>`;
+}
+
+function editStoreName() {
+  if (currentUser()?.role !== 'manager') return;
+  const n = prompt('Enter Store Name:', state.storeName);
+  if (n && n.trim()) {
+    state.storeName = n.trim();
+    saveState();
+    bootApp();
+  }
+}
+
+/* ================= NAVIGATION ================= */
+function renderNav() {
+  const dict = I18N[state.lang] || I18N.en;
+  const tabs = [
+    { id: 'dash', label: dict.tab_dash },
+    { id: 'sop', label: dict.tab_sop },
+    { id: 'eod', label: dict.tab_eod },
+    { id: 'sales', label: dict.tab_sales },
+    { id: 'staff', label: dict.tab_staff },
+    { id: 'ai', label: dict.tab_ai },
+    { id: 'chat', label: dict.tab_chat }
+  ];
+  document.getElementById('mainNav').innerHTML = tabs.map(t =>
+    `<button class="tab-btn ${state.activeTab === t.id ? 'active' : ''}" onclick="switchTab('${t.id}')">${t.label}</button>`
+  ).join('');
+}
+
+function switchTab(id) {
+  state.activeTab = id;
+  saveState();
+  renderNav();
+  renderApp();
+}
+
+function renderApp() {
+  const u = currentUser();
+  if (!u) return;
+  const container = document.getElementById('tabContent');
+  if (state.activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
+  else if (state.activeTab === 'sop') container.innerHTML = renderSopTab(u);
+  else if (state.activeTab === 'eod') container.innerHTML = renderEodTab(u);
+  else if (state.activeTab === 'sales') container.innerHTML = renderSalesTab(u);
+  else if (state.activeTab === 'staff') container.innerHTML = renderStaffTab(u);
+  else if (state.activeTab === 'ai') container.innerHTML = renderAiBuddyTab(u);
+  else if (state.activeTab === 'chat') container.innerHTML = renderChatTab(u);
+}
+
+/* ================= HELPER: GET STAFF CHECKLIST & TASKS ================= */
+function getStaffSopList(s) {
+  if (s.customSop && s.customSop.length) return s.customSop;
+  return generateAiSopForDesignation(s.role, s.designation);
+}
+
+function getStaffTasksForToday(s) {
+  const today = todayStr();
+  return state.assignedTasks.filter(t =>
+    t.date === today && (
+      t.targetType === 'all' ||
+      (t.targetType === 'role' && t.targetId === s.role) ||
+      (t.targetType === 'staff' && t.targetId === s.id)
+    )
+  );
+}
+
+function getStaffProgressSummary(s) {
+  const today = todayStr();
+  const sops = s.role === 'manager' ? [] : getStaffSopList(s);
+  const tasks = getStaffTasksForToday(s);
+  const nowHHMM = new Date().toTimeString().slice(0, 5);
+
+  let completed = 0;
+  let pending = 0;
+  let overdue = 0;
+  let proofs = 0;
+  const pendingNames = [];
+
+  sops.forEach(item => {
+    const key = `${today}_${s.id}_${item.id}`;
+    const rec = state.sopCompletions[key];
+    if (rec) {
+      completed++;
+      if (rec.photo) proofs++;
+    } else {
+      pending++;
+      pendingNames.push(`${item.time} ${item[state.lang] || item.en}`);
+      if (nowHHMM > item.time) overdue++;
+    }
+  });
+
+  tasks.forEach(t => {
+    const rec = t.completions && t.completions[s.id];
+    if (rec) {
+      completed++;
+      if (rec.photo) proofs++;
+    } else {
+      pending++;
+      pendingNames.push(`${t.dueTime} ${t.titleEn}`);
+      if (nowHHMM > t.dueTime) overdue++;
+    }
+  });
+
+  return { total: completed + pending, completed, pending, overdue, proofs, pendingNames };
+}
+
+/* ================= 1. DASHBOARD & LIVE TRACKER TAB ================= */
+let dashRoleFilter = 'all';
+let dashStatusFilter = 'all';
+
+function renderDashboardTab(u) {
+  const isMgr = u.role === 'manager';
+  const trackedStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+
+  let totItems = 0, totDone = 0, totPend = 0, totOverdue = 0;
+  const rows = trackedStaff.map(s => {
+    const prog = getStaffProgressSummary(s);
+    totItems += prog.total;
+    totDone += prog.completed;
+    totPend += prog.pending;
+    totOverdue += prog.overdue;
+    return { s, prog };
+  });
+
+  const filtered = rows.filter(({ s, prog }) => {
+    if (dashRoleFilter !== 'all' && s.role !== dashRoleFilter) return false;
+    if (dashStatusFilter === 'pending' && prog.pending === 0) return false;
+    if (dashStatusFilter === 'completed' && (prog.total === 0 || prog.pending > 0)) return false;
+    return true;
+  });
+
+  const todaySales = state.salesEntries
+    .filter(x => x.date === todayStr() && x.status === 'verified')
+    .reduce((a, b) => a + Number(b.amount || 0), 0);
+
+  let html = `
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="kpi-sub">Total Staff Tasks & SOPs Today</div>
+        <div class="kpi-val">${totItems}</div>
+        <div class="kpi-sub">${trackedStaff.length} Active Operational Staff</div>
+      </div>
+      <div class="card">
+        <div class="kpi-sub">Completed With Proof</div>
+        <div class="kpi-val" style="color:var(--success);">${totDone}</div>
+        <div class="kpi-sub">${totItems ? Math.round((totDone/totItems)*100) : 0}% Store Readiness</div>
+      </div>
+      <div class="card">
+        <div class="kpi-sub">Pending Tasks / Checklists</div>
+        <div class="kpi-val" style="color:var(--warning);">${totPend}</div>
+        <div class="kpi-sub">${totOverdue} Overdue Deadlines</div>
+      </div>
+      <div class="card">
+        <div class="kpi-sub">Verified Store Sales Today</div>
+        <div class="kpi-val" style="color:var(--primary);">₹${todaySales.toLocaleString('en-IN')}</div>
+        <div class="kpi-sub">10 Divisions Active</div>
+      </div>
+    </div>
+  `;
+
+  if (isMgr) {
+    html += `
+      <div class="card mt-16">
+        <div class="card-title">
+          <span>📋 Manager Live Staff Task & Checklist Completion Board</span>
+          <div class="row">
+            <button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign Task / Checklist</button>
+            <button class="btn-ghost btn-sm" onclick="openStaffModal()">➕ Add Staff</button>
+            <button class="btn-ghost btn-sm" onclick="exportJsonBackup()">⬇️ Backup JSON</button>
+            <label class="btn-ghost btn-sm" style="cursor:pointer;">⬆️ Restore JSON<input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" /></label>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:12px;">
+          <select onchange="dashRoleFilter=this.value; renderApp();" style="width:auto;">
+            <option value="all" ${dashRoleFilter==='all'?'selected':''}>All Roles</option>
+            <option value="head_cashier" ${dashRoleFilter==='head_cashier'?'selected':''}>Head Cashier</option>
+            <option value="cashier" ${dashRoleFilter==='cashier'?'selected':''}>Cashier</option>
+            <option value="team_leader" ${dashRoleFilter==='team_leader'?'selected':''}>Team Leader</option>
+            <option value="sales_associate" ${dashRoleFilter==='sales_associate'?'selected':''}>Sales Associate</option>
+          </select>
+          <select onchange="dashStatusFilter=this.value; renderApp();" style="width:auto;">
+            <option value="all" ${dashStatusFilter==='all'?'selected':''}>All Status (Complete & Pending)</option>
+            <option value="pending" ${dashStatusFilter==='pending'?'selected':''}>⏳ Pending Only</option>
+            <option value="completed" ${dashStatusFilter==='completed'?'selected':''}>✅ 100% Completed Only</option>
+          </select>
+        </div>
+
+        ${trackedStaff.length === 0 ? `
+          <div style="text-align:center; padding:24px; color:var(--muted);">
+            No operational staff added yet. Click <strong>➕ Add Staff</strong> to create Head Cashier, Cashiers, Team Leaders, and Sales Associates.
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Staff & Designation</th>
+                  <th>Role & Division</th>
+                  <th>Progress</th>
+                  <th>Status</th>
+                  <th>Pending Checklists / Tasks</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(({ s, prog }) => {
+                  const pct = prog.total ? Math.round((prog.completed / prog.total) * 100) : 0;
+                  const av = s.photo ? `<img src="${s.photo}" class="avatar" />` : `<span class="avatar">${s.name.slice(0,2).toUpperCase()}</span>`;
+                  return `
+                    <tr>
+                      <td>
+                        <div class="row">${av}<div><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${s.designation}</div></div></div>
+                      </td>
+                      <td><span class="badge b-info">${ROLE_LABELS[s.role]}</span><div class="kpi-sub mt-8">${s.division}</div></td>
+                      <td style="min-width:130px;">
+                        <strong>${prog.completed}/${prog.total}</strong> (${pct}%)
+                        <div class="progress mt-8"><div class="progress-bar" style="width:${pct}%"></div></div>
+                      </td>
+                      <td>
+                        ${prog.pending === 0 && prog.total > 0
+                          ? `<span class="badge b-ok">✅ All Completed</span>`
+                          : prog.overdue > 0
+                            ? `<span class="badge b-late">🚨 ${prog.overdue} Overdue / ${prog.pending} Pending</span>`
+                            : `<span class="badge b-pend">⏳ ${prog.pending} Pending</span>`}
+                      </td>
+                      <td style="max-width:260px;">
+                        ${prog.pendingNames.length
+                          ? `<div style="font-size:12px; color:var(--warning);">${prog.pendingNames.slice(0,3).join('<br>')}${prog.pendingNames.length>3?`<br>+${prog.pendingNames.length-3} more...`:''}</div>`
+                          : `<span class="kpi-sub">None — All submitted with photo proof</span>`}
+                      </td>
+                      <td>
+                        <div class="row">
+                          <button class="btn-ghost btn-sm" onclick="openStaffDetailModal('${s.id}')">👁️ Inspect Proofs</button>
+                          <button class="btn-primary btn-sm" onclick="openAssignTaskModal('${s.id}')">➕ Task</button>
+                          ${prog.pending > 0 ? `<button class="btn-warning btn-sm" onclick="nudgeStaff('${s.id}')">🔔 Nudge</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  } else {
+    // Non-Manager Personal Dashboard
+    const myProg = getStaffProgressSummary(u);
+    const pct = myProg.total ? Math.round((myProg.completed / myProg.total) * 100) : 0;
+    html += `
+      <div class="card mt-16">
+        <div class="card-title">
+          <span>🎯 My Daily Job Responsibility & Photo-Proof Checklist (${u.designation})</span>
+          <span class="badge ${myProg.pending===0?'b-ok':'b-pend'}">${myProg.completed}/${myProg.total} Done (${pct}%)</span>
+        </div>
+        ${renderStaffChecklistItems(u, true)}
+      </div>
+    `;
+  }
+
+  return html;
+}
+
+/* ================= 2. TASKS & PHOTO-PROOF SOP TAB ================= */
+function renderSopTab(u) {
+  const isSupervisor = u.role === 'manager' || u.role === 'team_leader';
+  let html = `
+    <div class="card">
+      <div class="card-title">
+        <span>📸 Role-Specific Time-Bound SOPs & Manager Assigned Tasks (Photo Proof Mandatory)</span>
+        <div class="row">
+          ${u.role === 'manager' ? `<button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign Task / Checklist</button>` : ''}
+        </div>
+      </div>
+  `;
+
+  if (isSupervisor) {
+    const others = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+    if (others.length === 0) {
+      html += `<p class="kpi-sub">No staff members added yet. Manager can add staff in the Staff tab.</p>`;
+    } else {
+      html += others.map(s => {
+        const prog = getStaffProgressSummary(s);
+        return `
+          <div class="card mt-12" style="background:var(--surface-2);">
+            <div class="card-title">
+              <span>${s.name} (${s.id}) — <span class="badge b-info">${ROLE_LABELS[s.role]}</span> • ${s.designation}</span>
+              <div class="row">
+                <span class="badge ${prog.pending===0?'b-ok':'b-pend'}">${prog.completed}/${prog.total} Completed</span>
+                ${u.role==='manager' ? `<button class="btn-ghost btn-sm" onclick="openStaffModal('${s.id}')">✏️ Edit / AI SOP</button>` : ''}
+              </div>
+            </div>
+            ${renderStaffChecklistItems(s, false)}
+          </div>
+        `;
+      }).join('');
+    }
+  } else {
+    html += renderStaffChecklistItems(u, true);
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderStaffChecklistItems(s, canSubmit) {
+  const today = todayStr();
+  const nowHHMM = new Date().toTimeString().slice(0, 5);
+  const sops = getStaffSopList(s);
+  const tasks = getStaffTasksForToday(s);
+
+  let html = '';
+  sops.forEach(item => {
+    const key = `${today}_${s.id}_${item.id}`;
+    const rec = state.sopCompletions[key];
+    const overdue = !rec && nowHHMM > item.time;
+    const label = item[state.lang] || item.en;
+    html += `
+      <div class="sop-item ${rec ? 'done' : overdue ? 'overdue' : ''}">
+        <div>
+          <div class="row">
+            <span class="badge b-info">⏰ ${item.time}</span>
+            <strong>${label}</strong>
+            <span class="badge b-ok">+${item.xp} XP</span>
+            ${overdue ? `<span class="badge b-late">OVERDUE</span>` : ''}
+          </div>
+          ${rec ? `<div class="kpi-sub mt-8">✅ Submitted at ${rec.time} (${rec.onTime ? 'On-Time' : 'Late'}) ${rec.note ? '• Note: ' + rec.note : ''}</div>` : ''}
+        </div>
+        <div class="row">
+          ${rec && rec.photo ? `<img src="${rec.photo}" class="proof-thumb" onclick="openInspectModal('${s.id}','${item.id}','sop')" title="Click to inspect photo proof" />` : ''}
+          ${canSubmit && s.id === currentUser()?.id ? `
+            <button class="${rec ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="openProofModal('${s.id}','${item.id}','sop','${label.replace(/'/g,"")}')">
+              ${rec ? '🔄 Update Proof' : '📸 Upload Photo Proof'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  tasks.forEach(t => {
+    const rec = t.completions && t.completions[s.id];
+    const overdue = !rec && nowHHMM > t.dueTime;
+    const label = (state.lang === 'hi' && t.titleHi) ? t.titleHi : (state.lang === 'bn' && t.titleBn) ? t.titleBn : t.titleEn;
+    html += `
+      <div class="sop-item ${rec ? 'done' : overdue ? 'overdue' : ''}">
+        <div>
+          <div class="row">
+            <span class="badge b-pend">📌 Manager Task • Due ${t.dueTime}</span>
+            <strong>${label}</strong>
+            <span class="badge b-ok">+${t.xp} XP</span>
+          </div>
+          ${rec ? `<div class="kpi-sub mt-8">✅ Submitted at ${rec.time} ${rec.note ? '• Note: ' + rec.note : ''}</div>` : ''}
+        </div>
+        <div class="row">
+          ${rec && rec.photo ? `<img src="${rec.photo}" class="proof-thumb" onclick="openInspectModal('${s.id}','${t.id}','task')" />` : ''}
+          ${canSubmit && s.id === currentUser()?.id ? `
+            <button class="${rec ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="openProofModal('${s.id}','${t.id}','task','${label.replace(/'/g,"")}')">
+              ${rec ? '🔄 Update' : t.requireProof ? '📸 Submit With Photo' : '✅ Complete'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  });
+
+  return html || `<p class="kpi-sub">No SOP items assigned.</p>`;
+}
+
+/* ================= PHOTO PROOF CAPTURE & LIGHTBOX ================= */
+let tempProofDataUrl = '';
+function openProofModal(staffId, itemId, itemType, label) {
+  tempProofDataUrl = '';
+  document.getElementById('proofStaffId').value = staffId;
+  document.getElementById('proofItemId').value = itemId;
+  document.getElementById('proofItemType').value = itemType;
+  document.getElementById('proofTaskLabel').textContent = label;
+  document.getElementById('proofNote').value = '';
+  document.getElementById('proofPreviewWrap').classList.add('hidden');
+  document.getElementById('proofModal').classList.add('open');
+}
+
+function handleProofFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  compressImage(file, 480, 0.72, dataUrl => {
+    tempProofDataUrl = dataUrl;
+    document.getElementById('proofPreviewImg').src = dataUrl;
+    document.getElementById('proofPreviewWrap').classList.remove('hidden');
+  });
+}
+
+function confirmProofSubmission() {
+  const staffId = document.getElementById('proofStaffId').value;
+  const itemId = document.getElementById('proofItemId').value;
+  const itemType = document.getElementById('proofItemType').value;
+  const note = document.getElementById('proofNote').value.trim();
+
+  if (!tempProofDataUrl) {
+    alert('Please capture a live camera photo or upload a gallery photo as proof!');
+    return;
+  }
+  const now = new Date();
+  const timeStr = now.toTimeString().slice(0, 5);
+  const today = todayStr();
+  const staff = state.staff.find(s => s.id === staffId);
+
+  if (itemType === 'sop') {
+    const sopItem = getStaffSopList(staff).find(x => x.id === itemId);
+    const onTime = sopItem ? timeStr <= sopItem.time : true;
+    state.sopCompletions[`${today}_${staffId}_${itemId}`] = { photo: tempProofDataUrl, note, time: timeStr, onTime };
+    if (staff) staff.xp = (staff.xp || 0) + (sopItem?.xp || 30);
+  } else {
+    const task = state.assignedTasks.find(t => t.id === itemId);
+    if (task) {
+      if (!task.completions) task.completions = {};
+      task.completions[staffId] = { photo: tempProofDataUrl, note, time: timeStr, onTime: timeStr <= task.dueTime };
+      if (staff) staff.xp = (staff.xp || 0) + (task.xp || 40);
+    }
+  }
+  saveState();
+  closeModal('proofModal');
+  renderApp();
+}
+
+function openInspectModal(staffId, itemId, itemType) {
+  const today = todayStr();
+  const s = state.staff.find(x => x.id === staffId);
+  let rec = null, title = '';
+  if (itemType === 'sop') {
+    rec = state.sopCompletions[`${today}_${staffId}_${itemId}`];
+    const item = getStaffSopList(s).find(x => x.id === itemId);
+    title = item ? item.en : itemId;
+  } else {
+    const t = state.assignedTasks.find(x => x.id === itemId);
+    rec = t?.completions?.[staffId];
+    title = t ? t.titleEn : itemId;
+  }
+  if (!rec) return;
+  document.getElementById('inspectImg').src = rec.photo;
+  document.getElementById('inspectMeta').innerHTML = `
+    <strong>Staff:</strong> ${s?.name} (${staffId}) • ${s?.designation}<br>
+    <strong>Task:</strong> ${title}<br>
+    <strong>Submitted At:</strong> ${rec.time} (${rec.onTime ? '✅ On-Time' : '⚠️ After Deadline'})<br>
+    <strong>Remark:</strong> ${rec.note || 'None'}
+  `;
+  const isMgr = currentUser()?.role === 'manager' || currentUser()?.role === 'team_leader';
+  document.getElementById('inspectActions').innerHTML = `
+    ${isMgr ? `<button class="btn-warning btn-sm" onclick="requestReupload('${staffId}','${title.replace(/'/g,"")}')">⚠️ Request Clearer Proof</button>` : ''}
+    <button class="btn-ghost btn-sm" onclick="closeModal('inspectModal')">Close</button>
+  `;
+  document.getElementById('inspectModal').classList.add('open');
+}
+
+function requestReupload(staffId, title) {
+  state.chatMessages.push({
+    id: 'm' + Date.now(),
+    channel: 'all',
+    senderId: currentUser().id,
+    senderName: currentUser().name,
+    senderRole: ROLE_LABELS[currentUser().role],
+    text: `@${staffId} Please re-upload a clearer photo proof for: ${title}`,
+    time: new Date().toTimeString().slice(0, 5)
+  });
+  saveState();
+  closeModal('inspectModal');
+  alert('Re-upload notification sent to staff in Team Chat!');
+}
+
+function openStaffDetailModal(staffId) {
+  const s = state.staff.find(x => x.id === staffId);
+  if (!s) return;
+  document.getElementById('detailModalTitle').textContent = `${s.name} (${s.id}) — Full SOP & Task Proofs`;
+  document.getElementById('staffDetailBody').innerHTML = renderStaffChecklistItems(s, false);
+  document.getElementById('staffDetailModal').classList.add('open');
+}
+
+/* ================= ASSIGN TASK (MANAGER ONLY) ================= */
+function openAssignTaskModal(preselectStaffId) {
+  if (currentUser()?.role !== 'manager') return;
+  const sel = document.getElementById('taskTargetSelect');
+  const activeStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  sel.innerHTML = `
+    <optgroup label="Assign to Entire Role Group">
+      <option value="all:all">📢 All Store Staff (${activeStaff.length})</option>
+      <option value="role:head_cashier">💼 All Head Cashiers</option>
+      <option value="role:cashier">🧾 All Cashiers</option>
+      <option value="role:team_leader">🧭 All Team Leaders</option>
+      <option value="role:sales_associate">🛍️ All Sales Associates</option>
+    </optgroup>
+    <optgroup label="Assign to Specific Individual">
+      ${activeStaff.map(s => `<option value="staff:${s.id}" ${preselectStaffId===s.id?'selected':''}>${s.name} (${s.id} • ${ROLE_LABELS[s.role]})</option>`).join('')}
+    </optgroup>
+  `;
+  document.getElementById('taskTitleEn').value = '';
+  document.getElementById('taskTitleHi').value = '';
+  document.getElementById('taskTitleBn').value = '';
+  document.getElementById('assignTaskModal').classList.add('open');
+}
+
+function submitAssignedTask() {
+  if (currentUser()?.role !== 'manager') return;
+  const rawTarget = document.getElementById('taskTargetSelect').value;
+  const titleEn = document.getElementById('taskTitleEn').value.trim();
+  if (!titleEn) { alert('Please enter Task Title!'); return; }
+  const [targetType, targetId] = rawTarget.split(':');
+  state.assignedTasks.push({
+    id: 'TSK-' + Date.now(),
+    targetType,
+    targetId,
+    titleEn,
+    titleHi: document.getElementById('taskTitleHi').value.trim(),
+    titleBn: document.getElementById('taskTitleBn').value.trim(),
+    dueTime: document.getElementById('taskDueTime').value || '12:00',
+    xp: Number(document.getElementById('taskXp').value || 40),
+    requireProof: document.getElementById('taskRequireProof').checked,
+    date: todayStr(),
+    completions: {}
+  });
+  saveState();
+  closeModal('assignTaskModal');
+  renderApp();
+}
+
+/* ================= 3. 10-DIVISION EOD REPORT TAB ================= */
+function renderEodTab(u) {
+  const canSubmit = u.role === 'manager' || u.role === 'head_cashier';
+  const isMgr = u.role === 'manager';
+
+  let html = '';
+  if (canSubmit) {
+    html += `
+      <div class="card">
+        <div class="card-title">
+          <span>🧾 Submit 10-Division Store EOD Sales & KPI Report</span>
+          <span class="badge b-info">${isMgr ? 'Manager Full Edit Access' : 'Head Cashier Daily Entry (Locked After Submit)'}</span>
+        </div>
+        <div class="grid grid-4">
+          <div class="form-group"><label>Report Date</label><input type="date" id="eodDate" value="${todayStr()}" /></div>
+          <div class="form-group"><label>Total Cash Memos (Bills)</label><input type="number" id="eodMemos" placeholder="0" oninput="calcEodPreview()" /></div>
+          <div class="form-group"><label>Total Store Footfall</label><input type="number" id="eodFootfall" placeholder="0" oninput="calcEodPreview()" /></div>
+          <div class="form-group"><label>Total Units Sold</label><input type="number" id="eodUnits" placeholder="0" oninput="calcEodPreview()" /></div>
+        </div>
+        <div class="grid grid-4 mt-8">
+          ${DIVISIONS.map((div, idx) => `
+            <div class="form-group">
+              <label>${div} (₹)</label>
+              <input type="number" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="calcEodPreview()" />
+            </div>
+          `).join('')}
+        </div>
+        <div class="card" style="background:var(--surface-2); margin-top:8px;" id="eodLiveCalc">
+          Grand Total: <strong>₹0</strong> | Kids Subtotal (Boys+Girls+Infant): <strong>₹0</strong> | ATV: <strong>₹0</strong> | Basket Size (ABS): <strong>0.00</strong> | Conversion: <strong>0%</strong>
+        </div>
+        <div class="row mt-12" style="justify-content:flex-end;">
+          <button class="btn-primary" onclick="submitEodReport()">💾 Save 10-Division EOD Report</button>
+        </div>
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="card mt-16">
+      <div class="card-title">
+        <span>📊 Submitted 10-Division EOD Reports</span>
+        <button class="btn-ghost btn-sm" onclick="exportEodCsv()">⬇️ Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Grand Total</th>
+              <th>Kids Group</th>
+              <th>Bills / Footfall</th>
+              <th>ATV / ABS / Conv%</th>
+              <th>By</th>
+              ${isMgr ? '<th>Manager</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${state.eodReports.length === 0 ? `<tr><td colspan="7" class="kpi-sub">No EOD reports submitted yet.</td></tr>` :
+              state.eodReports.slice().reverse().map(r => {
+                const tot = Object.values(r.divisions || {}).reduce((a,b)=>a+Number(b||0),0);
+                const kids = Number(r.divisions['3. Boys Wear']||0) + Number(r.divisions['4. Girls Wear']||0) + Number(r.divisions['5. Infant']||0);
+                const atv = r.memos ? Math.round(tot / r.memos) : 0;
+                const abs = r.memos ? (r.units / r.memos).toFixed(2) : '0.00';
+                const conv = r.footfall ? ((r.memos / r.footfall)*100).toFixed(1) : '0.0';
+                return `
+                  <tr>
+                    <td><strong>${r.date}</strong></td>
+                    <td><strong>₹${tot.toLocaleString('en-IN')}</strong></td>
+                    <td>₹${kids.toLocaleString('en-IN')}</td>
+                    <td>${r.memos} Bills / ${r.footfall} Walk-ins</td>
+                    <td>₹${atv} / ${abs} / ${conv}%</td>
+                    <td>${r.submittedBy}</td>
+                    ${isMgr ? `<td><button class="btn-danger btn-sm" onclick="deleteEod('${r.id}')">🗑️</button></td>` : ''}
+                  </tr>
+                `;
+              }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function calcEodPreview() {
+  let tot = 0, kids = 0;
+  document.querySelectorAll('.eod-div-inp').forEach(inp => {
+    const val = Number(inp.value || 0);
+    const d = inp.getAttribute('data-div');
+    tot += val;
+    if (d.includes('Boys') || d.includes('Girls') || d.includes('Infant')) kids += val;
+  });
+  const memos = Number(document.getElementById('eodMemos').value || 0);
+  const foot = Number(document.getElementById('eodFootfall').value || 0);
+  const units = Number(document.getElementById('eodUnits').value || 0);
+  const atv = memos ? Math.round(tot / memos) : 0;
+  const abs = memos ? (units / memos).toFixed(2) : '0.00';
+  const conv = foot ? ((memos / foot)*100).toFixed(1) : '0.0';
+  document.getElementById('eodLiveCalc').innerHTML = `
+    Grand Total: <strong>₹${tot.toLocaleString('en-IN')}</strong> | Kids Subtotal: <strong>₹${kids.toLocaleString('en-IN')}</strong> | ATV: <strong>₹${atv}</strong> | Basket Size: <strong>${abs}</strong> | Conversion: <strong>${conv}%</strong>
+  `;
+}
+
+function submitEodReport() {
+  const divisions = {};
+  document.querySelectorAll('.eod-div-inp').forEach(inp => {
+    divisions[inp.getAttribute('data-div')] = Number(inp.value || 0);
+  });
+  state.eodReports.push({
+    id: 'EOD-' + Date.now(),
+    date: document.getElementById('eodDate').value || todayStr(),
+    memos: Number(document.getElementById('eodMemos').value || 0),
+    footfall: Number(document.getElementById('eodFootfall').value || 0),
+    units: Number(document.getElementById('eodUnits').value || 0),
+    divisions,
+    submittedBy: currentUser().name
+  });
+  saveState();
+  renderApp();
+}
+
+function deleteEod(id) {
+  if (currentUser()?.role !== 'manager') return;
+  state.eodReports = state.eodReports.filter(r => r.id !== id);
+  saveState();
+  renderApp();
+}
+
+function exportEodCsv() {
+  const headers = ['Date', ...DIVISIONS, 'GrandTotal', 'Bills', 'Footfall', 'Units', 'SubmittedBy'];
+  const rows = state.eodReports.map(r => {
+    const vals = DIVISIONS.map(d => r.divisions[d] || 0);
+    const tot = vals.reduce((a,b)=>a+Number(b),0);
+    return [r.date, ...vals, tot, r.memos, r.footfall, r.units, r.submittedBy].join(',');
+  });
+  downloadText('PRO_MANAGER_10_Division_EOD.csv', [headers.join(','), ...rows].join('
+'), 'text/csv');
+}
+
+/* ================= 4. DAILY SALES & MANAGER 5-STAR RATING TAB ================= */
+function renderSalesTab(u) {
+  const canEnterSale = u.role === 'manager' || u.role === 'head_cashier';
+  const isMgr = u.role === 'manager';
+  const associates = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+
+  let html = `<div class="grid grid-2">`;
+  if (canEnterSale) {
+    html += `
+      <div class="card">
+        <div class="card-title"><span>💰 Log Daily Staff Sale (Head Cashier / Manager)</span></div>
+        <div class="form-group">
+          <label>Select Staff Member</label>
+          <select id="saleStaffId">${associates.map(s => `<option value="${s.id}">${s.name} (${s.id} • ${s.designation})</option>`).join('')}</select>
+        </div>
+        <div class="grid grid-2">
+          <div class="form-group"><label>Sale Amount (₹)</label><input type="number" id="saleAmt" placeholder="12500" /></div>
+          <div class="form-group"><label>Cash Memos / Bills</label><input type="number" id="saleBills" placeholder="8" /></div>
+        </div>
+        <button class="btn-primary" onclick="submitDailySale()">➕ Record Sale Entry</button>
+      </div>
+    `;
+  }
+  if (isMgr) {
+    html += `
+      <div class="card">
+        <div class="card-title"><span>⭐ Manager-Only 5-Star Staff Performance Rating</span></div>
+        <div class="form-group">
+          <label>Select Staff</label>
+          <select id="rateStaffId">${associates.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join('')}</select>
+        </div>
+        <div class="grid grid-3">
+          <div class="form-group"><label>Sales (1-5)</label><input type="number" id="rateSales" min="1" max="5" value="5" /></div>
+          <div class="form-group"><label>SOP & Tasks (1-5)</label><input type="number" id="rateTask" min="1" max="5" value="5" /></div>
+          <div class="form-group"><label>Discipline (1-5)</label><input type="number" id="rateDisc" min="1" max="5" value="5" /></div>
+        </div>
+        <div class="form-group"><label>Manager Feedback</label><input type="text" id="rateNote" placeholder="Great conversion and floor discipline!" /></div>
+        <button class="btn-success" onclick="submitManagerRating()">⭐ Save Rating</button>
+      </div>
+    `;
+  }
+  html += `</div>`;
+
+  html += `
+    <div class="card mt-16">
+      <div class="card-title"><span>📋 Daily Sales Ledger</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Staff</th><th>Amount</th><th>Bills</th><th>Status</th>${isMgr?'<th>Manager Verify</th>':''}</tr></thead>
+          <tbody>
+            ${state.salesEntries.length === 0 ? `<tr><td colspan="6" class="kpi-sub">No sales entries logged yet.</td></tr>` :
+              state.salesEntries.slice().reverse().map(e => {
+                const s = state.staff.find(x => x.id === e.staffId);
+                return `
+                  <tr>
+                    <td>${e.date}</td>
+                    <td><strong>${s?.name || e.staffId}</strong></td>
+                    <td><strong>₹${Number(e.amount).toLocaleString('en-IN')}</strong></td>
+                    <td>${e.bills}</td>
+                    <td><span class="badge ${e.status==='verified'?'b-ok':'b-pend'}">${e.status}</span></td>
+                    ${isMgr ? `<td>${e.status!=='verified'?`<button class="btn-success btn-sm" onclick="verifySale('${e.id}')">✅ Verify</button>`:'Verified'}</td>` : ''}
+                  </tr>
+                `;
+              }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function submitDailySale() {
+  const staffId = document.getElementById('saleStaffId')?.value;
+  const amount = Number(document.getElementById('saleAmt').value || 0);
+  const bills = Number(document.getElementById('saleBills').value || 0);
+  if (!staffId || amount <= 0) { alert('Select staff and enter valid amount.'); return; }
+  state.salesEntries.push({
+    id: 'SAL-' + Date.now(),
+    date: todayStr(),
+    staffId,
+    amount,
+    bills,
+    status: currentUser().role === 'manager' ? 'verified' : 'pending',
+    enteredBy: currentUser().name
+  });
+  saveState();
+  renderApp();
+}
+
+function verifySale(id) {
+  if (currentUser()?.role !== 'manager') return;
+  const e = state.salesEntries.find(x => x.id === id);
+  if (e) e.status = 'verified';
+  saveState();
+  renderApp();
+}
+
+function submitManagerRating() {
+  if (currentUser()?.role !== 'manager') return;
+  const staffId = document.getElementById('rateStaffId')?.value;
+  if (!staffId) return;
+  state.ratings.push({
+    id: 'RAT-' + Date.now(),
+    date: todayStr(),
+    staffId,
+    salesStar: Number(document.getElementById('rateSales').value || 5),
+    taskStar: Number(document.getElementById('rateTask').value || 5),
+    discStar: Number(document.getElementById('rateDisc').value || 5),
+    note: document.getElementById('rateNote').value.trim()
+  });
+  saveState();
+  alert('Manager 5-Star Rating saved!');
+  renderApp();
+}
+
+/* ================= 5. STAFF DIRECTORY & MANAGER CREDENTIALS VAULT ================= */
+let showVaultPasswords = true;
+function renderStaffTab(u) {
+  const isMgr = u.role === 'manager';
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>👥 Store Staff Directory (Unlimited 50+ Support) ${isMgr ? '• 🔑 Manager Credentials Vault' : ''}</span>
+        ${isMgr ? `
+          <div class="row">
+            <button class="btn-ghost btn-sm" onclick="showVaultPasswords=!showVaultPasswords; renderApp();">${showVaultPasswords ? '🙈 Mask Passwords' : '👁️ Show Passwords'}</button>
+            <button class="btn-ghost btn-sm" onclick="openBulkModal()">⚡ Bulk Add 50+</button>
+            <button class="btn-primary btn-sm" onclick="openStaffModal()">➕ Add New Staff</button>
+          </div>
+        ` : `<span class="badge b-info">Read-Only Directory (Managed by Store Manager)</span>`}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff</th>
+              <th>Role & Custom Designation</th>
+              <th>Division</th>
+              <th>Targets (Daily / Monthly)</th>
+              ${isMgr ? '<th>🔑 Credentials Vault (ID • Phone • Password)</th><th>Manager Actions</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${state.staff.map(s => {
+              const av = s.photo ? `<img src="${s.photo}" class="avatar" />` : `<span class="avatar">${s.name.slice(0,2).toUpperCase()}</span>`;
+              return `
+                <tr>
+                  <td><div class="row">${av}<div><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${s.status}</div></div></div></td>
+                  <td><span class="badge b-info">${ROLE_LABELS[s.role]}</span><div class="kpi-sub mt-8">${s.designation}</div></td>
+                  <td>${s.division}</td>
+                  <td>₹${Number(s.dailyTarget||0).toLocaleString('en-IN')} / ₹${Number(s.monthlyTarget||0).toLocaleString('en-IN')}</td>
+                  ${isMgr ? `
+                    <td>
+                      <div style="font-family:monospace; font-size:12px;">
+                        ID: <strong>${s.id}</strong> | Ph: <strong>${s.phone}</strong><br>
+                        Pass: <strong>${showVaultPasswords ? s.password : '••••••••'}</strong>
+                        <button class="btn-ghost btn-sm" style="margin-left:6px;" onclick="copyCreds('${s.id}','${s.phone}','${s.password}')">📋 Copy</button>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="row">
+                        <button class="btn-primary btn-sm" onclick="openStaffModal('${s.id}')">✏️ Edit</button>
+                        ${s.id !== 'MGR-01' ? `<button class="btn-danger btn-sm" onclick="deleteStaff('${s.id}')">🗑️</button>` : ''}
+                      </div>
+                    </td>
+                  ` : ''}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function copyCreds(id, phone, pass) {
+  navigator.clipboard?.writeText(`ID: ${id} | Phone: ${phone} | Password: ${pass}`);
+  alert(`Copied credentials for ${id}!`);
+}
+
+let tempStaffPhoto = '';
+let tempGeneratedSop = [];
+
+function openStaffModal(editId) {
+  if (currentUser()?.role !== 'manager') return;
+  document.getElementById('stDivision').innerHTML = DIVISIONS.map(d => `<option value="${d}">${d}</option>`).join('');
+  renderDesignationChips();
+
+  if (editId) {
+    const s = state.staff.find(x => x.id === editId);
+    document.getElementById('staffModalTitle').textContent = '✏️ Edit Staff & Designation SOP';
+    document.getElementById('editStaffOrigId').value = s.id;
+    document.getElementById('stId').value = s.id;
+    document.getElementById('stName').value = s.name;
+    document.getElementById('stPhone').value = s.phone;
+    document.getElementById('stPass').value = s.password;
+    document.getElementById('stRole').value = s.role;
+    document.getElementById('stDivision').value = s.division;
+    document.getElementById('stDesig').value = s.designation;
+    document.getElementById('stDailyTarget').value = s.dailyTarget || 0;
+    document.getElementById('stMonthlyTarget').value = s.monthlyTarget || 0;
+    document.getElementById('stStatus').value = s.status || 'active';
+    document.getElementById('stDob').value = s.dob || '';
+    document.getElementById('stAnniv').value = s.anniv || '';
+    tempStaffPhoto = s.photo || '';
+    tempGeneratedSop = getStaffSopList(s);
+  } else {
+    document.getElementById('staffModalTitle').textContent = '➕ Add New Staff Member';
+    document.getElementById('editStaffOrigId').value = '';
+    document.getElementById('stId').value = 'SA-' + String(state.staff.length + 1).padStart(2, '0');
+    document.getElementById('stName').value = '';
+    document.getElementById('stPhone').value = '';
+    document.getElementById('stPass').value = 'store123';
+    document.getElementById('stRole').value = 'sales_associate';
+    document.getElementById('stDesig').value = 'Sales Associate';
+    document.getElementById('stDailyTarget').value = 15000;
+    document.getElementById('stMonthlyTarget').value = 400000;
+    document.getElementById('stStatus').value = 'active';
+    document.getElementById('stDob').value = '';
+    document.getElementById('stAnniv').value = '';
+    tempStaffPhoto = '';
+    tempGeneratedSop = generateAiSopForDesignation('sales_associate', 'Sales Associate');
+  }
+  renderAiSopPreview();
+  document.getElementById('staffModal').classList.add('open');
+}
+
+function renderDesignationChips() {
+  document.getElementById('desigChips').innerHTML = state.customDesignations.map(d =>
+    `<button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('stDesig').value='${d}'; onRoleOrDesigChange();">${d}</button>`
+  ).join('');
+}
+
+function saveCustomDesignationPreset() {
+  const val = document.getElementById('stDesig').value.trim();
+  if (val && !state.customDesignations.includes(val)) {
+    state.customDesignations.push(val);
+    saveState();
+    renderDesignationChips();
+  }
+}
+
+function onRoleOrDesigChange() {
+  const role = document.getElementById('stRole').value;
+  const desig = document.getElementById('stDesig').value;
+  tempGeneratedSop = generateAiSopForDesignation(role, desig);
+  renderAiSopPreview();
+}
+
+function regenerateAiSopPreview() {
+  onRoleOrDesigChange();
+}
+
+function renderAiSopPreview() {
+  document.getElementById('aiSopPreviewList').innerHTML = tempGeneratedSop.map(item =>
+    `<div style="padding:3px 0; border-bottom:1px solid var(--border);">⏰ <strong>${item.time}</strong> — ${item.en}</div>`
+  ).join('');
+}
+
+function handleStaffPhotoUpload(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  compressImage(f, 200, 0.75, url => { tempStaffPhoto = url; });
+}
+
+function saveStaffMember() {
+  if (currentUser()?.role !== 'manager') return;
+  const origId = document.getElementById('editStaffOrigId').value;
+  const id = document.getElementById('stId').value.trim();
+  const name = document.getElementById('stName').value.trim();
+  const phone = document.getElementById('stPhone').value.trim();
+  const password = document.getElementById('stPass').value.trim();
+  const role = document.getElementById('stRole').value;
+  const designation = document.getElementById('stDesig').value.trim() || ROLE_LABELS[role];
+
+  if (!id || !name || !phone || !password) {
+    alert('Staff ID, Name, Phone, and Password are required!');
+    return;
+  }
+
+  const record = {
+    id,
+    name,
+    phone,
+    password,
+    role,
+    designation,
+    division: document.getElementById('stDivision').value,
+    dailyTarget: Number(document.getElementById('stDailyTarget').value || 0),
+    monthlyTarget: Number(document.getElementById('stMonthlyTarget').value || 0),
+    status: document.getElementById('stStatus').value,
+    dob: document.getElementById('stDob').value.trim(),
+    anniv: document.getElementById('stAnniv').value.trim(),
+    photo: tempStaffPhoto,
+    xp: 100,
+    streak: 1,
+    customSop: tempGeneratedSop
+  };
+
+  if (origId) {
+    const idx = state.staff.findIndex(x => x.id === origId);
+    if (idx > -1) {
+      record.xp = state.staff[idx].xp || 100;
+      record.streak = state.staff[idx].streak || 1;
+      state.staff[idx] = record;
+    }
+  } else {
+    if (state.staff.some(x => x.id.toLowerCase() === id.toLowerCase())) {
+      alert('Staff ID already exists!');
+      return;
+    }
+    state.staff.push(record);
+  }
+  saveState();
+  closeModal('staffModal');
+  renderApp();
+}
+
+function deleteStaff(id) {
+  if (currentUser()?.role !== 'manager' || id === 'MGR-01') return;
+  if (!confirm('Delete this staff member?')) return;
+  state.staff = state.staff.filter(s => s.id !== id);
+  saveState();
+  renderApp();
+}
+
+function openBulkModal() { document.getElementById('bulkModal').classList.add('open'); }
+function fillSample50Bulk() {
+  const lines = [];
+  for (let i = 1; i <= 10; i++) {
+    lines.push(`Associate ${i}, 98000001${String(i).padStart(2,'0')}, sales_associate, ${DIVISIONS[(i-1)%10]}, Sales Associate, pass${100+i}`);
+  }
+  document.getElementById('bulkCsvInput').value = lines.join('
+');
+}
+function processBulkStaff() {
+  if (currentUser()?.role !== 'manager') return;
+  const lines = document.getElementById('bulkCsvInput').value.split('
+').map(x => x.trim()).filter(Boolean);
+  let added = 0;
+  lines.forEach(line => {
+    const [name, phone, roleRaw, divRaw, desigRaw, passRaw] = line.split(',').map(x => x.trim());
+    if (!name || !phone) return;
+    const role = ['sales_associate','team_leader','head_cashier','cashier'].includes(roleRaw) ? roleRaw : 'sales_associate';
+    const id = 'STF-' + String(state.staff.length + 1).padStart(3, '0');
+    const desig = desigRaw || ROLE_LABELS[role];
+    state.staff.push({
+      id, name, phone, password: passRaw || 'store123', role,
+      designation: desig,
+      division: DIVISIONS.find(d => d.toLowerCase().includes((divRaw||'').toLowerCase())) || DIVISIONS[0],
+      dailyTarget: 15000, monthlyTarget: 400000, status: 'active',
+      dob: '', anniv: '', photo: '', xp: 100, streak: 1,
+      customSop: generateAiSopForDesignation(role, desig)
+    });
+    added++;
+  });
+  saveState();
+  closeModal('bulkModal');
+  alert(`Successfully imported ${added} staff members with AI-assigned SOP checklists!`);
+  renderApp();
+}
+
+/* ================= 6. AI BUDDY (AI बडी) — LIVE FORMULA & 4-PART COACH ================= */
+let aiBuddyLang = 'en';
+function renderAiBuddyTab(u) {
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>🤖 AI Buddy (AI बडी) — Retail Formula Solver & Store Management Coach</span>
+        <select onchange="aiBuddyLang=this.value" style="width:auto;">
+          <option value="en" ${aiBuddyLang==='en'?'selected':''}>🌐 English</option>
+          <option value="hi" ${aiBuddyLang==='hi'?'selected':''}>🌐 हिंदी (Hindi)</option>
+          <option value="bn" ${aiBuddyLang==='bn'?'selected':''}>🌐 বাংলা (Bengali)</option>
+        </select>
+      </div>
+      <p class="kpi-sub">Ask any retail question or enter numbers to calculate formulas (e.g. <em>"Calculate ATV and ABS for sales 65000 bills 32 units 80"</em>, <em>"Margin for cost 450 selling 799"</em>, <em>"How to improve conversion rate?"</em>, <em>"How to handle price objection?"</em>).</p>
+
+      <div class="row mt-12" style="gap:6px;">
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate ATV and ABS for sales 65000 bills 32 units 80')">🧮 ATV & Basket Size</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate Gross Margin and Markup for cost 450 selling 799')">💹 Gross Margin %</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to improve store conversion rate and footfall?')">📈 Conversion Rate</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to reduce shrinkage and manage dead stock?')">📦 Shrinkage & Dead Stock</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to handle customer price discount objection?')">🗣️ Customer Handling</button>
+      </div>
+
+      <div class="row mt-12">
+        <input type="text" id="aiQueryInput" placeholder="Ask AI Buddy any retail question or formula..." onkeydown="if(event.key==='Enter') runAiBuddy()" style="flex:1;" />
+        <button class="btn-primary" onclick="runAiBuddy()">✨ Ask AI Buddy</button>
+      </div>
+
+      <div class="mt-16">
+        ${state.aiHistory.length === 0 ? `<div class="kpi-sub">Ask a question above to see AI Buddy's 4-part structured coaching (Direct Answer & Formula, Simple Explanation, How to Manage It, and Action Steps).</div>` :
+          state.aiHistory.slice().reverse().map(item => `
+            <div class="ai-card">
+              <div class="row" style="justify-content:space-between;">
+                <strong>❓ ${item.q}</strong>
+                <div class="row">
+                  <a href="https://www.google.com/search?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">🔍 Google</a>
+                  <a href="https://gemini.google.com/app?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">✨ Gemini</a>
+                  <a href="https://chatgpt.com/?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">💬 ChatGPT</a>
+                </div>
+              </div>
+              <div class="ai-sec"><strong>1️⃣ Direct Answer & Formula:</strong><br>${item.answer}</div>
+              <div class="ai-sec"><strong>2️⃣ Simple Explanation:</strong><br>${item.explain}</div>
+              <div class="ai-sec"><strong>3️⃣ How to Manage It in Store:</strong><br>${item.manage}</div>
+              <div class="ai-sec"><strong>4️⃣ Action Steps for Staff & Manager:</strong><br>${item.action}</div>
+            </div>
+          `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function askPresetAi(q) {
+  document.getElementById('aiQueryInput').value = q;
+  runAiBuddy();
+}
+
+function runAiBuddy() {
+  const q = document.getElementById('aiQueryInput').value.trim();
+  if (!q) return;
+  const res = generateAiBuddyResponse(q, aiBuddyLang);
+  state.aiHistory.push({ q, ...res });
+  saveState();
+  renderApp();
+}
+
+function generateAiBuddyResponse(q, lang) {
+  const low = q.toLowerCase();
+  const nums = (q.match(/\d+(\.\d+)?/g) || []).map(Number);
+
+  // 1. Live Numerical Formula Evaluation
+  if ((low.includes('atv') || low.includes('abs') || low.includes('upt') || low.includes('basket')) && nums.length >= 2) {
+    const sales = nums[0], bills = nums[1], units = nums[2] || 0;
+    const atv = bills ? (sales / bills).toFixed(2) : 0;
+    const abs = (bills && units) ? (units / bills).toFixed(2) : 'N/A';
+    if (lang === 'hi') return {
+      answer: `ATV = कुल सेल ÷ कुल बिल = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS (UPT) = कुल पीस ÷ बिल = ${units} ÷ ${bills} = <strong>${abs} पीस/बिल</strong>` : ''}`,
+      explain: `ATV (Average Ticket Value) बताता है कि हर ग्राहक औसतन कितने रुपये की खरीदारी कर रहा है, और ABS (Average Basket Size) बताता है कि एक बिल में कितने कपड़े/आइटम बिक रहे हैं।`,
+      manage: `रोज़ EOD रिपोर्ट में हर डिवीज़न का ATV और ABS ट्रैक करें। यदि फुटफॉल कम हो तब भी ATV और ABS बढ़ाकर स्टोर का टारगेट पूरा किया जा सकता है।`,
+      action: `• कैश काउंटर पर ₹199–₹399 के एक्सेसरीज़ (बेल्ट, मोज़े, रूमाल) ऐड-ऑन पिच करें।<br>• हर ग्राहक को शर्ट के साथ मैचिंग ट्राउज़र या दुपट्टा ज़रूर दिखाएं (Cross-Selling)।`
+    };
+    if (lang === 'bn') return {
+      answer: `ATV = মোট সেল ÷ মোট বিল = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS = মোট ইউনিট ÷ বিল = ${units} ÷ ${bills} = <strong>${abs} পিস/বিল</strong>` : ''}`,
+      explain: `ATV বোঝায় প্রতিটি ক্রেতা গড়ে কত টাকার কেনাকাটা করছেন, আর ABS বোঝায় প্রতিটি বিলে কয়টি পণ্য বিক্রি হচ্ছে।`,
+      manage: `প্রতিদিন EOD রিপোর্টে ATV ও ABS ট্র্যাক করুন। কম ফুটফলেও বিল ভ্যালু বাড়িয়ে সেলস টার্গেট পূরণ করা সম্ভব।`,
+      action: `• ক্যাশ কাউন্টারে ছোট অ্যাকসেসরিজ অ্যাড-অন হিসেবে সাজেস্ট করুন।<br>• প্রতিটি ক্রেতাকে কমপ্লিট আউটফিট পেয়ারিং দেখান।`
+    };
+    return {
+      answer: `ATV = Total Sales ÷ Bills = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS (UPT) = Units ÷ Bills = ${units} ÷ ${bills} = <strong>${abs} units/bill</strong>` : ''}`,
+      explain: `Average Ticket Value (ATV) measures average rupee spend per bill, while Average Basket Size (ABS) measures average items purchased per bill.`,
+      manage: `Track ATV & ABS daily in your 10-Division EOD report. Raising basket size protects revenue even on moderate footfall days.`,
+      action: `• Suggest complementary add-ons (socks, belts, accessories) at billing.<br>• Pitch complete outfit pairings on the floor instead of single pieces.`
+    };
+  }
+
+  if ((low.includes('margin') || low.includes('markup') || low.includes('cost') || low.includes('profit')) && nums.length >= 2) {
+    const cost = nums[0], sell = nums[1];
+    const profit = sell - cost;
+    const margin = sell ? ((profit / sell) * 100).toFixed(2) : 0;
+    const markup = cost ? ((profit / cost) * 100).toFixed(2) : 0;
+    if (lang === 'hi') return {
+      answer: `प्रॉफिट = ₹${sell} - ₹${cost} = <strong>₹${profit}</strong> | Gross Margin % = (प्रॉफिट ÷ सेलिंग प्राइस) × 100 = <strong>${margin}%</strong> | Markup % = <strong>${markup}%</strong>`,
+      explain: `Gross Margin बिक्री मूल्य पर आपका असली मुनाफ़ा प्रतिशत है, जबकि Markup लागत मूल्य पर जोड़ा गया प्रतिशत है।`,
+      manage: `कम मार्जिन वाले आइटम्स के साथ हाई-मार्जिन एक्सेसरीज़ और इन-हाउस लेबल का मिक्स बैलेंस रखें।`,
+      action: `• बिना मैनेजर अनुमति के अनावश्यक डिस्काउंट न दें।<br>• हाई-मार्जिन डिवीज़न (Saree, Accessories, Winter) को फ्रंट हॉटस्पॉट पर डिस्प्ले करें।`
+    };
+    return {
+      answer: `Profit = ₹${sell} - ₹${cost} = <strong>₹${profit}</strong> | Gross Margin % = (Profit ÷ Selling Price) × 100 = <strong>${margin}%</strong> | Markup % = <strong>${markup}%</strong>`,
+      explain: `Gross Margin measures profit as a percentage of selling price, whereas Markup measures profit over cost price.`,
+      manage: `Protect store gross margin by balancing promotional items with high-margin private label and accessory sales.`,
+      action: `• Avoid unauthorized price markdowns.<br>• Highlight high-margin Winter, Saree, and Accessories 1 & 2 zones on front tables.`
+    };
+  }
+
+  if (low.includes('conversion') || low.includes('footfall')) {
+    if (lang === 'hi') return {
+      answer: `Conversion Rate % = (कुल बिल / Cash Memos ÷ कुल फुटफॉल) × 100। उदाहरण: 60 बिल ÷ 200 फुटफॉल = <strong>30% Conversion</strong>।`,
+      explain: `यह बताता है कि स्टोर में आने वाले 100 ग्राहकों में से कितने ग्राहकों ने खरीदारी की।`,
+      manage: `हर 2 घंटे में फुटफॉल और बिलिंग का अनुपात चेक करें; जिस समय कन्वर्ज़न गिरे, तुरंत ट्रायल रूम और फ्लोर अटेंशन बढ़ाएं।`,
+      action: `• स्टोर में प्रवेश करते ही 30 सेकंड के अंदर मुस्कान के साथ स्वागत करें।<br>• ट्रायल रूम के बाहर तुरंत वैकल्पिक साइज़ और रंग उपलब्ध कराएं।`
+    };
+    return {
+      answer: `Conversion Rate % = (Total Cash Memos ÷ Total Footfall) × 100. Example: 60 bills ÷ 200 walk-ins = <strong>30% Conversion</strong>.`,
+      explain: `Conversion Rate shows the percentage of store visitors who complete a purchase.`,
+      manage: `Log daily walk-ins accurately in the EOD report and coach associates during low-conversion shifts.`,
+      action: `• Greet every customer within 30 seconds of entry.<br>• Assist actively at trial rooms with alternate sizes and matching options.`
+    };
+  }
+
+  if (low.includes('shrinkage') || low.includes('dead stock') || low.includes('stock')) {
+    if (lang === 'hi') return {
+      answer: `Shrinkage % = ((बुक स्टॉक - फिजिकल स्टॉक) ÷ कुल सेल) × 100। आदर्श रिटेल श्रिंकेज <strong>0.5% से कम</strong> होना चाहिए।`,
+      explain: `Shrinkage का अर्थ है चोरी, डैमेज या बिलिंग त्रुटि से होने वाला स्टॉक नुकसान; Dead Stock वह माल है जो 90+ दिनों से नहीं बिका।`,
+      manage: `साप्ताहिक साइकिल काउंट करें और 60+ दिन पुराने स्टॉक की अलग सूची बनाकर फ्रंट रैक पर लाएं।`,
+      action: `• हाई-वैल्यू गारमेंट्स पर सुरक्षा टैग और EAS गेट की रोज़ जांच करें।<br>• पुराने स्टॉक को नए अराइवल के साथ कॉम्बो ऑफर में पिच करें।`
+    };
+    return {
+      answer: `Shrinkage % = ((Book Stock - Physical Stock) ÷ Total Sales) × 100. Healthy retail shrinkage stays below <strong>0.5%</strong>.`,
+      explain: `Shrinkage is inventory loss from theft, damage, or billing errors; Dead Stock is unsold inventory aging beyond 90 days.`,
+      manage: `Run weekly division-wise cycle counts and tag slow-moving SKUs for priority floor placement.`,
+      action: `• Verify hard-tags and EAS entrance sensors daily.<br>• Bundle aging stock with fast-moving fresh arrivals.`
+    };
+  }
+
+  // General Retail Coaching Response
+  if (lang === 'hi') return {
+    answer: `रिटेल ग्रोथ के 4 मुख्य स्तंभ हैं: <strong>Footfall × Conversion % × ATV (बिल वैल्यू) = कुल स्टोर सेल</strong>।`,
+    explain: `आपके सवाल ("${q}") के लिए सबसे ज़रूरी है कि ग्राहक को सही समय पर सही प्रोडक्ट और बेहतर अनुभव मिले।`,
+    manage: `मैनेजर और टीम लीडर को रोज़ सुबह 10:00 बजे तक सभी डिवीज़न की डिस्प्ले रेडीनेस, स्टॉक रिफिलिंग और स्टाफ टारगेट ट्रैक करना चाहिए।`,
+    action: `• सभी स्टाफ अपने टाइम-बाउंड SOP फोटो प्रूफ समय पर सबमिट करें।<br>• हर ग्राहक की ज़रूरत पूछकर कम से कम 3 विकल्प दिखाएं और ऐड-ऑन आइटम सुझाएं।`
+  };
+  if (lang === 'bn') return {
+    answer: `রিটেল বিক্রয়ের মূল সূত্র: <strong>Footfall × Conversion % × ATV = মোট স্টোর সেল</strong>।`,
+    explain: `আপনার প্রশ্ন ("${q}") অনুযায়ী ক্রেতার প্রয়োজন বুঝে সঠিক পণ্য ও দ্রুত সার্ভিস দেওয়া সবচেয়ে গুরুত্বপূর্ণ।`,
+    manage: `প্রতিদিন সকাল ১০টার মধ্যে সব ডিভিশনের ডিসপ্লে রিফিলিং, স্টক ও স্টাফ টার্গেট মনিটর করুন।`,
+    action: `• সময়মতো ফটো প্রুফসহ SOP চেকলিস্ট জমা দিন।<br>• প্রতিটি ক্রেতাকে কমপক্ষে ৩টি অপশন দেখান এবং অ্যাড-অন পণ্য সাজেস্ট করুন।`
+  };
+  return {
+    answer: `Core Retail Revenue Formula: <strong>Store Sales = Footfall × Conversion Rate % × Average Ticket Value (ATV)</strong>.`,
+    explain: `Regarding "${q}": consistent store execution relies on crisp visual merchandising, rapid size replenishment, and consultative floor selling.`,
+    manage: `Review division-wise EOD metrics daily, audit SOP photo proofs on time, and coach associates on their lowest KPI.`,
+    action: `• Complete all opening SOP tasks with clear photo evidence before peak hours.<br>• Present 3 tailored options per customer and pitch complementary add-ons at billing.`
+  };
+}
+
+/* ================= 7. INTERNAL TEAM CHAT TAB ================= */
+let activeChatChannel = 'all';
+function renderChatTab(u) {
+  const msgs = state.chatMessages.filter(m => m.channel === activeChatChannel);
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>💬 Store Team Chat & Floor Coordination</span>
+        <select onchange="activeChatChannel=this.value; renderApp();" style="width:auto;">
+          <option value="all" ${activeChatChannel==='all'?'selected':''}># All-Staff Store Floor</option>
+          <option value="leaders" ${activeChatChannel==='leaders'?'selected':''}># Managers & Team Leaders</option>
+          <option value="cash" ${activeChatChannel==='cash'?'selected':''}># Billing & Cash Operations</option>
+          <option value="stock" ${activeChatChannel==='stock'?'selected':''}># VM & Stock Replenishment</option>
+        </select>
+      </div>
+      <div class="chat-box" id="chatBox">
+        ${msgs.map(m => `
+          <div class="msg ${m.senderId === u.id ? 'msg-me' : 'msg-other'}">
+            <div style="font-size:11px; opacity:0.8; margin-bottom:3px;"><strong>${m.senderName}</strong> (${m.senderRole}) • ${m.time}</div>
+            <div>${m.text}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="row mt-8" style="gap:6px;">
+        <button class="btn-ghost btn-sm" onclick="sendQuickChat('✅ SOP & Floor Ready')">✅ SOP & Floor Ready</button>
+        <button class="btn-ghost btn-sm" onclick="sendQuickChat('📦 Need Size Refill on Floor')">📦 Need Size Refill</button>
+        <button class="btn-ghost btn-sm" onclick="sendQuickChat('🆘 Need Floor Assistance')">🆘 Need Floor Help</button>
+        <button class="btn-ghost btn-sm" onclick="sendQuickChat('💰 Cash Counter Tally Ready')">💰 Cash Tally Ready</button>
+      </div>
+      <div class="row mt-8">
+        <input type="text" id="chatInput" placeholder="Write a message to store team..." onkeydown="if(event.key==='Enter') sendChatMsg()" style="flex:1;" />
+        <button class="btn-primary" onclick="sendChatMsg()">Send</button>
+      </div>
+    </div>
+  `;
+}
+
+function sendQuickChat(txt) {
+  document.getElementById('chatInput').value = txt;
+  sendChatMsg();
+}
+
+function sendChatMsg() {
+  const inp = document.getElementById('chatInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const u = currentUser();
+  state.chatMessages.push({
+    id: 'm' + Date.now(),
+    channel: activeChatChannel,
+    senderId: u.id,
+    senderName: u.name,
+    senderRole: ROLE_LABELS[u.role],
+    text: txt,
+    time: new Date().toTimeString().slice(0, 5)
+  });
+  saveState();
+  renderApp();
+}
+
+/* ================= ALARM ENGINE, CELEBRATIONS & UTILITIES ================= */
+let snoozedUntil = 0;
+function checkAutoOverdueAlarms() {
+  const u = currentUser();
+  if (!u || u.role === 'manager') return;
+  if (Date.now() < snoozedUntil) return;
+  if (document.getElementById('alarmModal').classList.contains('open')) return;
+
+  const prog = getStaffProgressSummary(u);
+  if (prog.overdue > 0) {
+    triggerAlarmSound();
+    document.getElementById('alarmTitle').textContent = `⏰ ${prog.overdue} OVERDUE TASK / SOP DEADLINE!`;
+    document.getElementById('alarmBody').textContent = `${u.name}, please complete your pending item and upload photo proof immediately: ${prog.pendingNames[0] || ''}`;
+    document.getElementById('alarmActionBtn').onclick = () => {
+      closeModal('alarmModal');
+      switchTab('sop');
+    };
+    document.getElementById('alarmModal').classList.add('open');
+  }
+}
+
+function testAlarmModal() {
+  triggerAlarmSound();
+  document.getElementById('alarmTitle').textContent = '⏰ OVERDUE SOP / TASK ALARM TEST';
+  document.getElementById('alarmBody').textContent = 'Automatic deadline reminder triggered with sound & vibration. Staff must submit photo evidence.';
+  document.getElementById('alarmActionBtn').onclick = () => closeModal('alarmModal');
+  document.getElementById('alarmModal').classList.add('open');
+}
+
+function snoozeAlarm() {
+  snoozedUntil = Date.now() + 5 * 60 * 1000;
+  closeModal('alarmModal');
+}
+
+function nudgeStaff(staffId) {
+  const s = state.staff.find(x => x.id === staffId);
+  triggerAlarmSound();
+  state.chatMessages.push({
+    id: 'm' + Date.now(),
+    channel: 'all',
+    senderId: currentUser().id,
+    senderName: currentUser().name,
+    senderRole: 'Manager',
+    text: `🔔 Reminder to ${s?.name} (${staffId}): Please complete your pending SOP / Task with photo proof!`,
+    time: new Date().toTimeString().slice(0, 5)
+  });
+  saveState();
+  alert(`Alarm reminder & notification sent to ${s?.name}!`);
+}
+
+function triggerAlarmSound() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+function renderCelebrations() {
+  const md = mmddToday();
+  const celebrants = state.staff.filter(s => s.status === 'active' && (s.dob === md || s.anniv === md));
+  const banner = document.getElementById('celebrationBanner');
+  if (!celebrants.length) { banner.classList.add('hidden'); return; }
+  banner.classList.remove('hidden');
+  banner.innerHTML = celebrants.map(c => {
+    const isBday = c.dob === md;
+    return `
+      <div class="row" style="justify-content:space-between; margin:4px 0;">
+        <div>🎉 <strong>${isBday ? 'Happy Birthday' : 'Happy Work Anniversary'}, ${c.name}!</strong> (${ROLE_LABELS[c.role]})</div>
+        <button class="btn-warning btn-sm" onclick="wishStaff('${c.id}')">🎂 Send Wish (+50 XP)</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function wishStaff(id) {
+  const key = `${todayStr()}_${currentUser().id}_${id}`;
+  if (state.wishedToday[key]) { alert('You already sent wishes today!'); return; }
+  state.wishedToday[key] = true;
+  const s = state.staff.find(x => x.id === id);
+  if (s) s.xp = (s.xp || 0) + 50;
+  saveState();
+  alert(`Warm wishes & +50 Bonus XP sent to ${s?.name}!`);
+}
+
+function compressImage(file, maxDim, quality, cb) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+      else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function exportJsonBackup() {
+  downloadText(`PRO_MANAGER_Backup_${todayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
+}
+
+function importJsonBackup(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      state = { ...defaultState(), ...JSON.parse(ev.target.result) };
+      saveState();
+      bootApp();
+      alert('Backup restored successfully!');
+    } catch (err) { alert('Invalid JSON backup file.'); }
+  };
+  r.readAsText(f);
+}
+
+function downloadText(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ================= BOOT ================= */
+setTheme(state.theme || 'default');
+setLang(state.lang || 'en');
+if (state.currentUserId && currentUser()) {
+  bootApp();
+}
 </script>
-</body></html>
+</body>
+</html>
