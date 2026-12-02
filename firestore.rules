@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isStoreMember(storeId) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid)).data.active == true;
+    }
+    function isStoreAdmin(storeId) {
+      return isStoreMember(storeId) &&
+        get(/databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid)).data.role == 'Admin';
+    }
+    match /stores/{storeId}/app/{docId} {
+      allow read, write: if docId == 'state' && isStoreMember(storeId);
+    }
+    match /stores/{storeId}/members/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update, delete: if isStoreAdmin(storeId);
+    }
+  }
+}

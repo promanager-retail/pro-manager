@@ -1,0 +1,43 @@
+PRO MANAGER – FIREBASE LIVE SYNC SETUP
+
+FILES
+- index.html: app with Firebase email/password login and Firestore realtime sync
+- firebase-config.js: paste your Firebase Web App configuration here
+- firestore.rules: Firestore security rules
+- manifest.webmanifest, sw.js, icon.svg: PWA support
+
+IMPORTANT: Live sync does not work until you create a Firebase project and fill firebase-config.js.
+
+A. CREATE FIREBASE PROJECT
+1. Open https://console.firebase.google.com/ and create a project.
+2. Add a Web App (</>) and copy its Firebase config values.
+3. Open firebase-config.js and replace the placeholder values. Set storeId to a unique short store identifier. Keep the same storeId on every device.
+4. In Firebase Console > Authentication > Sign-in method, enable Email/Password.
+5. In Firestore Database, create a database.
+6. Publish the included firestore.rules.
+
+B. CREATE USER ACCOUNTS AND STORE MEMBERSHIPS
+1. In Authentication > Users, add each user with an email and temporary password.
+2. Copy that user's UID.
+3. In Firestore, create collection stores, document matching storeId, subcollection members, and document ID equal to that user's UID.
+4. Set fields: role (string: Admin, Manager, TL, or Staff), name (string), employeeId (string; blank for Admin/Manager if not linked), active (boolean true).
+5. Repeat for each employee. Only an Admin membership can manage membership documents under the supplied security rules. For initial setup, create the first Admin member document in the Firebase Console.
+
+C. DEPLOY
+Upload index.html, firebase-config.js, manifest.webmanifest, sw.js and icon.svg together to an HTTPS host (Firebase Hosting is suitable). Do not open the file:// version for cloud sync; use the hosted HTTPS URL.
+
+HOW LIVE SYNC WORKS
+The app stores the complete store workspace in Firestore document stores/{storeId}/app/state and listens for realtime changes. Sales, targets, tasks, attendance, ratings, checklist, settings and night reports are shared among authorized store members.
+
+SECURITY / LIMITATIONS
+- Do not share Firebase passwords. Each user should have an individual Authentication account.
+- Role permissions in the UI limit navigation, but this first shared-state version grants read/write access to the shared state document to every active store member. It is suitable as a controlled pilot, not a fully audited production permission model. A staff member with developer tools could alter client-side data; server-side role-specific validation is a recommended next hardening step.
+- The app writes the whole workspace as one Firestore document. This is suitable for a small team and moderate data volume; a larger store should move to per-collection documents and transaction-based writes.
+- Firebase configuration values identify your web app; never place service-account private keys in the browser.
+
+CONFIGURATION NOTE
+The supplied Firebase Web App configuration has now been added to firebase-config.js.
+All devices/branches that should share the same data must use the same storeId:
+  pro-manager-main
+If you want separate stores/branches with separate data, use a different storeId and create the matching Firestore membership documents for each store.
+The Firebase Web App config is client-side configuration, not a service-account private key. Keep Firestore Security Rules published and do not share passwords.

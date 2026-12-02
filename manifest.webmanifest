@@ -1,0 +1,18 @@
+{
+  "name": "PRO MANAGER \u2013 Garment Retail",
+  "short_name": "PRO MANAGER",
+  "description": "Retail operations, sales targets, tasks and team performance",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#172554",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
