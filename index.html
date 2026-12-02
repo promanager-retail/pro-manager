@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.2.1 — Live Cloud Sync, 10-Division EOD & Staff Performance System</title>
+<title>PRO MANAGER v4.2.9 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -99,6 +99,7 @@
   .b-pend { background: rgba(217,119,6,0.15); color: var(--warning); }
   .b-late { background: rgba(220,38,38,0.15); color: var(--danger); }
   .b-info { background: rgba(79,70,229,0.15); color: var(--primary); }
+  .b-wo { background: rgba(14,165,233,0.16); color: #0284c7; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   th { background: var(--surface-2); font-weight: 700; color: var(--muted); font-size: 12px; }
@@ -118,7 +119,7 @@
   /* Modal */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; max-width: 660px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
 
   /* SOP & Proof */
   .sop-item { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -126,13 +127,13 @@
   .sop-item.overdue { border-left: 4px solid var(--danger); }
   .proof-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 2px solid var(--success); cursor: pointer; }
 
-  /* Chat & AI Buddy */
+  /* Chat & Clean AI Buddy */
   .chat-box { height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
   .msg { max-width: 82%; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; }
   .msg-me { align-self: flex-end; background: var(--primary); color: #fff; }
   .msg-other { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
-  .ai-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-  .ai-sec { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; line-height: 1.5; }
+  .ai-clean-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .ai-answer-box { background: var(--surface-2); border-left: 4px solid var(--primary); padding: 14px; border-radius: 10px; font-size: 14px; line-height: 1.65; margin-top: 10px; }
   .hidden { display: none !important; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .mt-8 { margin-top: 8px; }
@@ -153,8 +154,8 @@
       <div class="brand">
         <span class="brand-badge">PM</span>
         <div>
-          <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">MADO BAZAAR</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2.1</strong> • Live Cloud Sync</div>
+          <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.2.9</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -186,8 +187,9 @@
     </div>
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
+    <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Multi-Device Real-Time Sync • Build v4.2.1
+      Retail Playground • Live Sync • Build v4.2.9
     </p>
   </div>
 </div>
@@ -196,10 +198,10 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.2.1</span>
+      <span class="brand-badge">PRO MANAGER v4.2.9</span>
       <div>
         <div class="row" style="gap:6px;">
-          <strong id="headerStoreName" style="font-size:16px;">MADO BAZAAR</strong>
+          <strong id="headerStoreName" style="font-size:16px;">RETAIL STORE</strong>
           <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()">✏️</button>
           <span class="pill" style="font-size:11px; padding:3px 8px;">
             <span class="sync-dot" id="appSyncDot"></span>
@@ -247,80 +249,87 @@
     <input type="hidden" id="editStaffOrigId" />
     <div class="grid grid-2">
       <div class="form-group">
-        <label>Staff ID *</label>
-        <input type="text" id="stId" placeholder="e.g. SA-01, TL-01, HC-01, CSH-01" />
+        <label>Employee Code / Staff ID *</label>
+        <input type="text" id="stId" placeholder="e.g. EMP-01 or SA-01" />
       </div>
       <div class="form-group">
         <label>Full Name *</label>
         <input type="text" id="stName" placeholder="Staff Full Name" />
       </div>
       <div class="form-group">
-        <label>10-Digit Phone Number *</label>
+        <label>10-Digit Phone Number (Optional for login)</label>
         <input type="text" id="stPhone" maxlength="10" placeholder="9876543210" />
       </div>
       <div class="form-group">
-        <label>Login Password *</label>
-        <input type="text" id="stPass" placeholder="Set password" />
+        <label>Login Password (Default: store123 if blank)</label>
+        <input type="text" id="stPass" placeholder="Set password (optional)" />
       </div>
       <div class="form-group">
-        <label>System Role *</label>
+        <label>Key Job Role Category *</label>
         <select id="stRole" onchange="onRoleOrDesigChange()">
-          <option value="sales_associate">Sales Associate</option>
-          <option value="team_leader">Team Leader (TL)</option>
-          <option value="head_cashier">Head Cashier</option>
-          <option value="cashier">Cashier</option>
-          <option value="manager">Manager</option>
+          <option value="sales_associate">Sales Associate (सेल्स स्टाफ)</option>
+          <option value="team_leader">Team Leader / TL (टीम लीडर)</option>
+          <option value="head_cashier">Head Cashier (हेड कैशियर)</option>
+          <option value="cashier">Cashier (कैशियर)</option>
+          <option value="manager">Manager (मैनेजर)</option>
         </select>
       </div>
       <div class="form-group">
-        <label>Primary Division</label>
-        <select id="stDivision"></select>
+        <label>Department (Mens, Ladies, Kids, Management, Operations, Housekeeping — Customizable)</label>
+        <div class="row" style="gap:6px;">
+          <select id="stDivision" style="flex:1;" onchange="onRoleOrDesigChange()"></select>
+          <input type="text" id="stNewDept" placeholder="Add custom dept..." style="width:130px;" />
+          <button type="button" class="btn-ghost btn-sm" onclick="addCustomDepartment()">+ Dept</button>
+        </div>
       </div>
     </div>
 
     <div class="form-group">
-      <label>Designation / Job Title (Type Custom or Pick Preset — Auto-Generates AI SOP Checklist)</label>
+      <label>Designation (Optional — Customizable; AI suggests Key Job Role SOP)</label>
       <div class="row">
-        <input type="text" id="stDesig" placeholder="e.g. Senior Sales Associate, Visual Merchandiser, Floor TL..." oninput="onRoleOrDesigChange()" style="flex:1;" />
-        <button type="button" class="btn-ghost btn-sm" onclick="saveCustomDesignationPreset()">+ Save Preset</button>
+        <input type="text" id="stDesig" placeholder="Optional designation e.g. Senior Associate, Floor TL..." oninput="onRoleOrDesigChange()" style="flex:1;" />
+        <button type="button" class="btn-ghost btn-sm" onclick="saveCustomDesignationPreset()">+ Save Designation</button>
       </div>
       <div id="desigChips" class="row mt-8" style="gap:6px;"></div>
     </div>
 
     <div class="grid grid-3">
       <div class="form-group">
-        <label>Daily Target (₹)</label>
+        <label>Date of Birth (Optional — YYYY-MM-DD or MM-DD)</label>
+        <input type="text" id="stDob" placeholder="e.g. 1998-08-15 or 08-15" />
+      </div>
+      <div class="form-group">
+        <label>Date of Joining (Optional — YYYY-MM-DD)</label>
+        <input type="date" id="stDoj" />
+      </div>
+      <div class="form-group">
+        <label>Date of Anniversary (Optional — YYYY-MM-DD or MM-DD)</label>
+        <input type="text" id="stAnniv" placeholder="e.g. 2024-03-10 or 03-10" />
+      </div>
+      <div class="form-group">
+        <label>Daily Target (₹ — Optional)</label>
         <input type="number" id="stDailyTarget" value="15000" />
       </div>
       <div class="form-group">
-        <label>Monthly Target (₹)</label>
+        <label>Monthly Target (₹ — Optional)</label>
         <input type="number" id="stMonthlyTarget" value="400000" />
       </div>
       <div class="form-group">
-        <label>Status</label>
-        <select id="stStatus">
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Birth Date (MM-DD)</label>
-        <input type="text" id="stDob" placeholder="08-15" />
-      </div>
-      <div class="form-group">
-        <label>Work Anniversary (MM-DD)</label>
-        <input type="text" id="stAnniv" placeholder="03-10" />
-      </div>
-      <div class="form-group">
-        <label>Profile Photo</label>
-        <input type="file" accept="image/*" onchange="handleStaffPhotoUpload(event)" />
+        <label>Status & Photo (Optional)</label>
+        <div class="row" style="gap:6px;">
+          <select id="stStatus" style="width:auto;">
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <input type="file" accept="image/*" onchange="handleStaffPhotoUpload(event)" style="flex:1;" />
+        </div>
       </div>
     </div>
 
     <div class="card" style="background:var(--surface-2); padding:12px; margin-top:6px;">
       <div class="row" style="justify-content:space-between;">
-        <strong style="font-size:12px;">✨ AI-Generated Time-Bound Photo SOP Preview</strong>
-        <button type="button" class="btn-primary btn-sm" onclick="regenerateAiSopPreview()">Regenerate AI SOP</button>
+        <strong style="font-size:12px;">✨ AI Key Job Role SOP Preview (Tailored to Role & Designation)</strong>
+        <button type="button" class="btn-primary btn-sm" onclick="regenerateAiSopPreview()">Refresh AI SOP</button>
       </div>
       <div id="aiSopPreviewList" style="font-size:12px; margin-top:8px; max-height:130px; overflow-y:auto;"></div>
     </div>
@@ -468,16 +477,81 @@
   </div>
 </div>
 
+<!-- 9. Self-Service Forgot / Reset Password Modal -->
+<div id="forgotPassModal" class="modal-backdrop">
+  <div class="modal" style="max-width:440px;">
+    <div class="card-title">
+      <span>🔑 Forgot / Reset Your Password</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('forgotPassModal')">✕</button>
+    </div>
+    <p class="kpi-sub">Enter your Employee Code / Staff ID (or Phone Number) and DOB/Join verification or new password to reset your login password immediately.</p>
+    <div class="form-group mt-12">
+      <label>Employee Code / Staff ID or Phone Number *</label>
+      <input type="text" id="fpIdentifier" placeholder="e.g. EMP-01 or MGR-01 or 9876543210" />
+    </div>
+    <div class="form-group">
+      <label>Verification: Date of Birth (DOB) or Date of Joining (DOJ) — Optional if you know ID</label>
+      <input type="text" id="fpVerifyDate" placeholder="e.g. 1998-08-15, 08-15, or leave blank" />
+    </div>
+    <div class="form-group">
+      <label>New Password *</label>
+      <input type="password" id="fpNewPass" placeholder="Enter new password (min 4 chars)" />
+    </div>
+    <div class="form-group">
+      <label>Confirm New Password *</label>
+      <input type="password" id="fpConfirmPass" placeholder="Re-enter new password" onkeydown="if(event.key==='Enter') submitSelfPasswordReset()" />
+    </div>
+    <div id="fpMsg" style="font-size:12px; margin-bottom:10px; display:none;"></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeModal('forgotPassModal')">Cancel</button>
+      <button class="btn-success" onclick="submitSelfPasswordReset()">✅ Reset Password & Sync</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. Today's Week-Off Popup Modal -->
+<div id="weekOffPopupModal" class="modal-backdrop">
+  <div class="modal" style="border:2px solid #0284c7; text-align:center;">
+    <div style="font-size:42px;">🌴✨</div>
+    <h3 style="color:#0284c7; margin:8px 0;" id="weekOffPopupTitle">TODAY IS YOUR WEEK OFF!</h3>
+    <p id="weekOffPopupBody" style="font-size:14px; line-height:1.6; margin-bottom:16px;"></p>
+    <div class="row" style="justify-content:center;">
+      <button class="btn-primary" onclick="acknowledgeWeekOff()">🌴 Enjoy Your Week Off (Acknowledge)</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ================= CONSTANTS & TRANSLATIONS ================= */
 const STORAGE_KEY = 'pm_v4_2_state';
-const DIVISIONS = [
+// Strictly reserved for 10-Division EOD Report
+const EOD_DIVISIONS = [
   '1. Mens Wear', '2. Ladies Wear', '3. Boys Wear', '4. Girls Wear', '5. Infant',
   '6. Saree', '7. Accessories 1', '8. Accessories 2', '9. Winter', '10. Non Trading'
 ];
+
+// Staff Departments (Mens, Ladies, Kids + Management, Operations, Housekeeping, Billing/Cash, Stock/VM)
+const DEFAULT_DEPARTMENTS = [
+  'Mens',
+  'Ladies',
+  'Kids',
+  'Non-apparel',
+  'Exercise 1',
+  'Exercise 2',
+  'Management',
+  'Cash',
+  'Assistance',
+  'Housekeeping',
+  'Cook',
+  'Sweeper',
+  'Custom Dept 1',
+  'Custom Dept 2'
+];
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const ROLE_LABELS = {
   manager: 'Manager',
@@ -494,6 +568,7 @@ const I18N = {
     login_btn: '🔐 Sign In to PRO MANAGER',
     tab_dash: '📊 Dashboard & Live Tracker',
     tab_sop: '📸 Tasks & Photo-Proof SOP',
+    tab_wo: '🌴 Week Off Roster',
     tab_eod: '🧾 10-Division EOD Report',
     tab_sales: '💰 Daily Sales & Rating',
     tab_staff: '👥 Staff & Credentials (50+)',
@@ -506,6 +581,7 @@ const I18N = {
     login_btn: '🔐 PRO MANAGER में लॉगिन करें',
     tab_dash: '📊 डैशबोर्ड और लाइव ट्रैकर',
     tab_sop: '📸 टास्क और फोटो-प्रूफ SOP',
+    tab_wo: '🌴 वीक ऑफ रोस्टर',
     tab_eod: '🧾 10-डिवीज़न EOD रिपोर्ट',
     tab_sales: '💰 डेली सेल और रेटिंग',
     tab_staff: '👥 स्टाफ और पासवर्ड वॉल्ट (50+)',
@@ -518,6 +594,7 @@ const I18N = {
     login_btn: '🔐 PRO MANAGER-এ লগইন করুন',
     tab_dash: '📊 ড্যাশবোর্ড ও লাইভ ট্র্যাকার',
     tab_sop: '📸 টাস্ক ও ফটো-প্রুফ SOP',
+    tab_wo: '🌴 উইক অফ রোস্টার',
     tab_eod: '🧾 ১০-ডিভিশন EOD রিপোর্ট',
     tab_sales: '💰 ডেইলি সেল ও রেটিং',
     tab_staff: '👥 স্টাফ ও পাসওয়ার্ড ভল্ট (৫০+)',
@@ -527,78 +604,105 @@ const I18N = {
 };
 
 /* ================= AI DESIGNATION SOP GENERATOR ================= */
-function generateAiSopForDesignation(role, designation) {
-  const d = (designation || ROLE_LABELS[role] || 'Sales Associate').toLowerCase();
-  if (role === 'head_cashier' || d.includes('head cashier')) {
+function generateAiSopForDeptAndDesignation(role, department, designation) {
+  const dept = (department || '').trim();
+  const desig = (designation || '').trim();
+  const d = (desig + ' ' + dept + ' ' + (role || '')).toLowerCase();
+
+  // Head Cashier / Cash Head
+  if (d.includes('head cashier') || role === 'head_cashier') {
     return [
-      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In & Shift Sign-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-      { id: 'sop2', time: '09:40', en: 'Cash Vault & Opening Float Verification', hi: 'कैश वॉल्ट और ओपनिंग फ्लोट चेक करें', bn: 'ক্যাশ ভল্ট ও ওপেনিং ফ্লোট যাচাই করুন', xp: 30 },
-      { id: 'sop3', time: '09:50', en: 'POS Server, EDC Swipe Machines & Scanners Check', hi: 'POS सर्वर, EDC मशीन और स्कैनर जांचें', bn: 'POS সার্ভার, EDC ও স্ক্যানার চেক করুন', xp: 30 },
-      { id: 'sop4', time: '10:00', en: 'Yesterday EOD Cash & Bank Deposit Reconciliation', hi: 'कल की EOD कैश और बैंक जमा मिलान करें', bn: 'গতকালের EOD ক্যাশ ও ব্যাংক জমার হিসাব মেলান', xp: 30 },
-      { id: 'sop5', time: '10:10', en: 'Cashier Counter Till Float Distribution', hi: 'कैशियर काउंटर्स को फ्लोट कैश दें', bn: 'ক্যাশিয়ার কাউন্টারে ফ্লোট বিতরণ করুন', xp: 30 },
-      { id: 'sop6', time: '10:25', en: 'Promo Codes & Billing Queue Readiness', hi: 'प्रोमो कोड और बिलिंग काउंटर तैयार करें', bn: 'প্রোমো কোড ও বিলিং কাউন্টার প্রস্তুত করুন', xp: 30 }
+      { id: 'sop1', time: '09:30', kind: 'SOP', en: `Punch-In & Unlock the Treasure Vault (${dept || 'Cash'}) — time to guard the gold!`, hi: `पंच-इन करें और खजाने का वॉल्ट खोलें (${dept || 'Cash'}) — नोटों की दुनिया में स्वागत है!`, bn: `পাঞ্চ-ইন করুন ও ভল্টের তালা খুলুন (${dept || 'Cash'}) — আজকের হিসাব শুরু!`, xp: 30 },
+      { id: 'sop2', time: '09:45', kind: 'SOP', en: `Count Vault Cash & Opening Float — every note matters, zero slip-ups!`, hi: `मेन वॉल्ट व ओपनिंग फ्लोट के नोट गिनें — एक भी नोट इधर-उधर न हो!`, bn: `ভল্ট ও ওপেনিং ফ্লোটের নোট গুনুন — এক টাকাও মিস যেন না হয়!`, xp: 30 },
+      { id: 'sop3', time: '10:00', kind: 'SOP', en: `Test POS, Card Swipe & Receipt Printer — make sure billing never freezes mid-rush!`, hi: `POS, कार्ड स्वाइप और प्रिंटर रोल चेक करें — भीड़ में मशीन धोखा न दे!`, bn: `POS, কার্ড সোয়াইপ ও প্রিন্টার রোল চেক করুন — ভিড়ে মেশিন যেন না থামে!`, xp: 35 },
+      { id: 'role1', time: '10:15', kind: 'Role Responsibility', en: `Role Responsibility: Tally Yesterday's EOD Cash, UPI/Card & Bank Deposit like a detective!`, hi: `जॉब रिस्पॉन्सिबिलिटी: कल की EOD कैश, UPI/कार्ड व बैंक जमा का पूरा हिसाब मिलाएं!`, bn: `কাজের দায়িত্ব: আগের দিনের EOD ক্যাশ, UPI/কার্ড ও ব্যাংক জমার হিসাব মেলান!`, xp: 40 },
+      { id: 'role2', time: '10:30', kind: 'Role Responsibility', en: `Role Responsibility: Hand Out Counter Floats & Keep Cash Counters Buzzing Smoothly!`, hi: `जॉब रिस्पॉन्सिबिलिटी: कैशियर को फ्लोट दें और काउंटर की रफ्तार मस्त रखें!`, bn: `কাজের দায়িত্ব: ক্যাশিয়ারদের ফ্লোট দিন ও কাউন্টারের গতি ফিট রাখুন!`, xp: 40 }
     ];
   }
-  if (role === 'cashier' || d.includes('cashier') || d.includes('billing')) {
+
+  // Cashier / Billing
+  if ((d.includes('cashier') || d.includes('billing') || d.includes('pos')) && !d.includes('head')) {
     return [
-      { id: 'sop1', time: '09:35', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-      { id: 'sop2', time: '09:45', en: 'Collect Till Float & Count Denominations', hi: 'टिल फ्लोट लें और कैश गिनें', bn: 'টিল ফ্লোট সংগ্রহ করে নোট গুনুন', xp: 30 },
-      { id: 'sop3', time: '09:55', en: 'Counter Cleaning, Printer Roll & Carry Bag Stock', hi: 'काउंटर सफाई, प्रिंटर रोल और कैरी बैग चेक करें', bn: 'কাউন্টার পরিষ্কার, প্রিন্টার রোল ও ব্যাগ চেক করুন', xp: 30 },
-      { id: 'sop4', time: '10:05', en: 'POS Terminal Login & EDC Swipe Test', hi: 'POS लॉगिन और EDC स्वाइप टेस्ट करें', bn: 'POS লগইন ও EDC সোয়াইপ টেস্ট করুন', xp: 30 },
-      { id: 'sop5', time: '10:15', en: 'Verify Active Offers & Return/Exchange Policy', hi: 'ऑफर और एक्सचेंज पॉलिसी चेक करें', bn: 'অফার ও এক্সচেঞ্জ পলিসি দেখে নিন', xp: 30 },
-      { id: 'sop6', time: '10:20', en: 'Open Counter Ready for First Customer', hi: 'पहले ग्राहक के लिए काउंटर तैयार करें', bn: 'প্রথম ক্রেতার জন্য কাউন্টার প্রস্তুত করুন', xp: 30 }
+      { id: 'sop1', time: '09:35', kind: 'SOP', en: `Punch-In & Claim Your Billing Cockpit (${dept || 'Cash'}) — checkout turbo mode ON!`, hi: `पंच-इन कर अपने बिलिंग काउंटर की कमान संभालें (${dept || 'Cash'}) — स्पीड मोड ऑन!`, bn: `পাঞ্চ-ইন করে বিলিং কাউন্টারে বসুন (${dept || 'Cash'}) — ফাস্ট চেকআউট শুরু!`, xp: 30 },
+      { id: 'sop2', time: '09:50', en: `Grab Till Float, Carry Bags & Receipt Roll — don't run out mid-bill!`, hi: `टिल फ्लोट, कैरी बैग और प्रिंटर रोल तैयार रखें — बिल के बीच में कुछ खत्म न हो!`, bn: `টিল ফ্লোট, ক্যারি ব্যাগ ও প্রিন্টার রোল গুছিয়ে নিন — বিলের মাঝে আটকে যাবেন না!`, xp: 30 },
+      { id: 'sop3', time: '10:05', en: `Beep-Test Scanner, QR & Card Machine — make sure it beeps happily!`, hi: `बारकोड स्कैनर, QR और कार्ड मशीन टेस्ट करें — 'बीप' की आवाज़ पक्की हो!`, bn: `স্ক্যানার, QR ও কার্ড মেশিন টেস্ট করুন — ঠিকঠাক বিপ করুক!`, xp: 35 },
+      { id: 'role1', time: '10:20', kind: 'Role Responsibility', en: `Role Responsibility: Speed-Check Bills, Apply Offers Right & Send Customers Smiling!`, hi: `जॉब रिस्पॉन्सिबिलिटी: तेज़ व सही बिलिंग करें, ऑफर सही लगाएं और मुस्कुराकर विदा दें!`, bn: `কাজের দায়িত্ব: ঝটপট নির্ভুল বিলিং করুন, অফার ঠিক দিন ও হাসিমুখে বিদায় দিন!`, xp: 40 }
     ];
   }
-  if (role === 'team_leader' || d.includes('team leader') || d.includes('tl') || d.includes('supervisor')) {
+
+  // Team Leader / TL
+  if (d.includes('team leader') || d.includes('tl') || d.includes('leader') || role === 'team_leader') {
     return [
-      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-      { id: 'sop2', time: '09:40', en: 'Staff Attendance & Grooming Morning Briefing', hi: 'स्टाफ अटेंडेंस और ग्रूमिंग ब्रीफिंग करें', bn: 'স্টাফ উপস্থিতি ও গ্রুমিং ব্রিফিং করুন', xp: 30 },
-      { id: 'sop3', time: '09:50', en: 'Check Staff Performance & Live Rankings', hi: 'स्टाफ परफॉर्मेंस और रैंकिंग चेक करें', bn: 'স্টাফ পারফরম্যান্স ও র‍্যাঙ্কিং চেক করুন', xp: 30 },
-      { id: 'sop4', time: '10:00', en: 'One-on-One Staff Coaching & Target Guidance', hi: 'स्टाफ को टारगेट गाइड और मोटिवेट करें', bn: 'স্টাফদের টার্গেট গাইড ও পরামর্শ দিন', xp: 30 },
-      { id: 'sop5', time: '10:10', en: 'Visual Merchandising (VM) & Mannequin Audit', hi: 'विज़ुअल मर्चेंडाइज़िंग और मैनीक्विन चेक करें', bn: 'ভিজ্যুয়াল মার্চেন্ডাইজিং ও ম্যানিকুইন অডিট করুন', xp: 30 },
-      { id: 'sop6', time: '10:20', en: 'High-Margin & Slow-Moving Stock Check', hi: 'हाई-मार्जिन और स्लो-मूविंग स्टॉक चेक करें', bn: 'হাই-মার্জিন ও স্লো-মুভিং স্টক চেক করুন', xp: 30 },
-      { id: 'sop7', time: '10:30', en: 'Floor Zone Allocation & Shift Readiness', hi: 'फ्लोर ज़ोन ड्यूटी और शिफ्ट रेडीनेस फाइनल करें', bn: 'ফ্লোর জোন বণ্টন ও শিফট প্রস্তুতি সম্পন্ন করুন', xp: 30 }
+      { id: 'sop1', time: '09:30', kind: 'SOP', en: `Punch-In & Do the Captain's Floor Walk (${dept || 'Floor'}) — spot every detail!`, hi: `पंच-इन कर कप्तान वाला फ्लोर राउंड लें (${dept || 'Floor'}) — हर कोना नज़र में रहे!`, bn: `পাঞ্চ-ইন করে ক্যাপ্টেনের মতো ফ্লোর রাউন্ড দিন (${dept || 'Floor'}) — সব নজরে থাকুক!`, xp: 30 },
+      { id: 'sop2', time: '09:45', kind: 'SOP', en: `Run a Crisp Morning Huddle — hype the team, check grooming & lock SOPs!`, hi: `मजेदार मॉर्निंग हडल लें — टीम को चार्ज करें, ग्रूमिंग व SOP पक्का करें!`, bn: `দারুণ মর্নিং হাডল করুন — টিমকে চার্জ করুন, গ্রুমিং ও SOP চেক করুন!`, xp: 35 },
+      { id: 'sop3', time: '10:00', kind: 'SOP', en: `Spot Missing Sizes & High-Margin Gems — turn slow racks into hot spots!`, hi: `मिसिंग साइज़ और हाई-मार्जिन माल पकड़ें — धीमे रैक को हिट बनाएं!`, bn: `মিসিং সাইজ ও হাই-মার্জিন আইটেম ধরুন — স্লো র‍্যাককে হিট বানান!`, xp: 35 },
+      { id: 'role1', time: '10:15', kind: 'Role Responsibility', en: `Role Responsibility: Coach Your Squad on Targets, Conversion & Smart Add-Ons!`, hi: `जॉब रिस्पॉन्सिबिलिटी: अपनी टीम को टारगेट, कन्वर्ज़न और ऐड-ऑन का स्मार्ट गुरुमंत्र दें!`, bn: `কাজের দায়িত্ব: টিমকে টার্গেট, কনভার্সন ও অ্যাড-অন বিক্রির দারুণ টিপস দিন!`, xp: 40 },
+      { id: 'role2', time: '10:30', kind: 'Role Responsibility', en: `Role Responsibility: Set Zone & Trial Room Duty — keep rush hours cool & smooth!`, hi: `जॉब रिस्पॉन्सिबिलिटी: ज़ोन और ट्रायल रूम ड्यूटी सेट करें — भीड़ में भी कूल रहें!`, bn: `কাজের দায়িত্ব: জোন ও ট্রায়াল রুম ডিউটি ঠিক করুন — ভিড়েও থাকুন কুল!`, xp: 40 }
     ];
   }
-  if (d.includes('visual') || d.includes('vm') || d.includes('merchandis')) {
+
+  // Cook / Pantry
+  if (d.includes('cook') || d.includes('chef') || d.includes('pantry') || d.includes('kitchen')) {
     return [
-      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-      { id: 'sop2', time: '09:40', en: 'Window Display & Focal Point Lighting Check', hi: 'विंडो डिस्प्ले और फोकल लाइटिंग चेक करें', bn: 'উইন্ডো ডিসপ্লে ও ফোকাল লাইটিং চেক করুন', xp: 30 },
-      { id: 'sop3', time: '09:50', en: 'Mannequin Styling & Fresh Outfit Pairing', hi: 'मैनीक्विन स्टाइलिंग और आउटफिट सेट करें', bn: 'ম্যানিকুইন স্টাইলিং ও আউটফিট সেট করুন', xp: 30 },
-      { id: 'sop4', time: '10:00', en: 'Promo Standees, Offer Tent Cards & Signage Check', hi: 'प्रोमो स्टैंडी और ऑफर साइनेज लगाएं', bn: 'প্রোমো স্ট্যান্ডি ও অফার সাইনেজ লাগান', xp: 30 },
-      { id: 'sop5', time: '10:15', en: 'Color-Blocking & Section Display Readiness', hi: 'कलर-ब्लॉकिंग और डिस्प्ले फाइनल करें', bn: 'কালার-ব্লকিং ও ডিসপ্লে ফাইনাল করুন', xp: 30 }
+      { id: 'sop1', time: '09:05', kind: 'SOP', en: `Punch-In & Pre-Heat the Pantry Vibe (${dept || 'Cook'}) — clean kitchen, happy crew!`, hi: `पंच-इन कर पैंट्री चमकाएं (${dept || 'Cook'}) — साफ किचन, खुश टीम!`, bn: `পাঞ্চ-ইন করে প্যান্ট্রি পরিষ্কার করুন (${dept || 'Cook'}) — পরিষ্কার কিচেন, ফুরফুরে টিম!`, xp: 30 },
+      { id: 'sop2', time: '09:20', kind: 'SOP', en: `Check Filter Water, Gas/Appliances & Ingredients — safety first, chef!`, hi: `वाटर फ़िल्टर, गैस/उपकरण और सामग्री जांचें — सेफ्टी सबसे पहले!`, bn: `ওয়াটার ফিল্টার, গ্যাস/যন্ত্র ও উপকরণ দেখুন — সেফটি সবার আগে!`, xp: 30 },
+      { id: 'role1', time: '09:45', kind: 'Role Responsibility', en: `Role Responsibility: Serve On-Time Chai/Snacks & Meals — fuel for the store!`, hi: `जॉब रिस्पॉन्सिबिलिटी: समय पर चाय-नाश्ता और खाना परोसें — यही स्टोर की असली ऊर्जा है!`, bn: `কাজের দায়িত্ব: সময়মতো চা-নাস্তা ও খাবার দিন — এটাই টিমের আসল এনার্জি!`, xp: 40 },
+      { id: 'role2', time: '10:30', kind: 'Role Responsibility', en: `Role Responsibility: Sparkling Utensils & Tidy Pantry — leave zero mess behind!`, hi: `जॉब रिस्पॉन्सिबिलिटी: बर्तन चमकाएं और पैंट्री एकदम साफ रखें!`, bn: `কাজের দায়িত্ব: বাসন ঝকঝকে ও প্যান্ট্রি পরিপাটি রাখুন!`, xp: 35 }
     ];
   }
-  if (d.includes('stock') || d.includes('warehouse') || d.includes('inventory')) {
+
+  // Sweeper
+  if (d.includes('sweeper') || d.includes('sweep')) {
     return [
-      { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-      { id: 'sop2', time: '09:40', en: 'Backroom Stockroom Opening & Safety Check', hi: 'स्टॉकरूम ओपनिंग और सेफ्टी चेक करें', bn: 'স্টকরুম ওপেনিং ও সেফটি চেক করুন', xp: 30 },
-      { id: 'sop3', time: '09:50', en: 'Yesterday Sold Size-Set Replenishment Pull', hi: 'कल बिके हुए साइज़ का स्टॉक निकालें', bn: 'গতকাল বিক্রি হওয়া সাইজের স্টক বের করুন', xp: 30 },
-      { id: 'sop4', time: '10:05', en: 'Barcode Tagging & Inward GRN Verification', hi: 'बारकोड टैगिंग और इनवर्ड GRN चेक करें', bn: 'বারকোড ট্যাগিং ও ইনওয়ার্ড GRN যাচাই করুন', xp: 30 },
-      { id: 'sop5', time: '10:15', en: 'Handover Refill Stock to Floor Associates', hi: 'फ्लोर एसोसिएट्स को रिफिल स्टॉक सौंपें', bn: 'ফ্লোর অ্যাসোসিয়েটদের রিফিল স্টক হস্তান্তর করুন', xp: 30 }
+      { id: 'sop1', time: '09:15', kind: 'SOP', en: `Punch-In & Gear Up With Broom, Dustpan & Bin Bag (${dept || 'Sweeper'}) — dust-buster mode!`, hi: `पंच-इन कर झाड़ू, डस्टपैन और बैग उठाएं (${dept || 'Sweeper'}) — धूल सफाया मोड!`, bn: `পাঞ্চ-ইন করে ঝাড়ু, ডাস্টপ্যান ও ব্যাগ নিন (${dept || 'Sweeper'}) — ধুলো সাফাই শুরু!`, xp: 30 },
+      { id: 'sop2', time: '09:30', kind: 'SOP', en: `Sweep Entrance, Aisles & Corners — leave zero dust bunnies behind!`, hi: `गेट, गलियारे और कोनों में झाड़ू लगाएं — एक भी धूल का कण न बचे!`, bn: `গেট, প্যাসেজ ও কোণায় ঝাড়ু দিন — একটুও ধুলো যেন না থাকে!`, xp: 35 },
+      { id: 'role1', time: '09:50', kind: 'Role Responsibility', en: `Role Responsibility: Clear Trash & Re-Sweep Walkways — keep every path neat!`, hi: `जॉब रिस्पॉन्सिबिलिटी: कचरा हटाएं और चलने के रास्ते एकदम साफ रखें!`, bn: `কাজের দায়িত্ব: আবর্জনা সরিয়ে হাঁটার পথ পরিষ্কার রাখুন!`, xp: 40 }
     ];
   }
-  if (d.includes('security') || d.includes('guard')) {
+
+  // Housekeeping
+  if (d.includes('housekeeping') || d.includes('hk') || d.includes('cleaner') || d.includes('janitor')) {
     return [
-      { id: 'sop1', time: '09:25', en: 'Biometric Punch-In & Gate Inspection', hi: 'बायोमेट्रिक पंच-इन और मेन गेट जांच', bn: 'বায়োমেট্রিক পাঞ্চ-ইন ও গেট পরিদর্শন', xp: 30 },
-      { id: 'sop2', time: '09:35', en: 'EAS Anti-Theft Sensor Gate & CCTV Check', hi: 'EAS सेंसर गेट और CCTV चेक करें', bn: 'EAS সেন্সর গেট ও CCTV চেক করুন', xp: 30 },
-      { id: 'sop3', time: '09:45', en: 'Baggage Counter & Entry Logbook Setup', hi: 'बैगेज काउंटर और एंट्री रजिस्टर तैयार करें', bn: 'ব্যাগেজ কাউন্টার ও এন্ট্রি খাতা প্রস্তুত করুন', xp: 30 },
-      { id: 'sop4', time: '10:00', en: 'Customer Welcome Position at Main Entrance', hi: 'मेन गेट पर कस्टमर वेलकम पोजीशन लें', bn: 'মেইন গেটে কাস্টমার ওয়েলকাম পজিশন নিন', xp: 30 }
+      { id: 'sop1', time: '09:15', kind: 'SOP', en: `Punch-In & Suit Up With Cleaning Kit (${dept || 'Housekeeping'}) — shine time!`, hi: `पंच-इन कर क्लीनिंग किट संभालें (${dept || 'Housekeeping'}) — चमकने का टाइम!`, bn: `পাঞ্চ-ইন করে ক্লিনিং কিট নিন (${dept || 'Housekeeping'}) — চকচকে করার সময়!`, xp: 30 },
+      { id: 'sop2', time: '09:30', en: `Mop Floors, Wipe Glass & Freshen Washrooms — make it sparkle!`, hi: `फ़्लोर पोछा लगाएं, ग्लास और वॉशरूम चमकाएं — एकदम फ्रेश लुक!`, bn: `ফ্লোর মুছুন, গ্লাস ও ওয়াশরুম ঝকঝকে করুন — একদম ফ্রেশ!`, xp: 35 },
+      { id: 'role1', time: '10:00', kind: 'Role Responsibility', en: `Role Responsibility: Top Up Soap/Tissue & Keep Store Fresh All Day!`, hi: `जॉब रिस्पॉन्सिबिलिटी: साबुन/टिशू भरें और पूरे दिन स्टोर को फ्रेश रखें!`, bn: `কাজের দায়িত্ব: সাবান/টিস্যু ভরে সারাদিন ঝকঝকে রাখুন!`, xp: 40 }
     ];
   }
+
+  // Assistance
+  if (d.includes('assist')) {
+    return [
+      { id: 'sop1', time: '09:30', kind: 'SOP', en: `Punch-In & Take Your Quick-Help Post (${dept || 'Assistance'}) — ready to rescue!`, hi: `पंच-इन कर असिस्टेंस डेस्क पर तैनात हों (${dept || 'Assistance'}) — हर मदद के लिए तैयार!`, bn: `পাঞ্চ-ইন করে অ্যাসিস্ট্যান্স পোস্টে তৈরি থাকুন (${dept || 'Assistance'})!`, xp: 30 },
+      { id: 'sop2', time: '09:45', en: `Check Trial Room, Alteration & Floor Backup Readiness`, hi: `ट्रायल रूम, अल्टरेशन और फ़्लोर मदद की तैयारी देखें`, bn: `ট্রায়াল রুম, অল্টারেশন ও ফ্লোর সাহায্যের প্রস্তুতি দেখুন`, xp: 30 },
+      { id: 'role1', time: '10:05', kind: 'Role Responsibility', en: `Role Responsibility: Guide Shoppers, Grab Sizes & Save Rush Moments!`, hi: `जॉब रिस्पॉन्सिबिलिटी: ग्राहकों को साइज़/रास्ता बताएं और भीड़ में टीम का हाथ बंटाएं!`, bn: `কাজের দায়িত্ব: ক্রেতাদের সাইজ/পথ দেখান ও ভিড়ে টিমকে সাহায্য করুন!`, xp: 40 }
+    ];
+  }
+
+  // Management
+  if (d.includes('manager') || d.includes('management') || role === 'manager') {
+    return [
+      { id: 'sop1', time: '09:30', kind: 'SOP', en: `Punch-In & Check Store Pulse & Live Cloud Sync`, hi: `पंच-इन कर स्टोर की ताज़ा अपडेट और क्लाउड सिंक देखें`, bn: `পাঞ্চ-ইন করে স্টোরের আপডেট ও ক্লাউড সিঙ্ক দেখুন`, xp: 30 },
+      { id: 'role1', time: '10:00', kind: 'Role Responsibility', en: `Role Responsibility: Lead Targets, Cheer Wins & Keep Operations Smooth!`, hi: `जॉब रिस्पॉन्सिबिलिटी: टारगेट लीड करें, टीम का हौसला बढ़ाएं और काम स्मूथ रखें!`, bn: `কাজের দায়িত্ব: টার্গেট গাইড করুন, টিমকে উৎসাহ দিন ও কাজ মসৃণ রাখুন!`, xp: 40 }
+    ];
+  }
+
+  // Default: Sales / Mens / Ladies / Kids / Non-apparel / Exercise 1 & 2
+  const areaLabel = dept || desig || 'Sales Floor';
   return [
-    { id: 'sop1', time: '09:30', en: 'Biometric Punch-In', hi: 'बायोमेट्रिक पंच-इन करें (फिंगर लगाएं)', bn: 'বায়োমেট্রিক পাঞ্চ-ইন করুন', xp: 30 },
-    { id: 'sop2', time: '09:40', en: 'Floor Dusting & Section Counter Cleaning', hi: 'फ्लोर डस्टिंग और काउंटर की सफाई करें', bn: 'ফ্লোর ডাস্টিং ও কাউন্টার পরিষ্কার করুন', xp: 30 },
-    { id: 'sop3', time: '09:45', en: 'Turn ON All Store & Display Lights', hi: 'स्टोर और डिस्प्ले की सभी लाइट्स ऑन करें', bn: 'স্টোর ও ডিসপ্লের সব লাইট অন করুন', xp: 30 },
-    { id: 'sop4', time: '09:55', en: 'Display Refilling & Missing Size Replenishment', hi: 'डिस्प्ले रिफिलिंग और मिसिंग साइज़ भरें', bn: 'ডিসপ্লে রিফিলিং ও মিসিং সাইজ পূরণ করুন', xp: 30 },
-    { id: 'sop5', time: '10:00', en: 'Check Yesterday Sale Report', hi: 'कल की सेल रिपोर्ट चेक करें', bn: 'গতকালের সেল রিপোর্ট চেক করুন', xp: 30 },
-    { id: 'sop6', time: '10:10', en: 'Analyze Sale Data & Complete Pending Reports', hi: 'सेल डेटा एनालाइज़ कर पेंडिंग रिपोर्ट पर काम करें', bn: 'সেল ডেটা বিশ্লেষণ করে পেন্ডিং রিপোর্টের কাজ করুন', xp: 30 },
-    { id: 'sop7', time: '10:15', en: 'Final Floor Readiness for Sale & Customer Welcome', hi: 'फाइनल सेल के लिए फ्लोर पूरी तरह तैयार करें', bn: 'ফাইনাল সেলের জন্য ফ্লোর সম্পূর্ণ প্রস্তুত করুন', xp: 30 }
+    { id: 'sop1', time: '09:30', kind: 'SOP', en: `Punch-In & Sharp Grooming Check (${areaLabel}) — looking sharp sells!`, hi: `पंच-इन और शानदार ग्रूमिंग चेक (${areaLabel}) — स्मार्ट लुक, स्मार्ट सेल!`, bn: `পাঞ্চ-ইন ও স্মার্ট গ্রুমিং চেক (${areaLabel}) — ঝকঝকে লুকে দারুণ শুরু!`, xp: 30 },
+    { id: 'sop2', time: '09:45', en: `Dust Racks & Shelves in ${areaLabel} — show-ready fixtures only!`, hi: `${areaLabel} के रैक और शेल्फ चमकाएं — डिस्प्ले एकदम कड़क हो!`, bn: `${areaLabel}-এর র‍্যাক ও শেল্ফ ঝাড়ুন — ডিসপ্লে থাকুক একদম নিখুঁত!`, xp: 30 },
+    { id: 'sop3', time: '10:00', en: `Refill Missing Sizes & Line Up Fronts in ${areaLabel} — no empty gaps!`, hi: `${areaLabel} में मिसिंग साइज़ भरें और फ्रंट पीस लाइन में लगाएं — कोई गैप न रहे!`, bn: `${areaLabel}-এ মিসিং সাইজ ভরে সামনের পিস সোজা করুন — কোনো ফাঁক না থাকে!`, xp: 35 },
+    { id: 'role1', time: '10:15', kind: 'Role Responsibility', en: `Role Responsibility: 30-Sec Warm Greeting, Show Options & Pitch Fun Add-Ons (${areaLabel})!`, hi: `जॉब रिस्पॉन्सिबिलिटी: 30 सेकंड में प्यारा स्वागत, विकल्प दिखाएं और मजेदार ऐड-ऑन पिच करें (${areaLabel})!`, bn: `কাজের দায়িত্ব: ৩০ সেকেন্ডে হাসিমুখে স্বাগত, অপশন দেখান ও দারুণ অ্যাড-অন দিন (${areaLabel})!`, xp: 40 }
   ];
+}
+
+function generateAiSopForDesignation(role, designation) {
+  return generateAiSopForDeptAndDesignation(role, '', designation);
 }
 
 /* ================= STATE & FIREBASE CLOUD SYNC ================= */
 function todayStr() { return new Date().toISOString().slice(0, 10); }
+function todayWeekdayName() { return WEEKDAYS[new Date().getDay()]; }
 function mmddToday() { const d = new Date(); return String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
 function defaultState() {
@@ -609,7 +713,7 @@ function defaultState() {
     password: 'admin123',
     role: 'manager',
     designation: 'Store Manager',
-    division: '1. Mens Wear',
+    division: 'Management',
     dailyTarget: 0,
     monthlyTarget: 0,
     status: 'active',
@@ -621,18 +725,21 @@ function defaultState() {
     customSop: []
   };
   return {
-    storeName: 'MADO BAZAAR',
+    storeName: 'RETAIL STORE',
     theme: 'default',
     lang: 'en',
-    customDesignations: ['Senior Sales Associate', 'Visual Merchandiser', 'Floor Team Leader', 'Stock & Inventory Keeper', 'Trial Room Attendant'],
+    departments: [...DEFAULT_DEPARTMENTS],
+    customDesignations: ['Senior Sales Associate', 'Visual Merchandiser', 'Floor Team Leader', 'Head Cashier', 'Billing Cashier', 'Stock & Inventory Keeper'],
     staff: [mgr],
+    weekOffSchedule: {},
+    weekOffAck: {},
     sopCompletions: {},
     assignedTasks: [],
     eodReports: [],
     salesEntries: [],
     ratings: [],
     chatMessages: [
-      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Welcome to PRO MANAGER v4.2.1! Multi-device live sync is active.', time: '09:30' }
+      { id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: "Let's crush today's targets & have fun on the floor! Live sync is active.", time: '09:30' }
     ],
     aiHistory: [],
     wishedToday: {},
@@ -657,6 +764,7 @@ function loadLocalState() {
 let db = null;
 let stateDocRef = null;
 let isApplyingRemote = false;
+let initialCloudLoaded = false;
 
 function updateSyncBadge(online, text) {
   ['loginSyncDot', 'appSyncDot'].forEach(id => {
@@ -681,12 +789,13 @@ async function initFirebaseSync() {
     const storeId = cfg.storeId || 'pro-manager-main';
     stateDocRef = doc(db, 'stores', storeId, 'app', 'state');
 
-    // Initial fetch
     const snap = await getDoc(stateDocRef);
+    initialCloudLoaded = true;
     if (snap.exists()) {
       const remoteData = snap.data();
       if (remoteData && Array.isArray(remoteData.staff) && remoteData.staff.length > 0) {
         state = { ...defaultState(), ...remoteData };
+        state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp();
       }
@@ -694,7 +803,6 @@ async function initFirebaseSync() {
       await pushStateToCloud();
     }
 
-    // Real-time listener across all devices
     onSnapshot(stateDocRef, (docSnap) => {
       updateSyncBadge(true, 'Live Cloud Synced');
       if (!docSnap.exists()) return;
@@ -703,11 +811,13 @@ async function initFirebaseSync() {
       if ((remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
         isApplyingRemote = true;
         state = { ...defaultState(), ...remoteData };
+        state.departments = Array.from(new Set([...DEFAULT_DEPARTMENTS, ...(Array.isArray(remoteData.departments) ? remoteData.departments : [])]));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) {
           renderHeaderUserPill(currentUser());
           renderCelebrations();
           renderApp();
+          checkTodayWeekOffPopup();
         }
         isApplyingRemote = false;
       }
@@ -722,10 +832,11 @@ async function initFirebaseSync() {
 }
 
 async function pushStateToCloud() {
-  if (!stateDocRef || isApplyingRemote) return;
+  if (!stateDocRef || isApplyingRemote || !initialCloudLoaded) return;
+  if (!Array.isArray(state.staff) || state.staff.length === 0) return;
   try {
     updateSyncBadge(true, 'Saving to Cloud...');
-    await setDoc(stateDocRef, state);
+    await setDoc(stateDocRef, state, { merge: true });
     updateSyncBadge(true, 'Live Cloud Synced');
   } catch (e) {
     console.error('Cloud write failed:', e);
@@ -789,13 +900,94 @@ setInterval(() => {
   checkAutoOverdueAlarms();
 }, 1000);
 
+/* ================= WEEK-OFF HELPER & ATTENDANCE STATUS ================= */
+function getStaffWeekOffInfo(staffId) {
+  const info = (state.weekOffSchedule && state.weekOffSchedule[staffId]) || null;
+  if (!info || !info.day) return { day: '', shiftedToDate: '', isWeekOffToday: false, isShiftedToday: false };
+  const today = todayStr();
+  const todayDay = todayWeekdayName();
+  const isShiftedToday = Boolean(info.shiftedToDate && info.shiftedToDate === today);
+  const isScheduledDayToday = (info.day === todayDay);
+  const isWeekOffToday = isShiftedToday || (isScheduledDayToday && !info.shiftedToDate);
+  return { ...info, isWeekOffToday, isShiftedToday, isScheduledDayToday };
+}
+
+function getStaffAttendanceStatus(s) {
+  const wo = getStaffWeekOffInfo(s.id);
+  const prog = getStaffProgressSummary(s);
+  if (wo.isWeekOffToday) {
+    if (prog.completed > 0) {
+      return { code: 'present_on_wo', label: '⚠️ Present on Week-Off Day', badgeClass: 'b-late', note: `Scheduled ${wo.day} Week-Off (Worked & submitted ${prog.completed} item(s))` };
+    }
+    return { code: 'week_off_taken', label: '🌴 Week Off Taken', badgeClass: 'b-wo', note: wo.isShiftedToday ? `Shifted Week-Off (${wo.day} → ${wo.shiftedToDate})` : `Scheduled ${wo.day} Week Off` };
+  }
+  if (wo.isScheduledDayToday && wo.shiftedToDate) {
+    return { code: 'shifted_off', label: '🔄 Week-Off Shifted', badgeClass: 'b-pend', note: `${wo.day} Week-Off shifted to ${wo.shiftedToDate}` };
+  }
+  if (prog.completed > 0 || state.salesEntries.some(e => e.staffId === s.id && e.date === todayStr())) {
+    return { code: 'present', label: '🟢 Present', badgeClass: 'b-ok', note: wo.day ? `Weekly Off: ${wo.day}` : 'No Week-Off set' };
+  }
+  return { code: 'awaiting', label: '🟡 Awaiting Punch/Task', badgeClass: 'b-pend', note: wo.day ? `Weekly Off: ${wo.day}` : 'No Week-Off set' };
+}
+
+function checkTodayWeekOffPopup() {
+  const u = currentUser();
+  if (!u || u.role === 'manager') return;
+  const wo = getStaffWeekOffInfo(u.id);
+  const ackKey = `${todayStr()}_${u.id}`;
+  if (wo.isWeekOffToday && !state.weekOffAck[ackKey]) {
+    document.getElementById('weekOffPopupTitle').textContent = '🌴 TODAY IS YOUR WEEK OFF!';
+    document.getElementById('weekOffPopupBody').innerHTML = `
+      Hello <strong>${u.name}</strong> (${u.id} • ${u.designation}),<br>
+      <strong>Today is your Week Off</strong>${wo.isShiftedToday ? ` (Shifted from ${wo.day} to today)` : ` (${wo.day})`}.<br>
+      Relax and recharge—no daily SOP or floor duty is required today!
+    `;
+    document.getElementById('weekOffPopupModal').classList.add('open');
+  }
+}
+
+window.acknowledgeWeekOff = function() {
+  const u = currentUser();
+  if (u) {
+    state.weekOffAck[`${todayStr()}_${u.id}`] = true;
+    saveState();
+  }
+  closeModal('weekOffPopupModal');
+};
+
+/* ================= CELEBRATION TUNE (MELODIOUS CHIME) ================= */
+function triggerCelebrationTune() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 220]);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [
+      { freq: 523.25, start: 0.00, dur: 0.14 },
+      { freq: 659.25, start: 0.15, dur: 0.14 },
+      { freq: 783.99, start: 0.30, dur: 0.14 },
+      { freq: 1046.50, start: 0.45, dur: 0.32 }
+    ];
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
+      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + n.start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + n.start);
+      osc.stop(ctx.currentTime + n.start + n.dur + 0.02);
+    });
+  } catch (e) {}
+}
+
 /* ================= AUTHENTICATION ================= */
 window.handleLogin = async function() {
   const idInput = document.getElementById('loginIdentifier').value.trim();
   const passInput = document.getElementById('loginPassword').value.trim();
   const errEl = document.getElementById('loginError');
 
-  // Always pull latest cloud staff roster before validating login on a new phone
   if (stateDocRef) {
     try {
       updateSyncBadge(true, 'Verifying with Cloud...');
@@ -849,6 +1041,7 @@ function bootApp() {
   renderCelebrations();
   renderNav();
   renderApp();
+  checkTodayWeekOffPopup();
 }
 
 function renderHeaderUserPill(u) {
@@ -875,6 +1068,7 @@ function renderNav() {
   const tabs = [
     { id: 'dash', label: dict.tab_dash },
     { id: 'sop', label: dict.tab_sop },
+    { id: 'wo', label: dict.tab_wo },
     { id: 'eod', label: dict.tab_eod },
     { id: 'sales', label: dict.tab_sales },
     { id: 'staff', label: dict.tab_staff },
@@ -898,6 +1092,7 @@ function renderApp() {
   const container = document.getElementById('tabContent');
   if (activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
   else if (activeTab === 'sop') container.innerHTML = renderSopTab(u);
+  else if (activeTab === 'wo') container.innerHTML = renderWeekOffTab(u);
   else if (activeTab === 'eod') container.innerHTML = renderEodTab(u);
   else if (activeTab === 'sales') container.innerHTML = renderSalesTab(u);
   else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
@@ -962,27 +1157,33 @@ function getStaffProgressSummary(s) {
 /* ================= 1. DASHBOARD & LIVE TRACKER TAB ================= */
 let dashRoleFilter = 'all';
 let dashStatusFilter = 'all';
+let dashSearchFilter = '';
 window.setDashRoleFilter = v => { dashRoleFilter = v; renderApp(); };
 window.setDashStatusFilter = v => { dashStatusFilter = v; renderApp(); };
+window.setDashSearchFilter = v => { dashSearchFilter = v.toLowerCase(); renderApp(); };
 
 function renderDashboardTab(u) {
   const isMgr = u.role === 'manager';
   const trackedStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
 
-  let totItems = 0, totDone = 0, totPend = 0, totOverdue = 0;
+  let totItems = 0, totDone = 0, totPend = 0, totOverdue = 0, totWeekOffToday = 0;
   const rows = trackedStaff.map(s => {
     const prog = getStaffProgressSummary(s);
+    const att = getStaffAttendanceStatus(s);
+    if (att.code === 'week_off_taken') totWeekOffToday++;
     totItems += prog.total;
     totDone += prog.completed;
     totPend += prog.pending;
     totOverdue += prog.overdue;
-    return { s, prog };
+    return { s, prog, att };
   });
 
-  const filtered = rows.filter(({ s, prog }) => {
+  const filtered = rows.filter(({ s, prog, att }) => {
     if (dashRoleFilter !== 'all' && s.role !== dashRoleFilter) return false;
-    if (dashStatusFilter === 'pending' && prog.pending === 0) return false;
+    if (dashStatusFilter === 'pending' && (att.code === 'week_off_taken' || prog.pending === 0)) return false;
     if (dashStatusFilter === 'completed' && (prog.total === 0 || prog.pending > 0)) return false;
+    if (dashStatusFilter === 'weekoff' && att.code !== 'week_off_taken') return false;
+    if (dashSearchFilter && !(s.name.toLowerCase().includes(dashSearchFilter) || s.id.toLowerCase().includes(dashSearchFilter) || (s.designation||'').toLowerCase().includes(dashSearchFilter))) return false;
     return true;
   });
 
@@ -995,7 +1196,7 @@ function renderDashboardTab(u) {
       <div class="card">
         <div class="kpi-sub">Total Staff Tasks & SOPs Today</div>
         <div class="kpi-val">${totItems}</div>
-        <div class="kpi-sub">${trackedStaff.length} Active Operational Staff</div>
+        <div class="kpi-sub">${trackedStaff.length} Active Staff • ${totWeekOffToday} on Week Off</div>
       </div>
       <div class="card">
         <div class="kpi-sub">Completed With Proof</div>
@@ -1010,7 +1211,7 @@ function renderDashboardTab(u) {
       <div class="card">
         <div class="kpi-sub">Verified Store Sales Today</div>
         <div class="kpi-val" style="color:var(--primary);">₹${todaySales.toLocaleString('en-IN')}</div>
-        <div class="kpi-sub">10 Divisions Active</div>
+        <div class="kpi-sub">Today: ${todayWeekdayName()}</div>
       </div>
     </div>
   `;
@@ -1019,9 +1220,10 @@ function renderDashboardTab(u) {
     html += `
       <div class="card mt-16">
         <div class="card-title">
-          <span>📋 Manager Live Staff Task & Checklist Completion Board</span>
+          <span>📋 Staff & Tasks Board (${todayWeekdayName()})</span>
           <div class="row">
             <button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign Task / Checklist</button>
+            <button class="btn-ghost btn-sm" onclick="switchTab('wo')">🌴 Set Week Off</button>
             <button class="btn-ghost btn-sm" onclick="openStaffModal()">➕ Add Staff</button>
             <button class="btn-warning btn-sm" onclick="migrateOldLocalData()">📥 Import Old v4.1 Staff</button>
             <button class="btn-ghost btn-sm" onclick="exportJsonBackup()">⬇️ Backup JSON</button>
@@ -1030,6 +1232,7 @@ function renderDashboardTab(u) {
         </div>
 
         <div class="row" style="margin-bottom:12px;">
+          <input type="text" placeholder="🔍 Search Staff Name, ID or Designation..." value="${dashSearchFilter}" oninput="setDashSearchFilter(this.value)" style="max-width:250px;" />
           <select onchange="setDashRoleFilter(this.value)" style="width:auto;">
             <option value="all" ${dashRoleFilter==='all'?'selected':''}>All Roles</option>
             <option value="head_cashier" ${dashRoleFilter==='head_cashier'?'selected':''}>Head Cashier</option>
@@ -1038,9 +1241,10 @@ function renderDashboardTab(u) {
             <option value="sales_associate" ${dashRoleFilter==='sales_associate'?'selected':''}>Sales Associate</option>
           </select>
           <select onchange="setDashStatusFilter(this.value)" style="width:auto;">
-            <option value="all" ${dashStatusFilter==='all'?'selected':''}>All Status (Complete & Pending)</option>
+            <option value="all" ${dashStatusFilter==='all'?'selected':''}>All Status</option>
             <option value="pending" ${dashStatusFilter==='pending'?'selected':''}>⏳ Pending Only</option>
-            <option value="completed" ${dashStatusFilter==='completed'?'selected':''}>✅ 100% Completed Only</option>
+            <option value="completed" ${dashStatusFilter==='completed'?'selected':''}>✅ 100% Completed</option>
+            <option value="weekoff" ${dashStatusFilter==='weekoff'?'selected':''}>🌴 Week Off Today</option>
           </select>
         </div>
 
@@ -1054,44 +1258,41 @@ function renderDashboardTab(u) {
               <thead>
                 <tr>
                   <th>Staff & Designation</th>
-                  <th>Role & Division</th>
-                  <th>Progress</th>
-                  <th>Status</th>
+                  <th>Attendance & Week-Off Status</th>
+                  <th>Task Progress</th>
                   <th>Pending Checklists / Tasks</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${filtered.map(({ s, prog }) => {
+                ${filtered.map(({ s, prog, att }) => {
                   const pct = prog.total ? Math.round((prog.completed / prog.total) * 100) : 0;
                   const av = s.photo ? `<img src="${s.photo}" class="avatar" />` : `<span class="avatar">${s.name.slice(0,2).toUpperCase()}</span>`;
                   return `
                     <tr>
                       <td>
-                        <div class="row">${av}<div><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${s.designation}</div></div></div>
+                        <div class="row">${av}<div><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${ROLE_LABELS[s.role]} • ${s.designation}</div></div></div>
                       </td>
-                      <td><span class="badge b-info">${ROLE_LABELS[s.role]}</span><div class="kpi-sub mt-8">${s.division}</div></td>
+                      <td>
+                        <span class="badge ${att.badgeClass}">${att.label}</span>
+                        <div class="kpi-sub mt-8">${att.note}</div>
+                      </td>
                       <td style="min-width:130px;">
                         <strong>${prog.completed}/${prog.total}</strong> (${pct}%)
                         <div class="progress mt-8"><div class="progress-bar" style="width:${pct}%"></div></div>
                       </td>
-                      <td>
-                        ${prog.pending === 0 && prog.total > 0
-                          ? `<span class="badge b-ok">✅ All Completed</span>`
-                          : prog.overdue > 0
-                            ? `<span class="badge b-late">🚨 ${prog.overdue} Overdue / ${prog.pending} Pending</span>`
-                            : `<span class="badge b-pend">⏳ ${prog.pending} Pending</span>`}
-                      </td>
-                      <td style="max-width:260px;">
-                        ${prog.pendingNames.length
-                          ? `<div style="font-size:12px; color:var(--warning);">${prog.pendingNames.slice(0,3).join('<br>')}${prog.pendingNames.length>3?`<br>+${prog.pendingNames.length-3} more...`:''}</div>`
-                          : `<span class="kpi-sub">None — All submitted with photo proof</span>`}
+                      <td style="max-width:250px;">
+                        ${att.code === 'week_off_taken'
+                          ? `<span class="badge b-wo">🌴 On Week Off Today</span>`
+                          : prog.pendingNames.length
+                            ? `<div style="font-size:12px; color:var(--warning);">${prog.pendingNames.slice(0,3).join('<br>')}${prog.pendingNames.length>3?`<br>+${prog.pendingNames.length-3} more...`:''}</div>`
+                            : `<span class="kpi-sub">None — All submitted with photo proof</span>`}
                       </td>
                       <td>
                         <div class="row">
-                          <button class="btn-ghost btn-sm" onclick="openStaffDetailModal('${s.id}')">👁️ Inspect Proofs</button>
+                          <button class="btn-ghost btn-sm" onclick="openStaffDetailModal('${s.id}')">👁️ Inspect</button>
                           <button class="btn-primary btn-sm" onclick="openAssignTaskModal('${s.id}')">➕ Task</button>
-                          ${prog.pending > 0 ? `<button class="btn-warning btn-sm" onclick="nudgeStaff('${s.id}')">🔔 Nudge</button>` : ''}
+                          ${att.code !== 'week_off_taken' && prog.pending > 0 ? `<button class="btn-warning btn-sm" onclick="nudgeStaff('${s.id}')">🔔 Nudge</button>` : ''}
                         </div>
                       </td>
                     </tr>
@@ -1105,14 +1306,17 @@ function renderDashboardTab(u) {
     `;
   } else {
     const myProg = getStaffProgressSummary(u);
+    const myAtt = getStaffAttendanceStatus(u);
     const pct = myProg.total ? Math.round((myProg.completed / myProg.total) * 100) : 0;
     html += `
       <div class="card mt-16">
         <div class="card-title">
-          <span>🎯 My Daily Job Responsibility & Photo-Proof Checklist (${u.designation})</span>
+          <span>🎯 My Daily Responsibility & Checklist (${u.designation}) — <span class="badge ${myAtt.badgeClass}">${myAtt.label}</span></span>
           <span class="badge ${myProg.pending===0?'b-ok':'b-pend'}">${myProg.completed}/${myProg.total} Done (${pct}%)</span>
         </div>
-        ${renderStaffChecklistItems(u, true)}
+        ${myAtt.code === 'week_off_taken'
+          ? `<div class="card" style="background:var(--surface-2); border-left:4px solid #0284c7;">🌴 <strong>Today is your Week Off!</strong> (${myAtt.note}). You can relax today; optional SOP tasks below remain available if needed.</div><div class="mt-12">${renderStaffChecklistItems(u, true)}</div>`
+          : renderStaffChecklistItems(u, true)}
       </div>
     `;
   }
@@ -1120,17 +1324,143 @@ function renderDashboardTab(u) {
   return html;
 }
 
+/* ================= WEEK-OFF ROSTER & SHIFT TRACKER TAB ================= */
+function renderWeekOffTab(u) {
+  const isMgr = u.role === 'manager';
+  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+
+  let html = `
+    <div class="card">
+      <div class="card-title">
+        <span>🌴 Store Week-Off Roster & Shift Tracker (Today: ${todayWeekdayName()}, ${todayStr()})</span>
+        <span class="badge b-info">Same-Day Popup Enabled for Staff</span>
+      </div>
+      <p class="kpi-sub">Manager sets each staff member's weekly off day. On their week-off day, they get a popup ("Today is your Week Off!") and Manager Dashboard tracks whether they took their week-off, were present, or shifted it to another date.</p>
+  `;
+
+  if (isMgr && staffList.length > 0) {
+    html += `
+      <div class="card mt-12" style="background:var(--surface-2);">
+        <strong style="font-size:13px;">✏️ Assign / Update Staff Week Off & Shift Date</strong>
+        <div class="grid grid-4 mt-12">
+          <div class="form-group">
+            <label>Select Staff</label>
+            <select id="woStaffSel" onchange="loadWeekOffForm()">
+              ${staffList.map(s => `<option value="${s.id}">${s.name} (${s.id} • ${ROLE_LABELS[s.role]})</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Weekly Off Day</label>
+            <select id="woDaySel">
+              ${WEEKDAYS.map(d => `<option value="${d}">${d}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Shifted To Date (Optional — if shifted)</label>
+            <input type="date" id="woShiftDate" />
+          </div>
+          <div class="form-group">
+            <label>Note / Reason (Optional)</label>
+            <input type="text" id="woReason" placeholder="e.g. Fixed weekly off / Shifted to Friday" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn-primary btn-sm" onclick="saveWeekOffAssignment()">💾 Save Week Off</button>
+          <button class="btn-ghost btn-sm" onclick="clearWeekOffShift()">↩️ Reset Shift (Keep Weekly Off)</button>
+        </div>
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="table-wrap mt-16">
+      <table>
+        <thead>
+          <tr>
+            <th>Staff Member</th>
+            <th>Role & Designation</th>
+            <th>Scheduled Week Off</th>
+            <th>Shifted Date</th>
+            <th>Today's Live Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${staffList.map(s => {
+            const wo = getStaffWeekOffInfo(s.id);
+            const att = getStaffAttendanceStatus(s);
+            return `
+              <tr>
+                <td><strong>${s.name}</strong> <span class="kpi-sub">(${s.id})</span></td>
+                <td><span class="badge b-info">${ROLE_LABELS[s.role]}</span> • ${s.designation}</td>
+                <td><strong>${wo.day || 'Not Set'}</strong></td>
+                <td>${wo.shiftedToDate ? `<span class="badge b-pend">Shifted → ${wo.shiftedToDate}</span>` : '—'}</td>
+                <td><span class="badge ${att.badgeClass}">${att.label}</span> <span class="kpi-sub">${att.note}</span></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+  return html;
+}
+
+window.loadWeekOffForm = function() {
+  const id = document.getElementById('woStaffSel')?.value;
+  if (!id) return;
+  const info = state.weekOffSchedule[id] || {};
+  document.getElementById('woDaySel').value = info.day || 'Monday';
+  document.getElementById('woShiftDate').value = info.shiftedToDate || '';
+  document.getElementById('woReason').value = info.reason || '';
+};
+
+window.saveWeekOffAssignment = function() {
+  if (currentUser()?.role !== 'manager') return;
+  const id = document.getElementById('woStaffSel')?.value;
+  const day = document.getElementById('woDaySel')?.value;
+  const shiftedToDate = document.getElementById('woShiftDate')?.value || '';
+  const reason = document.getElementById('woReason')?.value.trim() || '';
+  if (!id || !day) return;
+  state.weekOffSchedule[id] = { day, shiftedToDate, reason };
+  delete state.weekOffAck[`${todayStr()}_${id}`];
+  saveState();
+  alert('Week-Off schedule saved & synced!');
+  renderApp();
+};
+
+window.clearWeekOffShift = function() {
+  if (currentUser()?.role !== 'manager') return;
+  const id = document.getElementById('woStaffSel')?.value;
+  if (!id || !state.weekOffSchedule[id]) return;
+  state.weekOffSchedule[id].shiftedToDate = '';
+  saveState();
+  renderApp();
+};
+
 /* ================= 2. TASKS & PHOTO-PROOF SOP TAB ================= */
 function renderSopTab(u) {
   const isSupervisor = u.role === 'manager' || u.role === 'team_leader';
   let html = `
     <div class="card">
       <div class="card-title">
-        <span>📸 Role-Specific Time-Bound SOPs & Manager Assigned Tasks (Photo Proof Mandatory)</span>
+        <span>📸 Department & Designation SOPs, Role Responsibilities & Tasks</span>
         <div class="row">
           ${u.role === 'manager' ? `<button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign Task / Checklist</button>` : ''}
         </div>
       </div>
+      ${u.role === 'manager' && state.assignedTasks.filter(t => t.date === todayStr()).length > 0 ? `
+        <div class="card" style="background:var(--surface-2); margin-bottom:12px; padding:12px;">
+          <strong style="font-size:13px;">📌 Today's Manager-Assigned Tasks (${state.assignedTasks.filter(t => t.date === todayStr()).length})</strong>
+          <div class="mt-8">
+            ${state.assignedTasks.filter(t => t.date === todayStr()).map(t => `
+              <div class="row" style="justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); font-size:12px;">
+                <span><strong>${t.titleEn}</strong> • Target: <span class="badge b-info">${t.targetType}:${t.targetId}</span> • Due: ⏰ ${t.dueTime}</span>
+                <button class="btn-danger btn-sm" onclick="deleteAssignedTask('${t.id}')">🗑️ Remove Task</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
   `;
 
   if (isSupervisor) {
@@ -1140,10 +1470,11 @@ function renderSopTab(u) {
     } else {
       html += others.map(s => {
         const prog = getStaffProgressSummary(s);
+        const att = getStaffAttendanceStatus(s);
         return `
           <div class="card mt-12" style="background:var(--surface-2);">
             <div class="card-title">
-              <span>${s.name} (${s.id}) — <span class="badge b-info">${ROLE_LABELS[s.role]}</span> • ${s.designation}</span>
+              <span>${s.name} (${s.id}) — <span class="badge b-info">${ROLE_LABELS[s.role]}</span> • ${s.designation} <span class="badge ${att.badgeClass}">${att.label}</span></span>
               <div class="row">
                 <span class="badge ${prog.pending===0?'b-ok':'b-pend'}">${prog.completed}/${prog.total} Completed</span>
                 ${u.role==='manager' ? `<button class="btn-ghost btn-sm" onclick="openStaffModal('${s.id}')">✏️ Edit / AI SOP</button>` : ''}
@@ -1356,6 +1687,14 @@ window.openAssignTaskModal = function(preselectStaffId) {
   document.getElementById('assignTaskModal').classList.add('open');
 };
 
+window.deleteAssignedTask = function(id) {
+  if (currentUser()?.role !== 'manager') return;
+  if (!confirm('Remove this assigned task?')) return;
+  state.assignedTasks = state.assignedTasks.filter(t => t.id !== id);
+  saveState();
+  renderApp();
+};
+
 window.submitAssignedTask = function() {
   if (currentUser()?.role !== 'manager') return;
   const rawTarget = document.getElementById('taskTargetSelect').value;
@@ -1400,7 +1739,7 @@ function renderEodTab(u) {
           <div class="form-group"><label>Total Units Sold</label><input type="number" id="eodUnits" placeholder="0" oninput="calcEodPreview()" /></div>
         </div>
         <div class="grid grid-4 mt-8">
-          ${DIVISIONS.map(div => `
+          ${EOD_DIVISIONS.map(div => `
             <div class="form-group">
               <label>${div} (₹)</label>
               <input type="number" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="calcEodPreview()" />
@@ -1509,9 +1848,9 @@ window.deleteEod = function(id) {
 };
 
 window.exportEodCsv = function() {
-  const headers = ['Date', ...DIVISIONS, 'GrandTotal', 'Bills', 'Footfall', 'Units', 'SubmittedBy'];
+  const headers = ['Date', ...EOD_DIVISIONS, 'GrandTotal', 'Bills', 'Footfall', 'Units', 'SubmittedBy'];
   const rows = state.eodReports.map(r => {
-    const vals = DIVISIONS.map(d => r.divisions[d] || 0);
+    const vals = EOD_DIVISIONS.map(d => r.divisions[d] || 0);
     const tot = vals.reduce((a,b)=>a+Number(b),0);
     return [r.date, ...vals, tot, r.memos, r.footfall, r.units, r.submittedBy].join(',');
   });
@@ -1707,45 +2046,63 @@ window.copyCreds = function(name, id, phone, pass) {
 let tempStaffPhoto = '';
 let tempGeneratedSop = [];
 
+window.addCustomDepartment = function() {
+  const inp = document.getElementById('stNewDept');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!Array.isArray(state.departments)) state.departments = [...DEFAULT_DEPARTMENTS];
+  if (!state.departments.includes(val)) {
+    state.departments.push(val);
+    saveState();
+  }
+  document.getElementById('stDivision').innerHTML = state.departments.map(d => `<option value="${d}">${d}</option>`).join('');
+  document.getElementById('stDivision').value = val;
+  inp.value = '';
+};
+
 window.openStaffModal = function(editId) {
   if (currentUser()?.role !== 'manager') return;
-  document.getElementById('stDivision').innerHTML = DIVISIONS.map(d => `<option value="${d}">${d}</option>`).join('');
+  const depts = Array.isArray(state.departments) && state.departments.length ? state.departments : DEFAULT_DEPARTMENTS;
+  document.getElementById('stDivision').innerHTML = depts.map(d => `<option value="${d}">${d}</option>`).join('');
   renderDesignationChips();
 
   if (editId) {
     const s = state.staff.find(x => x.id === editId);
-    document.getElementById('staffModalTitle').textContent = '✏️ Edit Staff & Designation SOP';
+    document.getElementById('staffModalTitle').textContent = '✏️ Edit Staff & Key Job Role SOP';
     document.getElementById('editStaffOrigId').value = s.id;
     document.getElementById('stId').value = s.id;
     document.getElementById('stName').value = s.name;
-    document.getElementById('stPhone').value = s.phone;
-    document.getElementById('stPass').value = s.password;
+    document.getElementById('stPhone').value = s.phone || '';
+    document.getElementById('stPass').value = s.password || '';
     document.getElementById('stRole').value = s.role;
-    document.getElementById('stDivision').value = s.division;
-    document.getElementById('stDesig').value = s.designation;
+    document.getElementById('stDivision').value = s.division || depts[0];
+    document.getElementById('stDesig').value = s.designation || '';
     document.getElementById('stDailyTarget').value = s.dailyTarget || 0;
     document.getElementById('stMonthlyTarget').value = s.monthlyTarget || 0;
     document.getElementById('stStatus').value = s.status || 'active';
     document.getElementById('stDob').value = s.dob || '';
+    document.getElementById('stDoj').value = s.doj || '';
     document.getElementById('stAnniv').value = s.anniv || '';
     tempStaffPhoto = s.photo || '';
-    tempGeneratedSop = getStaffSopList(s);
+    tempGeneratedSop = generateAiSopForDesignation(s.role, s.designation);
   } else {
     document.getElementById('staffModalTitle').textContent = '➕ Add New Staff Member';
     document.getElementById('editStaffOrigId').value = '';
-    document.getElementById('stId').value = 'SA-' + String(state.staff.length + 1).padStart(2, '0');
+    document.getElementById('stId').value = 'EMP-' + String(state.staff.length + 1).padStart(2, '0');
     document.getElementById('stName').value = '';
     document.getElementById('stPhone').value = '';
     document.getElementById('stPass').value = 'store123';
     document.getElementById('stRole').value = 'sales_associate';
-    document.getElementById('stDesig').value = 'Sales Associate';
+    document.getElementById('stDivision').value = depts[0];
+    document.getElementById('stDesig').value = '';
     document.getElementById('stDailyTarget').value = 15000;
     document.getElementById('stMonthlyTarget').value = 400000;
     document.getElementById('stStatus').value = 'active';
     document.getElementById('stDob').value = '';
+    document.getElementById('stDoj').value = '';
     document.getElementById('stAnniv').value = '';
     tempStaffPhoto = '';
-    tempGeneratedSop = generateAiSopForDesignation('sales_associate', 'Sales Associate');
+    tempGeneratedSop = generateAiSopForDesignation('sales_associate', '');
   }
   renderAiSopPreview();
   document.getElementById('staffModal').classList.add('open');
@@ -1768,8 +2125,9 @@ window.saveCustomDesignationPreset = function() {
 
 window.onRoleOrDesigChange = function() {
   const role = document.getElementById('stRole').value;
+  const dept = document.getElementById('stDivision')?.value || '';
   const desig = document.getElementById('stDesig').value;
-  tempGeneratedSop = generateAiSopForDesignation(role, desig);
+  tempGeneratedSop = generateAiSopForDeptAndDesignation(role, dept, desig);
   renderAiSopPreview();
 };
 
@@ -1795,12 +2153,12 @@ window.saveStaffMember = function() {
   const id = document.getElementById('stId').value.trim();
   const name = document.getElementById('stName').value.trim();
   const phone = document.getElementById('stPhone').value.trim();
-  const password = document.getElementById('stPass').value.trim();
+  const password = document.getElementById('stPass').value.trim() || 'store123';
   const role = document.getElementById('stRole').value;
   const designation = document.getElementById('stDesig').value.trim() || ROLE_LABELS[role];
 
-  if (!id || !name || !phone || !password) {
-    alert('Staff ID, Name, Phone, and Password are required!');
+  if (!id || !name) {
+    alert('Employee Code and Name are required!');
     return;
   }
 
@@ -1816,11 +2174,12 @@ window.saveStaffMember = function() {
     monthlyTarget: Number(document.getElementById('stMonthlyTarget').value || 0),
     status: document.getElementById('stStatus').value,
     dob: document.getElementById('stDob').value.trim(),
+    doj: document.getElementById('stDoj').value.trim(),
     anniv: document.getElementById('stAnniv').value.trim(),
     photo: tempStaffPhoto,
     xp: 100,
     streak: 1,
-    customSop: tempGeneratedSop
+    customSop: generateAiSopForDesignation(role, designation)
   };
 
   if (origId) {
@@ -1832,11 +2191,34 @@ window.saveStaffMember = function() {
     }
   } else {
     if (state.staff.some(x => x.id.toLowerCase() === id.toLowerCase())) {
-      alert('Staff ID already exists!');
+      alert('Employee Code / Staff ID already exists!');
       return;
     }
     state.staff.push(record);
   }
+
+  const autoItems = generateAiSopForDeptAndDesignation(record.role, record.division, record.designation);
+  const today = todayStr();
+  autoItems.forEach(item => {
+    const autoId = `AUTO_${record.id}_${item.id}`;
+    const existingIdx = state.assignedTasks.findIndex(t => t.id === autoId && t.date === today);
+    const taskObj = {
+      id: autoId,
+      targetType: 'staff',
+      targetId: record.id,
+      titleEn: item.en,
+      titleHi: item.hi,
+      titleBn: item.bn,
+      dueTime: item.time,
+      xp: item.xp || 30,
+      requireProof: true,
+      date: today,
+      completions: existingIdx > -1 ? (state.assignedTasks[existingIdx].completions || {}) : {}
+    };
+    if (existingIdx > -1) state.assignedTasks[existingIdx] = taskObj;
+    else state.assignedTasks.push(taskObj);
+  });
+
   saveState();
   closeModal('staffModal');
   renderApp();
@@ -1854,7 +2236,7 @@ window.openBulkModal = function() { document.getElementById('bulkModal').classLi
 window.fillSample50Bulk = function() {
   const lines = [];
   for (let i = 1; i <= 10; i++) {
-    lines.push(`Associate ${i}, 98000001${String(i).padStart(2,'0')}, sales_associate, ${DIVISIONS[(i-1)%10]}, Sales Associate, pass${100+i}`);
+    lines.push(`Associate ${i}, 98000001${String(i).padStart(2,'0')}, sales_associate, ${DEFAULT_DEPARTMENTS[(i-1)%DEFAULT_DEPARTMENTS.length]}, Sales Associate, pass${100+i}`);
   }
   document.getElementById('bulkCsvInput').value = lines.join('\n');
 };
@@ -1871,7 +2253,7 @@ window.processBulkStaff = function() {
     state.staff.push({
       id, name, phone, password: passRaw || 'store123', role,
       designation: desig,
-      division: DIVISIONS.find(d => d.toLowerCase().includes((divRaw||'').toLowerCase())) || DIVISIONS[0],
+      division: state.departments.find(d => d.toLowerCase().includes((divRaw||'').toLowerCase())) || 'Operations',
       dailyTarget: 15000, monthlyTarget: 400000, status: 'active',
       dob: '', anniv: '', photo: '', xp: 100, streak: 1,
       customSop: generateAiSopForDesignation(role, desig)
@@ -1884,52 +2266,65 @@ window.processBulkStaff = function() {
   renderApp();
 };
 
-/* ================= 6. AI BUDDY (AI बडी) — LIVE FORMULA & 4-PART COACH ================= */
+/* ================= 6. CLEAN & MULTILINGUAL AI BUDDY (AI बडी) ================= */
 let aiBuddyLang = 'en';
 window.setAiBuddyLang = v => { aiBuddyLang = v; };
+
+function detectQuestionLanguage(text, fallbackLang) {
+  if (/[\u0980-\u09FF]/.test(text)) return 'bn';
+  if (/[\u0900-\u097F]/.test(text)) return 'hi';
+  const low = text.toLowerCase();
+  if (/\b(kemon|koto|bikri|ki bhabe|bhalo|chuti|chutiya|korte|dokan)\b/.test(low)) return 'bn';
+  if (/\b(kya|kaise|kitna|batao|samjhao|chhutti|chutti|bikri|vyapar)\b/.test(low)) return 'hi';
+  return fallbackLang || 'en';
+}
 
 function renderAiBuddyTab(u) {
   return `
     <div class="card">
       <div class="card-title">
-        <span>🤖 AI Buddy (AI बडी) — Retail Formula Solver & Store Management Coach</span>
+        <span>🤖 AI Buddy (AI बडी) — Retail Coach & Leave Policy Guide</span>
         <select onchange="setAiBuddyLang(this.value)" style="width:auto;">
           <option value="en" ${aiBuddyLang==='en'?'selected':''}>🌐 English</option>
           <option value="hi" ${aiBuddyLang==='hi'?'selected':''}>🌐 हिंदी (Hindi)</option>
           <option value="bn" ${aiBuddyLang==='bn'?'selected':''}>🌐 বাংলা (Bengali)</option>
         </select>
       </div>
-      <p class="kpi-sub">Ask any retail question or enter numbers to calculate formulas (e.g. <em>"Calculate ATV and ABS for sales 65000 bills 32 units 80"</em>, <em>"Margin for cost 450 selling 799"</em>, <em>"How to improve conversion rate?"</em>).</p>
+      <p class="kpi-sub">Ask any retail, sales, billing, stock, or leave policy question in <strong>English, हिंदी, or বাংলা</strong>—AI Buddy auto-detects and replies cleanly in your language.</p>
 
       <div class="row mt-12" style="gap:6px;">
-        <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate ATV and ABS for sales 65000 bills 32 units 80')">🧮 ATV & Basket Size</button>
-        <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate Gross Margin and Markup for cost 450 selling 799')">💹 Gross Margin %</button>
-        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to improve store conversion rate and footfall?')">📈 Conversion Rate</button>
-        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to reduce shrinkage and manage dead stock?')">📦 Shrinkage & Dead Stock</button>
-        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to handle customer price discount objection?')">🗣️ Customer Handling</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('Leave Policy full form and types in retail?')">📄 Leave Policy Full Form</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('Calculate ATV and ABS for sales 65000 bills 32 units 80')">🧮 ATV & ABS</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('Gross Margin for cost 450 selling 799')">💹 Gross Margin %</button>
+        <button class="btn-ghost btn-sm" onclick="askPresetAi('How to increase conversion rate and add-on sales?')">📈 Conversion & Add-On</button>
       </div>
 
       <div class="row mt-12">
-        <input type="text" id="aiQueryInput" placeholder="Ask AI Buddy any retail question or formula..." onkeydown="if(event.key==='Enter') runAiBuddy()" style="flex:1;" />
+        <input type="text" id="aiQueryInput" placeholder="Ask anything in English, हिंदी, or বাংলা..." onkeydown="if(event.key==='Enter') runAiBuddy()" style="flex:1;" />
         <button class="btn-primary" onclick="runAiBuddy()">✨ Ask AI Buddy</button>
       </div>
 
       <div class="mt-16">
-        ${state.aiHistory.length === 0 ? `<div class="kpi-sub">Ask a question above to see AI Buddy's 4-part structured coaching (Direct Answer & Formula, Simple Explanation, How to Manage It, and Action Steps).</div>` :
+        ${state.aiHistory.length === 0 ? `
+          <div class="ai-clean-card">
+            <strong>📄 Standard Retail Leave Policy Reference (Full Forms)</strong>
+            <div class="ai-answer-box">
+              • <strong>WO</strong> = Week Off (साप्ताहिक अवकाश / সাপ্তাহিক ছুটি)<br>
+              • <strong>CL</strong> = Casual Leave (आकस्मिक अवकाश / নৈমিত্তিক ছুটি)<br>
+              • <strong>SL / ML</strong> = Sick Leave / Medical Leave (बीमारी/मेडिकल अवकाश / অসুস্থতাজনিত ছুটি)<br>
+              • <strong>EL / PL</strong> = Earned Leave / Privilege Leave (अर्जित अवकाश / অর্জিত ছুটি)<br>
+              • <strong>LWP / LOP</strong> = Leave Without Pay / Loss of Pay (अवैतनিক अवकाश / বেতনহীন ছুটি)<br>
+              • <strong>CO / COMP-OFF</strong> = Compensatory Off (प्रतिपूरक अवकाश / ক্ষতিপূরণ ছুটি)
+            </div>
+          </div>
+        ` :
           state.aiHistory.slice().reverse().map(item => `
-            <div class="ai-card">
+            <div class="ai-clean-card">
               <div class="row" style="justify-content:space-between;">
                 <strong>❓ ${item.q}</strong>
-                <div class="row">
-                  <a href="https://www.google.com/search?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">🔍 Google</a>
-                  <a href="https://gemini.google.com/app?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">✨ Gemini</a>
-                  <a href="https://chatgpt.com/?q=${encodeURIComponent(item.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">💬 ChatGPT</a>
-                </div>
+                <span class="badge b-info">${item.lang === 'hi' ? 'हिंदी' : item.lang === 'bn' ? 'বাংলা' : 'English'}</span>
               </div>
-              <div class="ai-sec"><strong>1️⃣ Direct Answer & Formula:</strong><br>${item.answer}</div>
-              <div class="ai-sec"><strong>2️⃣ Simple Explanation:</strong><br>${item.explain}</div>
-              <div class="ai-sec"><strong>3️⃣ How to Manage It in Store:</strong><br>${item.manage}</div>
-              <div class="ai-sec"><strong>4️⃣ Action Steps for Staff & Manager:</strong><br>${item.action}</div>
+              <div class="ai-answer-box">${item.reply}</div>
             </div>
           `).join('')}
       </div>
@@ -1945,38 +2340,55 @@ window.askPresetAi = function(q) {
 window.runAiBuddy = function() {
   const q = document.getElementById('aiQueryInput').value.trim();
   if (!q) return;
-  const res = generateAiBuddyResponse(q, aiBuddyLang);
-  state.aiHistory.push({ q, ...res });
+  const replyLang = detectQuestionLanguage(q, aiBuddyLang);
+  const reply = buildCleanRetailAnswer(q, replyLang);
+  state.aiHistory.push({ q, lang: replyLang, reply });
   saveState();
   renderApp();
 };
 
-function generateAiBuddyResponse(q, lang) {
+function buildCleanRetailAnswer(q, lang) {
   const low = q.toLowerCase();
   const nums = (q.match(/\d+(\.\d+)?/g) || []).map(Number);
+
+  if (low.includes('leave') || low.includes('policy') || low.includes('wo') || low.includes('cl') || low.includes('sl') || low.includes('el') || low.includes('chhutti') || low.includes('chutti') || low.includes('ছুটি')) {
+    if (lang === 'hi') {
+      return `<strong>Leave Policy — पूर्ण रूप (Full Forms):</strong><br>
+      • <strong>WO</strong>: Week Off (साप्ताहिक छुट्टी — मैनेजर द्वारा तय दिन, बिना पूर्व सूचना बदले शिफ्ट न करें)<br>
+      • <strong>CL</strong>: Casual Leave (अचानक आने वाले निजी काम के लिए)<br>
+      • <strong>SL / ML</strong>: Sick Leave / Medical Leave (बीमारी या इलाज के लिए)<br>
+      • <strong>EL / PL</strong>: Earned Leave / Privilege Leave (नियमित सेवा पर मिलने वाली अर्जित छुट्टी)<br>
+      • <strong>LWP / LOP</strong>: Leave Without Pay / Loss of Pay (अतिरिक्त छुट्टी या बिना अनुमति अनुपस्थिति पर वेतन कटौती)<br>
+      • <strong>CO / COMP-OFF</strong>: Compensatory Off (अवकाश या विशेष दिन काम करने के बदले मिलने वाली छुट्टी)<br><br>
+      <strong>प्रबंधन नियम:</strong> छुट्टी और वीक-ऑफ रोस्टर पहले से प्लान करें ताकि पीक आवर्स और वीकेंड पर फ्लोर स्टाफ की कमी न हो।`;
+    }
+    if (lang === 'bn') {
+      return `<strong>Leave Policy — পূর্ণরূপ (Full Forms):</strong><br>
+      • <strong>WO</strong>: Week Off (সাপ্তাহিক ছুটি — ম্যানেজারের নির্ধারিত দিনে ছুটি)<br>
+      • <strong>CL</strong>: Casual Leave (জরুরি ব্যক্তিগত কাজের ছুটি)<br>
+      • <strong>SL / ML</strong>: Sick Leave / Medical Leave (অসুস্থতা বা চিকিৎসার ছুটি)<br>
+      • <strong>EL / PL</strong>: Earned Leave / Privilege Leave (অর্জিত ছুটি)<br>
+      • <strong>LWP / LOP</strong>: Leave Without Pay / Loss of Pay (বেতনহীন ছুটি)<br>
+      • <strong>CO / COMP-OFF</strong>: Compensatory Off (অতিরিক্ত বা ছুটির দিনে কাজের পরিবর্তে ছুটি)<br><br>
+      <strong>পরিচালনা নিয়ম:</strong> সপ্তাহান্তে ও পিক আওয়ারে পর্যাপ্ত স্টাফ রাখতে আগে থেকেই উইক-অফ ও লিভ প্ল্যান করুন।`;
+    }
+    return `<strong>Leave Policy — Full Forms & Retail Guide:</strong><br>
+    • <strong>WO</strong>: Week Off (Scheduled weekly rest day set by the Manager)<br>
+    • <strong>CL</strong>: Casual Leave (Short-notice personal work leave)<br>
+    • <strong>SL / ML</strong>: Sick Leave / Medical Leave (Health & medical recovery leave)<br>
+    • <strong>EL / PL</strong>: Earned Leave / Privilege Leave (Accrued paid leave based on tenure)<br>
+    • <strong>LWP / LOP</strong>: Leave Without Pay / Loss of Pay (Unpaid leave or unapproved absence)<br>
+    • <strong>CO / COMP-OFF</strong>: Compensatory Off (Time off granted for working on a rest/holiday)<br><br>
+    <strong>How to Manage:</strong> Publish the week-off roster ahead of time, verify week-offs on the live dashboard, and keep peak-hour floor coverage balanced.`;
+  }
 
   if ((low.includes('atv') || low.includes('abs') || low.includes('upt') || low.includes('basket')) && nums.length >= 2) {
     const sales = nums[0], bills = nums[1], units = nums[2] || 0;
     const atv = bills ? (sales / bills).toFixed(2) : 0;
     const abs = (bills && units) ? (units / bills).toFixed(2) : 'N/A';
-    if (lang === 'hi') return {
-      answer: `ATV = कुल सेल ÷ कुल बिल = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS (UPT) = कुल पीस ÷ बिल = ${units} ÷ ${bills} = <strong>${abs} पीस/बिल</strong>` : ''}`,
-      explain: `ATV (Average Ticket Value) बताता है कि हर ग्राहक औसतन कितने रुपये की खरीदारी कर रहा है, और ABS (Average Basket Size) बताता है कि एक बिल में कितने कपड़े/आइटम बिक रहे हैं।`,
-      manage: `रोज़ EOD रिपोर्ट में हर डिवीज़न का ATV और ABS ट्रैक करें। यदि फुटफॉल कम हो तब भी ATV और ABS बढ़ाकर स्टोर का टारगेट पूरा किया जा सकता है।`,
-      action: `• कैश काउंटर पर ₹199–₹399 के एक्सेसरीज़ (बेल्ट, मोज़े, रूमाल) ऐड-ऑन पिच करें।<br>• हर ग्राहक को शर्ट के साथ मैचिंग ट्राउज़र या दुपट्टा ज़रूर दिखाएं (Cross-Selling)।`
-    };
-    if (lang === 'bn') return {
-      answer: `ATV = মোট সেল ÷ মোট বিল = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS = মোট ইউনিট ÷ বিল = ${units} ÷ ${bills} = <strong>${abs} পিস/বিল</strong>` : ''}`,
-      explain: `ATV বোঝায় প্রতিটি ক্রেতা গড়ে কত টাকার কেনাকাটা করছেন, আর ABS বোঝায় প্রতিটি বিলে কয়টি পণ্য বিক্রি হচ্ছে।`,
-      manage: `প্রতিদিন EOD রিপোর্টে ATV ও ABS ট্র্যাক করুন। কম ফুটফলেও বিল ভ্যালু বাড়িয়ে সেলস টার্গেট পূরণ করা সম্ভব।`,
-      action: `• ক্যাশ কাউন্টারে ছোট অ্যাকসেসরিজ অ্যাড-অন হিসেবে সাজেস্ট করুন।<br>• প্রতিটি ক্রেতাকে কমপ্লিট আউটফিট পেয়ারিং দেখান।`
-    };
-    return {
-      answer: `ATV = Total Sales ÷ Bills = ₹${sales} ÷ ${bills} = <strong>₹${atv}</strong>${units ? ` | ABS (UPT) = Units ÷ Bills = ${units} ÷ ${bills} = <strong>${abs} units/bill</strong>` : ''}`,
-      explain: `Average Ticket Value (ATV) measures average rupee spend per bill, while Average Basket Size (ABS) measures average items purchased per bill.`,
-      manage: `Track ATV & ABS daily in your 10-Division EOD report. Raising basket size protects revenue even on moderate footfall days.`,
-      action: `• Suggest complementary add-ons (socks, belts, accessories) at billing.<br>• Pitch complete outfit pairings on the floor instead of single pieces.`
-    };
+    if (lang === 'hi') return `<strong>ATV = ₹${sales} ÷ ${bills} = ₹${atv}</strong>${units ? ` | <strong>ABS = ${units} ÷ ${bills} = ${abs} पीस/बिल</strong>` : ''}<br>हर बिल की औसत कीमत (ATV) और प्रति बिल पीस (ABS) बढ़ाने के लिए बिलिंग काउंटर पर मैचिंग एक्सेसरीज़ व ऐड-ऑन आइटम पिच करें।`;
+    if (lang === 'bn') return `<strong>ATV = ₹${sales} ÷ ${bills} = ₹${atv}</strong>${units ? ` | <strong>ABS = ${units} ÷ ${bills} = ${abs} পিস/বিল</strong>` : ''}<br>প্রতি বিলে গড় কেনাকাটা ও পিস সংখ্যা বাড়াতে কাউন্টারে কমপ্লিমেন্টারি অ্যাড-অন পণ্য সাজেস্ট করুন।`;
+    return `<strong>ATV = ₹${sales} ÷ ${bills} = ₹${atv}</strong>${units ? ` | <strong>ABS = ${units} ÷ ${bills} = ${abs} units/bill</strong>` : ''}<br>Track ATV and ABS daily; raise ticket value by pairing outfits and suggesting low-ticket add-ons at billing.`;
   }
 
   if ((low.includes('margin') || low.includes('markup') || low.includes('cost') || low.includes('profit')) && nums.length >= 2) {
@@ -1984,68 +2396,18 @@ function generateAiBuddyResponse(q, lang) {
     const profit = sell - cost;
     const margin = sell ? ((profit / sell) * 100).toFixed(2) : 0;
     const markup = cost ? ((profit / cost) * 100).toFixed(2) : 0;
-    if (lang === 'hi') return {
-      answer: `प्रॉफिट = ₹${sell} - ₹${cost} = <strong>₹${profit}</strong> | Gross Margin % = (प्रॉफिट ÷ सेलिंग प्राइस) × 100 = <strong>${margin}%</strong> | Markup % = <strong>${markup}%</strong>`,
-      explain: `Gross Margin बिक्री मूल्य पर आपका असली मुनाफ़ा प्रतिशत है, जबकि Markup लागत मूल्य पर जोड़ा गया प्रतिशत है।`,
-      manage: `कम मार्जिन वाले आइटम्स के साथ हाई-मार्जिन एक्सेसरीज़ और इन-हाउस लेबल का मिक्स बैलेंस रखें।`,
-      action: `• बिना मैनेजर अनुमति के अनावश्यक डिस्काउंट न दें।<br>• हाई-मार्जिन डिवीज़न (Saree, Accessories, Winter) को फ्रंट हॉटस्पॉट पर डिस्प्ले करें।`
-    };
-    return {
-      answer: `Profit = ₹${sell} - ₹${cost} = <strong>₹${profit}</strong> | Gross Margin % = (Profit ÷ Selling Price) × 100 = <strong>${margin}%</strong> | Markup % = <strong>${markup}%</strong>`,
-      explain: `Gross Margin measures profit as a percentage of selling price, whereas Markup measures profit over cost price.`,
-      manage: `Protect store gross margin by balancing promotional items with high-margin private label and accessory sales.`,
-      action: `• Avoid unauthorized price markdowns.<br>• Highlight high-margin Winter, Saree, and Accessories 1 & 2 zones on front tables.`
-    };
+    if (lang === 'hi') return `<strong>प्रॉफिट: ₹${profit}</strong> | <strong>Gross Margin: ${margin}%</strong> | <strong>Markup: ${markup}%</strong><br>मार्जिन सुरक्षित रखने के लिए हाई-मार्जिन आइटम्स को फ्रंट टेबल पर रखें और अनावश्यक डिस्काउंट से बचें।`;
+    if (lang === 'bn') return `<strong>লাভ: ₹${profit}</strong> | <strong>Gross Margin: ${margin}%</strong> | <strong>Markup: ${markup}%</strong><br>মার্জিন ঠিক রাখতে হাই-মার্জিন পণ্য সামনের ডিসপ্লেতে রাখুন এবং অপ্রয়োজনীয় ছাড় এড়িয়ে চলুন।`;
+    return `<strong>Profit: ₹${profit}</strong> | <strong>Gross Margin: ${margin}%</strong> | <strong>Markup: ${markup}%</strong><br>Feature higher-margin categories prominently and avoid ad-hoc markdowns to protect store profitability.`;
   }
 
-  if (low.includes('conversion') || low.includes('footfall')) {
-    if (lang === 'hi') return {
-      answer: `Conversion Rate % = (कुल बिल / Cash Memos ÷ कुल फुटफॉल) × 100। उदाहरण: 60 बिल ÷ 200 फुटफॉल = <strong>30% Conversion</strong>।`,
-      explain: `यह बताता है कि स्टोर में आने वाले 100 ग्राहकों में से कितने ग्राहकों ने खरीदारी की।`,
-      manage: `हर 2 घंटे में फुटफॉल और बिलिंग का अनुपात चेक करें; जिस समय कन्वर्ज़न गिरे, तुरंत ट्रायल रूम और फ्लोर अटेंशन बढ़ाएं।`,
-      action: `• स्टोर में प्रवेश करते ही 30 सेकंड के अंदर मुस्कान के साथ स्वागत करें।<br>• ट्रायल रूम के बाहर तुरंत वैकल्पिक साइज़ और रंग उपलब्ध कराएं।`
-    };
-    return {
-      answer: `Conversion Rate % = (Total Cash Memos ÷ Total Footfall) × 100. Example: 60 bills ÷ 200 walk-ins = <strong>30% Conversion</strong>.`,
-      explain: `Conversion Rate shows the percentage of store visitors who complete a purchase.`,
-      manage: `Log daily walk-ins accurately in the EOD report and coach associates during low-conversion shifts.`,
-      action: `• Greet every customer within 30 seconds of entry.<br>• Assist actively at trial rooms with alternate sizes and matching options.`
-    };
+  if (lang === 'hi') {
+    return `<strong>रिटेल सुझाव ("${q}"):</strong><br>बेहतर बिक्री और स्टोर अनुशासन के लिए <strong>Footfall × Conversion % × ATV</strong> पर ध्यान दें। सुबह समय पर SOP फोटो प्रूफ पूरा करें, हर ग्राहक का 30 सेकंड में स्वागत करें, और जरूरत के अनुसार कम से कम 3 विकल्प दिखाकर ऐड-ऑन सुझाएं।`;
   }
-
-  if (low.includes('shrinkage') || low.includes('dead stock') || low.includes('stock')) {
-    if (lang === 'hi') return {
-      answer: `Shrinkage % = ((बुक स्टॉक - फिजिकल स्टॉक) ÷ कुल सेल) × 100। आदर्श रिटेल श्रिंकेज <strong>0.5% से कम</strong> होना चाहिए।`,
-      explain: `Shrinkage का अर्थ है चोरी, डैमेज या बिलिंग त्रुटि से होने वाला स्टॉक नुकसान; Dead Stock वह माल है जो 90+ दिनों से नहीं बिका।`,
-      manage: `साप्ताहिक साइकिल काउंट करें और 60+ दिन पुराने स्टॉक की अलग सूची बनाकर फ्रंट रैक पर लाएं।`,
-      action: `• हाई-वैल्यू गारमेंट्स पर सुरक्षा टैग और EAS गेट की रोज़ जांच करें।<br>• पुराने स्टॉक को नए अराइवल के साथ कॉम्बो ऑफर में पिच करें।`
-    };
-    return {
-      answer: `Shrinkage % = ((Book Stock - Physical Stock) ÷ Total Sales) × 100. Healthy retail shrinkage stays below <strong>0.5%</strong>.`,
-      explain: `Shrinkage is inventory loss from theft, damage, or billing errors; Dead Stock is unsold inventory aging beyond 90 days.`,
-      manage: `Run weekly division-wise cycle counts and tag slow-moving SKUs for priority floor placement.`,
-      action: `• Verify hard-tags and EAS entrance sensors daily.<br>• Bundle aging stock with fast-moving fresh arrivals.`
-    };
+  if (lang === 'bn') {
+    return `<strong>রিটেল পরামর্শ ("${q}"):</strong><br>ভালো সেলস ও স্টোর ম্যানেজমেন্টের জন্য <strong>Footfall × Conversion % × ATV</strong>-এর ওপর নজর দিন। সময়মতো SOP ফটো প্রুফ জমা দিন, ৩০ সেকেন্ডের মধ্যে ক্রেতাকে স্বাগত জানান এবং কমপক্ষে ৩টি অপশন দেখিয়ে অ্যাড-অন পণ্য সাজেস্ট করুন।`;
   }
-
-  if (lang === 'hi') return {
-    answer: `रिटेल ग्रोथ के 4 मुख्य स्तंभ हैं: <strong>Footfall × Conversion % × ATV (बिल वैल्यू) = कुल स्टोर सेल</strong>।`,
-    explain: `आपके सवाल ("${q}") के लिए सबसे ज़रूरी है कि ग्राहक को सही समय पर सही प्रोडक्ट और बेहतर अनुभव मिले।`,
-    manage: `मैनेजर और टीम लीडर को रोज़ सुबह 10:00 बजे तक सभी डिवीज़न की डिस्प्ले रेडीनेस, स्टॉक रिफिलिंग और स्टाफ टारगेट ट्रैक करना चाहिए।`,
-    action: `• सभी स्टाफ अपने टाइम-बाउंड SOP फोटो प्रूफ समय पर सबमिट करें।<br>• हर ग्राहक की ज़रूरत पूछकर कम से कम 3 विकल्प दिखाएं और ऐड-ऑन आइटम सुझाएं।`
-  };
-  if (lang === 'bn') return {
-    answer: `রিটেল বিক্রয়ের মূল সূত্র: <strong>Footfall × Conversion % × ATV = মোট স্টোর সেল</strong>।`,
-    explain: `আপনার প্রশ্ন ("${q}") অনুযায়ী ক্রেতার প্রয়োজন বুঝে সঠিক পণ্য ও দ্রুত সার্ভিস দেওয়া সবচেয়ে গুরুত্বপূর্ণ।`,
-    manage: `প্রতিদিন সকাল ১০টার মধ্যে সব ডিভিশনের ডিসপ্লে রিফিলিং, স্টক ও স্টাফ টার্গেট মনিটর করুন।`,
-    action: `• সময়মতো ফটো প্রুফসহ SOP চেকলিস্ট জমা দিন।<br>• প্রতিটি ক্রেতাকে কমপক্ষে ৩টি অপশন দেখান এবং অ্যাড-অন পণ্য সাজেস্ট করুন।`
-  };
-  return {
-    answer: `Core Retail Revenue Formula: <strong>Store Sales = Footfall × Conversion Rate % × Average Ticket Value (ATV)</strong>.`,
-    explain: `Regarding "${q}": consistent store execution relies on crisp visual merchandising, rapid size replenishment, and consultative floor selling.`,
-    manage: `Review division-wise EOD metrics daily, audit SOP photo proofs on time, and coach associates on their lowest KPI.`,
-    action: `• Complete all opening SOP tasks with clear photo evidence before peak hours.<br>• Present 3 tailored options per customer and pitch complementary add-ons at billing.`
-  };
+  return `<strong>Retail Guidance ("${q}"):</strong><br>Focus on <strong>Footfall × Conversion % × ATV</strong>: complete opening SOP photo proofs on time, greet visitors within 30 seconds, show at least 3 tailored options, and suggest relevant add-ons at billing.`;
 }
 
 /* ================= 7. INTERNAL TEAM CHAT TAB ================= */
@@ -2115,8 +2477,10 @@ let snoozedUntil = 0;
 function checkAutoOverdueAlarms() {
   const u = currentUser();
   if (!u || u.role === 'manager') return;
+  if (getStaffWeekOffInfo(u.id).isWeekOffToday) return;
   if (Date.now() < snoozedUntil) return;
   if (document.getElementById('alarmModal').classList.contains('open')) return;
+  if (document.getElementById('weekOffPopupModal').classList.contains('open')) return;
 
   const prog = getStaffProgressSummary(u);
   if (prog.overdue > 0) {
@@ -2178,12 +2542,14 @@ function triggerAlarmSound() {
 
 function renderCelebrations() {
   const md = mmddToday();
-  const celebrants = state.staff.filter(s => s.status === 'active' && (s.dob === md || s.anniv === md));
+  const matchesMd = val => val && (val === md || val.endsWith('-' + md));
+  const celebrants = state.staff.filter(s => s.status === 'active' && (matchesMd(s.dob) || matchesMd(s.anniv)));
   const banner = document.getElementById('celebrationBanner');
   if (!celebrants.length) { banner.classList.add('hidden'); return; }
   banner.classList.remove('hidden');
+  triggerCelebrationTune();
   banner.innerHTML = celebrants.map(c => {
-    const isBday = c.dob === md;
+    const isBday = matchesMd(c.dob);
     return `
       <div class="row" style="justify-content:space-between; margin:4px 0;">
         <div>🎉 <strong>${isBday ? 'Happy Birthday' : 'Happy Work Anniversary'}, ${c.name}!</strong> (${ROLE_LABELS[c.role]})</div>
@@ -2194,6 +2560,7 @@ function renderCelebrations() {
 }
 
 window.wishStaff = function(id) {
+  triggerCelebrationTune();
   const key = `${todayStr()}_${currentUser().id}_${id}`;
   if (state.wishedToday[key]) { alert('You already sent wishes today!'); return; }
   state.wishedToday[key] = true;
@@ -2220,7 +2587,6 @@ function compressImage(file, maxDim, quality, cb) {
   };
   reader.readAsDataURL(file);
 }
-
 
 window.migrateOldLocalData = function() {
   if (currentUser()?.role !== 'manager') return;
@@ -2282,6 +2648,74 @@ function downloadText(filename, content, mime) {
   a.download = filename;
   a.click();
 }
+
+window.openForgotPasswordModal = function() {
+  document.getElementById('fpIdentifier').value = document.getElementById('loginIdentifier').value.trim();
+  document.getElementById('fpVerifyDate').value = '';
+  document.getElementById('fpNewPass').value = '';
+  document.getElementById('fpConfirmPass').value = '';
+  const msgEl = document.getElementById('fpMsg');
+  msgEl.style.display = 'none';
+  document.getElementById('forgotPassModal').classList.add('open');
+};
+
+window.submitSelfPasswordReset = async function() {
+  const idVal = document.getElementById('fpIdentifier').value.trim();
+  const verifyVal = document.getElementById('fpVerifyDate').value.trim();
+  const newPass = document.getElementById('fpNewPass').value.trim();
+  const confPass = document.getElementById('fpConfirmPass').value.trim();
+  const msgEl = document.getElementById('fpMsg');
+
+  const showFpErr = (txt) => {
+    msgEl.style.color = 'var(--danger)';
+    msgEl.textContent = txt;
+    msgEl.style.display = 'block';
+  };
+
+  if (!idVal) { showFpErr('Please enter your Employee Code / Staff ID or Phone Number.'); return; }
+  if (!newPass || newPass.length < 4) { showFpErr('New password must be at least 4 characters.'); return; }
+  if (newPass !== confPass) { showFpErr('New password and Confirm password do not match.'); return; }
+
+  if (stateDocRef) {
+    try {
+      const snap = await getDoc(stateDocRef);
+      if (snap.exists() && Array.isArray(snap.data().staff) && snap.data().staff.length > 0) {
+        state = { ...defaultState(), ...snap.data() };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    } catch (e) {}
+  }
+
+  const targetStaff = state.staff.find(s =>
+    s.status === 'active' &&
+    (s.id.toLowerCase() === idVal.toLowerCase() || (s.phone && s.phone === idVal))
+  );
+
+  if (!targetStaff) {
+    showFpErr('Active account not found for this ID or Phone Number.');
+    return;
+  }
+
+  if (verifyVal) {
+    const matchesDob = targetStaff.dob && (targetStaff.dob === verifyVal || targetStaff.dob.endsWith('-' + verifyVal) || verifyVal.endsWith('-' + targetStaff.dob));
+    const matchesDoj = targetStaff.doj && targetStaff.doj === verifyVal;
+    if (!matchesDob && !matchesDoj) {
+      showFpErr('Entered DOB / DOJ does not match this account record.');
+      return;
+    }
+  }
+
+  targetStaff.password = newPass;
+  saveState();
+  document.getElementById('loginIdentifier').value = targetStaff.id;
+  document.getElementById('loginPassword').value = newPass;
+  msgEl.style.color = 'var(--success)';
+  msgEl.textContent = `Password updated for ${targetStaff.name} (${targetStaff.id})! You can sign in now.`;
+  msgEl.style.display = 'block';
+  setTimeout(() => {
+    closeModal('forgotPassModal');
+  }, 1100);
+};
 
 window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
 
