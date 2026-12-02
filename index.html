@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v4.3.1 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
+<title>PRO MANAGER v4.3.2 — Live Cloud Sync, Week-Off Tracker, AI Buddy & 10-Division EOD</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -155,7 +155,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.1</strong> • Live Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v4.3.2</strong> • Live Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -197,7 +197,7 @@
     <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
     <p style="font-size:11px; color:var(--muted); text-align:center; margin-top:14px;">
-      Retail Playground • Live Sync • Build v4.3.1
+      Retail Playground • Live Sync • Build v4.3.2
     </p>
   </div>
 </div>
@@ -206,7 +206,7 @@
 <div id="appShell" class="hidden">
   <header>
     <div class="brand">
-      <span class="brand-badge">PRO MANAGER v4.3.1</span>
+      <span class="brand-badge">PRO MANAGER v4.3.2</span>
       <div>
         <div class="row" style="gap:6px;">
           <strong id="headerStoreName" style="font-size:16px;">RETAIL STORE</strong>
@@ -798,6 +798,17 @@ function loadLocalState() {
   }
 }
 
+function updateSyncBadge(online, labelText) {
+  ['loginSyncDot', 'appSyncDot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('online', Boolean(online));
+  });
+  ['loginSyncStatus', 'appSyncStatus'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && labelText) el.textContent = labelText;
+  });
+}
+
 let app = null;
 let auth = null;
 let db = null;
@@ -897,30 +908,43 @@ function attachCloudStateListeners() {
   });
 }
 
+function setCloudStatusText(online, text) {
+  updateSyncBadge(Boolean(online), text);
+}
+
 async function initFirebaseSync() {
+  // Set immediate ready status so login is never blocked or stuck on Connecting...
+  updateSyncBadge(false, 'Ready — Staff ID Login Enabled');
+
   const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
   if (!cfg || !cfg.apiKey || !cfg.projectId) {
     initialCloudLoaded = true;
     updateSyncBadge(false, 'Local Mode Active (No Config)');
     return;
   }
+
+  // Safety timeout: if cloud takes > 3.5s, allow clean login immediately
+  const safetyTimer = setTimeout(() => {
+    initialCloudLoaded = true;
+    if (document.getElementById('loginSyncStatus')?.textContent === 'Connecting to Cloud Database...') {
+      updateSyncBadge(false, 'Ready — Local + Cloud Auth Enabled');
+    }
+  }, 3500);
+
   try {
     app = initializeApp(cfg);
     auth = getAuth(app);
     db = getFirestore(app);
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        attachCloudStateListeners();
-      } else {
-        // Attempt direct read/listen first (works if rules allow or public/guest read); if permission-denied, stay cleanly on Local Mode without hanging
-        attachCloudStateListeners();
-      }
+    onAuthStateChanged(auth, () => {
+      clearTimeout(safetyTimer);
+      attachCloudStateListeners();
     });
   } catch (e) {
+    clearTimeout(safetyTimer);
     console.error('Firebase init error:', e);
     initialCloudLoaded = true;
-    updateSyncBadge(false, 'Local Mode Active');
+    updateSyncBadge(false, 'Ready — Local Mode Active');
   }
 }
 
@@ -1088,9 +1112,17 @@ function triggerCelebrationTune() {
 
 /* ================= AUTHENTICATION ================= */
 window.handleLogin = async function() {
-  const idInput = document.getElementById('loginIdentifier').value.trim();
-  const passInput = document.getElementById('loginPassword').value.trim();
+  const idInput = (document.getElementById('loginIdentifier')?.value || '').trim();
+  const passInput = (document.getElementById('loginPassword')?.value || '').trim();
   const errEl = document.getElementById('loginError');
+
+  if (!idInput || !passInput) {
+    if (errEl) {
+      errEl.textContent = 'Please enter both Staff ID / Phone Number and Password.';
+      errEl.style.display = 'block';
+    }
+    return;
+  }
 
   if (stateDocRef) {
     try {
@@ -3319,11 +3351,17 @@ window.submitSelfPasswordReset = async function() {
 window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
 
 /* ================= BOOT ================= */
-setTheme(state.theme || 'default');
-setLang(state.lang || 'en');
-initFirebaseSync();
-if (currentUserId && currentUser()) {
-  bootApp();
+try {
+  setTheme(state.theme || 'default');
+  setLang(state.lang || 'en');
+  updateSyncBadge(false, 'Ready — Staff ID Login Enabled');
+  initFirebaseSync();
+  if (currentUserId && currentUser()) {
+    bootApp();
+  }
+} catch (bootErr) {
+  console.error('Boot error:', bootErr);
+  updateSyncBadge(false, 'Ready — Local Mode Active');
 }
 </script>
 </body>
