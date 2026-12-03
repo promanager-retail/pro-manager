@@ -550,6 +550,7 @@ const ALL_MODULES = [
   { id: 'attend', label: '📅 Monthly Attendance' },
   { id: 'leader', label: '🏆 Leaderboard' },
   { id: 'wo', label: '🌴 Week Off Roster' },
+  { id: 'kpi_entry', label: '📝 Divisional & Store KPI Entry' },
   { id: 'reports', label: '📑 Date-Wise Reports' },
   { id: 'eod', label: '🧾 10-Div EOD & Winter Report' },
   { id: 'sales', label: '💰 Daily Sales & Rating' },
@@ -1034,8 +1035,12 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const today = todayStr();
   const wkName = todayWeekdayName();
   const myWoDay = state.weekOffSchedule?.[u.id]?.day || '';
-  const alreadyShiftedToday = (state.weekOffShifts || []).some(sh => sh.staffId === u.id && sh.fromDate === today);
-  if (showLoginPopups && myWoDay && myWoDay === wkName && !alreadyShiftedToday) {
+  const shiftsForMe = (state.weekOffShifts || []).filter(sh => sh.staffId === u.id);
+  const shiftedAwayFromToday = shiftsForMe.some(sh => sh.fromDate === today);
+  const shiftedOntoToday = shiftsForMe.some(sh => sh.toDate === today);
+  const isScheduledWoToday = (!shiftedAwayFromToday && myWoDay && myWoDay === wkName) || shiftedOntoToday;
+
+  if (showLoginPopups && u.role !== 'manager' && isScheduledWoToday) {
     document.getElementById('woShiftNextDate').value = tomorrowStr();
     document.getElementById('woShiftRemarks').value = '';
     document.getElementById('weekOffPopupModal').classList.add('open');
@@ -1156,6 +1161,7 @@ function renderApp() {
   else if (activeTab === 'attend') container.innerHTML = renderMonthlyAttendanceTab(u);
   else if (activeTab === 'leader') container.innerHTML = renderLeaderboardTab(u);
   else if (activeTab === 'wo') container.innerHTML = renderWeekOffTab(u);
+  else if (activeTab === 'kpi_entry') container.innerHTML = renderDivisionalKpiEntryTab(u);
   else if (activeTab === 'reports') container.innerHTML = renderDateReportsTab(u);
   else if (activeTab === 'eod') container.innerHTML = renderEodTab(u);
   else if (activeTab === 'sales') container.innerHTML = renderSalesTab(u);
@@ -1450,7 +1456,143 @@ window.inspectTaskProof = function(taskId) {
 let selectedReportDate = todayStr();
 window.setReportDate = v => { selectedReportDate = v; renderApp(); };
 
-function renderDateReportsTab() {
+/* ================= DIVISIONAL SALE & STORE KPI ENTRY TAB (ACCESS-CONTROLLED) ================= */
+let kpiEntryDate = todayStr();
+window.setKpiEntryDate = v => { kpiEntryDate = v; renderApp(); };
+
+function renderDivisionalKpiEntryTab(u) {
+  if (!userHasAccess(u, 'kpi_entry')) {
+    return `<div class="card"><h3>🔒 Access Restricted</h3><p class="kpi-sub">Sirf Manager ya jisko Manager ne Custom Access Control se permission di hai wahi Divisional & Store KPI Report fill up kar sakte hain.</p></div>`;
+  }
+  const dt = kpiEntryDate || todayStr();
+  const existing = (state.eodReports || []).find(r => r.date === dt) || {};
+  const existingDivs = existing.divisions || {};
+  const calc = computeTargetBreakdown();
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>📝 Daily Divisional Sale & Store KPI Entry</span>
+        <div class="row">
+          <input type="date" value="${dt}" onchange="setKpiEntryDate(this.value)" style="width:auto;" />
+          <button class="btn-ghost btn-sm" onclick="selectedReportDate='${dt}'; switchTab('reports');">📑 View Full Report</button>
+        </div>
+      </div>
+      <p class="kpi-sub">Yahan date select karke Store Footfall, Bills (Cash Memos), Units Sold aur har Division ka sale fill karein. Save karte hi Date-Wise Reports aur Dashboard automatically update ho jayenge.</p>
+
+      <div class="grid grid-3 mt-12">
+        <div class="form-group">
+          <label>Store Footfall (Walk-ins) *</label>
+          <input type="number" id="kpiInpFootfall" value="${existing.footfall || ''}" placeholder="e.g. 450" oninput="previewDivisionalKpiEntry()" />
+        </div>
+        <div class="form-group">
+          <label>Total Cash Memos (Bills) *</label>
+          <input type="number" id="kpiInpMemos" value="${existing.memos || ''}" placeholder="e.g. 140" oninput="previewDivisionalKpiEntry()" />
+        </div>
+        <div class="form-group">
+          <label>Total Sold Quantity (Units) *</label>
+          <input type="number" id="kpiInpUnits" value="${existing.units || ''}" placeholder="e.g. 310" oninput="previewDivisionalKpiEntry()" />
+        </div>
+      </div>
+
+      <h4 style="margin:12px 0 8px;">🏬 Division-Wise Daily Sale Entry (₹)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Division</th>
+              <th>Daily Target (₹)</th>
+              <th>Enter Division Sale (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${DIVISIONS_10.map(div => {
+              const dailyT = Math.round((calc.divTargets[div] || 0) / 30);
+              const val = existingDivs[div] !== undefined ? existingDivs[div] : '';
+              return `
+                <tr>
+                  <td><strong>${div}</strong></td>
+                  <td>₹${dailyT.toLocaleString('en-IN')}</td>
+                  <td style="max-width:180px;">
+                    <input type="number" class="kpi-entry-div-inp" data-div="${div}" value="${val}" placeholder="0" oninput="previewDivisionalKpiEntry()" />
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card mt-12" style="background:var(--surface-2);" id="kpiEntryLivePreview">
+        Total Store Sale: <strong>₹0</strong> | Conversion %: <strong>0.0%</strong> | ABV: <strong>₹0</strong> | UPT: <strong>0.00</strong> | ASP: <strong>₹0</strong>
+      </div>
+
+      <div class="row mt-12" style="justify-content:flex-end;">
+        <button class="btn-success" onclick="saveDivisionalKpiEntry()">💾 Save & Update Store KPI & Divisional Report</button>
+      </div>
+    </div>
+  `;
+}
+
+window.previewDivisionalKpiEntry = function() {
+  let totalSale = 0;
+  document.querySelectorAll('.kpi-entry-div-inp').forEach(inp => {
+    totalSale += Number(inp.value || 0);
+  });
+  const ff = Number(document.getElementById('kpiInpFootfall')?.value || 0);
+  const bills = Number(document.getElementById('kpiInpMemos')?.value || 0);
+  const units = Number(document.getElementById('kpiInpUnits')?.value || 0);
+
+  const conv = ff > 0 ? ((bills / ff) * 100).toFixed(1) : '0.0';
+  const abv = bills > 0 ? Math.round(totalSale / bills) : 0;
+  const upt = bills > 0 ? (units / bills).toFixed(2) : '0.00';
+  const asp = units > 0 ? Math.round(totalSale / units) : 0;
+
+  const box = document.getElementById('kpiEntryLivePreview');
+  if (box) {
+    box.innerHTML = `Total Store Sale: <strong>₹${totalSale.toLocaleString('en-IN')}</strong> | Conversion %: <strong>${conv}%</strong> | ABV: <strong>₹${abv}</strong> | UPT: <strong>${upt}</strong> | ASP: <strong>₹${asp}</strong>`;
+  }
+};
+
+window.saveDivisionalKpiEntry = function() {
+  const u = currentUser();
+  if (!userHasAccess(u, 'kpi_entry')) return;
+  const dt = kpiEntryDate || todayStr();
+  const footfall = Number(document.getElementById('kpiInpFootfall')?.value || 0);
+  const memos = Number(document.getElementById('kpiInpMemos')?.value || 0);
+  const units = Number(document.getElementById('kpiInpUnits')?.value || 0);
+
+  const divisions = {};
+  let totalSale = 0;
+  document.querySelectorAll('.kpi-entry-div-inp').forEach(inp => {
+    const val = Number(inp.value || 0);
+    divisions[inp.getAttribute('data-div')] = val;
+    totalSale += val;
+  });
+
+  if (!Array.isArray(state.eodReports)) state.eodReports = [];
+  const idx = state.eodReports.findIndex(r => r.date === dt);
+  const record = {
+    id: idx > -1 ? state.eodReports[idx].id : 'EOD-' + Date.now(),
+    date: dt,
+    memos,
+    footfall,
+    units,
+    divisions,
+    winterSubDepts: idx > -1 ? (state.eodReports[idx].winterSubDepts || {}) : {},
+    submittedBy: u.name
+  };
+  if (idx > -1) state.eodReports[idx] = record;
+  else state.eodReports.push(record);
+
+  addSystemNotification(`📑 ${u.name} updated Divisional Sale & Store KPI Report for ${dt} (Total Sale: ₹${totalSale.toLocaleString('en-IN')}).`, 'all');
+  saveState();
+  selectedReportDate = dt;
+  alert(`Divisional Sale & Store KPI Report saved for ${dt}!`);
+  switchTab('reports');
+};
+
+function renderDateReportsTab(u) {
   const dt = selectedReportDate || todayStr();
   const eod = (state.eodReports || []).find(r => r.date === dt);
   const divs = eod?.divisions || {};
@@ -1469,7 +1611,10 @@ function renderDateReportsTab() {
     <div class="card">
       <div class="card-title">
         <span>📑 Date-Wise Store & Divisional Report</span>
-        <input type="date" value="${dt}" onchange="setReportDate(this.value)" style="width:auto;" />
+        <div class="row">
+          ${userHasAccess(u, 'kpi_entry') ? `<button class="btn-primary btn-sm" onclick="kpiEntryDate='${dt}'; switchTab('kpi_entry');">📝 Fill / Edit Sale & KPI</button>` : ''}
+          <input type="date" value="${dt}" onchange="setReportDate(this.value)" style="width:auto;" />
+        </div>
       </div>
 
       <h4 style="margin:10px 0 8px;">📊 Store KPI Report (${dt})</h4>
