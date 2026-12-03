@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>PRO MANAGER</title>
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#0b1020" />
   <style>
     :root {
@@ -23,7 +27,7 @@
     body { margin: 0; background: var(--bg); color: var(--text); }
     .hidden { display: none !important; }
 
-    /* Full-Page Login */
+    /* Full-Page Login (NO Store ID field) */
     #loginPage {
       min-height: 100vh;
       width: 100%;
@@ -198,17 +202,17 @@
 </head>
 <body>
 
-  <!-- FULL-PAGE LOGIN -->
+  <!-- FULL-PAGE LOGIN (Store ID Completely Removed) -->
   <section id="loginPage">
     <div class="login-box">
       <h1>PRO MANAGER</h1>
       <p>Retail Operations & Store Management</p>
       <label>Employee ID, Phone, or Name</label>
-      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID, Phone, or Name" />
+      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID, Phone, or Name" autocomplete="username" />
       <label>Password</label>
-      <input type="password" id="loginPassword" placeholder="Enter password" />
+      <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" />
       <button class="btn" id="loginBtn" style="width:100%" onclick="handleLogin()">Login</button>
-      <div id="loginStatusMsg" style="font-size:12px;color:#fca5a5;margin-top:10px;text-align:center"></div>
+      <div id="loginStatusMsg" style="font-size:12px;color:#fca5a5;margin-top:10px;text-align:center;line-height:1.4"></div>
     </div>
   </section>
 
@@ -250,6 +254,7 @@
     </nav>
 
     <main>
+      <!-- TODAY'S TASK -->
       <section id="tab-todayTask" class="tab-panel">
         <div class="card">
           <h2>Today's Task & Daily Sales Target</h2>
@@ -276,6 +281,7 @@
         </div>
       </section>
 
+      <!-- CUSTOMIZE ASSIGN + REMINDERS + TASK COMPLETION -->
       <section id="tab-assignTask" class="tab-panel hidden">
         <div class="grid-2">
           <div class="card">
@@ -300,6 +306,7 @@
         </div>
       </section>
 
+      <!-- LEADERBOARD (Attendance + Daily Sale, No EXP) -->
       <section id="tab-leaderboard" class="tab-panel hidden">
         <div class="card">
           <h2>Staff Leaderboard (Attendance & Daily Sale)</h2>
@@ -322,6 +329,7 @@
         </div>
       </section>
 
+      <!-- REPORTS -->
       <section id="tab-reports" class="tab-panel hidden">
         <div class="card">
           <h2>Date-Wise Store Reports</h2>
@@ -331,6 +339,7 @@
         </div>
       </section>
 
+      <!-- GYAN BANDHU -->
       <section id="tab-gyanBandhu" class="tab-panel hidden">
         <div class="card">
           <h2>Gyan Bandhu</h2>
@@ -348,6 +357,7 @@
         </div>
       </section>
 
+      <!-- AI BUDDY -->
       <section id="tab-aiBuddy" class="tab-panel hidden">
         <div class="card">
           <h2>AI Buddy — Retail & HR Assistant</h2>
@@ -364,6 +374,7 @@
         </div>
       </section>
 
+      <!-- NOTIFICATIONS -->
       <section id="tab-notifications" class="tab-panel hidden">
         <div class="card">
           <h2>Notifications & Reminders</h2>
@@ -453,15 +464,15 @@
     </div>
   </div>
 
-  <!-- Firebase Compat SDK + Existing firebase-config.js -->
+  <!-- Firebase Compat SDK + Existing firebase-config.js (cache-busted) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js"></script>
+  <script src="firebase-config.js?v=10"></script>
 
   <script>
     const STORE_ID = "pro-manager-main";
-    const SESSION_KEY = "pm_logged_user_v1";
+    const SESSION_KEY = "pm_logged_user_v10";
     const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='#26355d'/><circle cx='60' cy='46' r='22' fill='#93c5fd'/><path d='M22 106c4-22 22-34 38-34s34 12 38 34' fill='#93c5fd'/></svg>`
     );
@@ -469,11 +480,28 @@
     const todayStr = new Date().toISOString().slice(0, 10);
     const tomorrowStr = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
+    // Clear stale service workers & old cached HTML on startup so old Store ID screen never persists
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(reg => reg.update().catch(() => {}));
+      }).catch(() => {});
+      if (window.caches) {
+        caches.keys().then(keys => {
+          keys.forEach(k => {
+            if (!k.includes("v10")) caches.delete(k).catch(() => {});
+          });
+        }).catch(() => {});
+      }
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js?v=10").catch(() => {});
+      });
+    }
+
     let db = null;
     let firebaseInitError = "";
     try {
       if (typeof firebase === "undefined") {
-        firebaseInitError = "Firebase SDK did not load.";
+        firebaseInitError = "Firebase SDK could not load (check internet connection).";
       } else {
         const cfg = window.PRO_MANAGER_FIREBASE_CONFIG ||
           (typeof firebaseConfig !== "undefined" ? firebaseConfig : null) ||
@@ -485,15 +513,31 @@
         }
         if (firebase.apps.length) {
           db = firebase.firestore();
-          if (firebase.auth) {
-            firebase.auth().signInAnonymously().catch(() => {});
-          }
         } else {
-          firebaseInitError = "window.PRO_MANAGER_FIREBASE_CONFIG not found in firebase-config.js.";
+          firebaseInitError = "Firebase config not loaded from firebase-config.js.";
         }
       }
     } catch (e) {
       firebaseInitError = e.message || String(e);
+    }
+
+    let authReadyPromise = null;
+    function ensureAuthReady() {
+      if (authReadyPromise) return authReadyPromise;
+      authReadyPromise = (async () => {
+        try {
+          if (typeof firebase !== "undefined" && firebase.auth) {
+            const auth = firebase.auth();
+            if (auth.currentUser) return auth.currentUser;
+            await auth.signInAnonymously();
+            return auth.currentUser;
+          }
+        } catch (err) {
+          console.warn("Anonymous auth warning:", err);
+        }
+        return null;
+      })();
+      return authReadyPromise;
     }
 
     const RETAIL_FULL_FORMS = [
@@ -599,29 +643,32 @@
       assignedTasks: [],
       notifications: [],
       pendingCompleteTaskId: null,
-      tempProofPhotos: []
+      tempProofPhotos: [],
+      sourceCollectionPath: "stores/" + STORE_ID + "/members"
     };
 
     function normalizeUser(docId, data) {
-      const roleRaw = data.role || data.designation || "Sales Associate";
+      const roleRaw = data.role || data.designation || data.post || "Sales Associate";
       let normalizedRole = roleRaw;
       if (/manager|admin/i.test(roleRaw)) normalizedRole = "Manager";
-      else if (/team leader|tl/i.test(roleRaw)) normalizedRole = "Team Leader";
-      else if (/head cashier|hc/i.test(roleRaw)) normalizedRole = "Head Cashier";
+      else if (/team leader|\btl\b/i.test(roleRaw)) normalizedRole = "Team Leader";
+      else if (/head cashier|\bhc\b/i.test(roleRaw)) normalizedRole = "Head Cashier";
       else if (/cashier/i.test(roleRaw)) normalizedRole = "Cashier";
 
-      const rawId = data.empId ?? data.employeeId ?? data.id ?? data.phone ?? data.mobile ?? docId;
+      const rawId = data.empId ?? data.employeeId ?? data.emp_id ?? data.userId ?? data.loginId ?? data.id ?? data.phone ?? data.mobile ?? docId;
+      const rawPhone = data.phone ?? data.mobile ?? data.phoneNumber ?? data.contact ?? data.whatsapp ?? "";
+      const rawPwd = data.password ?? data.pin ?? data.pass ?? data.pwd ?? data.passcode ?? "";
       return {
         id: docId,
-        name: String(data.name || data.fullName || docId).trim(),
+        name: String(data.name || data.fullName || data.staffName || docId).trim(),
         empId: String(rawId).trim(),
-        phone: String(data.phone || data.mobile || data.phoneNumber || "").trim(),
-        password: String(data.password ?? data.pin ?? data.pass ?? "").trim(),
+        phone: String(rawPhone).trim(),
+        password: String(rawPwd).trim(),
         role: normalizedRole,
         designation: data.designation || data.role || "Staff",
         department: data.department || data.division || "General",
         doj: data.doj || data.joiningDate || "-",
-        avatar: data.avatar || data.photo || DEFAULT_AVATAR,
+        avatar: data.avatar || data.photo || data.photoURL || DEFAULT_AVATAR,
         attendancePct: Number(data.attendancePct ?? data.attendance ?? 100),
         baseDailyTarget: Number(data.baseDailyTarget ?? data.dailyTarget ?? Math.round((Number(data.monthlyTarget || 0)) / 30)),
         backlog: Number(data.backlog ?? 0),
@@ -641,16 +688,45 @@
       if (el) el.textContent = `Live Cloud Synced (${stamp})`;
     }
 
+    // Reads existing members without touching/overwriting any old data; also checks nested array/map on store doc if subcollection empty
     async function loadCloudMembers() {
       if (!db) return [];
-      const snap = await db.collection("stores").doc(STORE_ID).collection("members").get();
+      await ensureAuthReady();
       const list = [];
+
+      // 1. Primary path: stores/pro-manager-main/members
+      const snap = await db.collection("stores").doc(STORE_ID).collection("members").get();
       snap.forEach(doc => list.push(normalizeUser(doc.id, doc.data())));
+      if (list.length) {
+        state.sourceCollectionPath = "stores/" + STORE_ID + "/members";
+        return list;
+      }
+
+      // 2. Fallback check: if members are stored inside stores/pro-manager-main document fields (e.g. members/staff/users)
+      const storeDoc = await db.collection("stores").doc(STORE_ID).get();
+      if (storeDoc.exists) {
+        const sdata = storeDoc.data() || {};
+        const embedded = sdata.members || sdata.staff || sdata.users || sdata.employees;
+        if (Array.isArray(embedded)) {
+          embedded.forEach((item, idx) => {
+            if (item && typeof item === "object") {
+              list.push(normalizeUser(String(item.id || item.empId || idx), item));
+            }
+          });
+        } else if (embedded && typeof embedded === "object") {
+          Object.entries(embedded).forEach(([k, val]) => {
+            if (val && typeof val === "object") {
+              list.push(normalizeUser(k, val));
+            }
+          });
+        }
+      }
       return list;
     }
 
-    function attachCloudListeners() {
+    async function attachCloudListeners() {
       if (!db) return;
+      await ensureAuthReady();
       const storeRef = db.collection("stores").doc(STORE_ID);
 
       storeRef.collection("members").onSnapshot(snap => {
@@ -707,28 +783,44 @@
       }
 
       btn.disabled = true;
-      statusEl.textContent = "Checking credentials in Cloud...";
+      statusEl.textContent = "Connecting to Cloud...";
 
       try {
         const members = await loadCloudMembers();
         if (!members.length) {
-          statusEl.textContent = "No member records returned from Firestore (check network or Firestore rules).";
+          statusEl.textContent = "No member records loaded from Firestore (check internet or Firestore rules).";
           btn.disabled = false;
           return;
         }
         state.users = members;
 
+        const digitsOnlyInput = loginInput.replace(/\D+/g, "");
         const matched = members.find(u => {
+          const uEmp = u.empId.toLowerCase();
+          const uPhoneDigits = u.phone.replace(/\D+/g, "");
+          const uEmpDigits = u.empId.replace(/\D+/g, "");
+          const uDocDigits = u.id.replace(/\D+/g, "");
+          const uName = u.name.toLowerCase();
+          const uDocId = u.id.toLowerCase();
+
           const idMatch =
-            u.empId.toLowerCase() === loginInput ||
-            u.phone.toLowerCase() === loginInput ||
-            u.name.toLowerCase() === loginInput ||
-            u.id.toLowerCase() === loginInput;
+            uEmp === loginInput ||
+            uName === loginInput ||
+            uDocId === loginInput ||
+            (u.phone && u.phone.toLowerCase() === loginInput) ||
+            (digitsOnlyInput && (
+              uPhoneDigits === digitsOnlyInput ||
+              uPhoneDigits.endsWith(digitsOnlyInput) ||
+              uEmpDigits === digitsOnlyInput ||
+              uEmpDigits.endsWith(digitsOnlyInput) ||
+              uDocDigits === digitsOnlyInput
+            ));
+
           return idMatch && u.password === pwd;
         });
 
         if (!matched) {
-          statusEl.textContent = "Invalid ID/Phone/Name or Password.";
+          statusEl.textContent = `Invalid ID/Phone/Name or Password (${members.length} cloud profiles checked).`;
           btn.disabled = false;
           return;
         }
@@ -746,7 +838,7 @@
         checkWeekOffOnLogin(matched);
         runAutoReminders();
       } catch (err) {
-        statusEl.textContent = "Login error: " + (err.message || err);
+        statusEl.textContent = "Cloud Login Error: " + (err.message || err);
       } finally {
         btn.disabled = false;
       }
@@ -1333,15 +1425,10 @@
       updateSyncTimestamp();
     }
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
-      });
-    }
-
     (async function restoreSession() {
       const savedId = localStorage.getItem(SESSION_KEY);
       if (!savedId || !db) return;
+      await ensureAuthReady();
       try {
         state.users = await loadCloudMembers();
         const found = state.users.find(u => u.id === savedId);
