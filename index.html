@@ -203,8 +203,8 @@
     <div class="login-box">
       <h1>PRO MANAGER</h1>
       <p>Retail Operations & Store Management</p>
-      <label>Employee ID or Name</label>
-      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID or Name" />
+      <label>Employee ID, Phone, or Name</label>
+      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID, Phone, or Name" />
       <label>Password</label>
       <input type="password" id="loginPassword" placeholder="Enter password" />
       <button class="btn" id="loginBtn" style="width:100%" onclick="handleLogin()">Login</button>
@@ -475,9 +475,11 @@
       if (typeof firebase === "undefined") {
         firebaseInitError = "Firebase SDK did not load.";
       } else {
-        const cfg = (typeof firebaseConfig !== "undefined")
-          ? firebaseConfig
-          : (window.firebaseConfig || null);
+        const cfg = window.PRO_MANAGER_FIREBASE_CONFIG ||
+          (typeof firebaseConfig !== "undefined" ? firebaseConfig : null) ||
+          window.firebaseConfig ||
+          window.FIREBASE_CONFIG ||
+          null;
         if (!firebase.apps.length && cfg) {
           firebase.initializeApp(cfg);
         }
@@ -487,7 +489,7 @@
             firebase.auth().signInAnonymously().catch(() => {});
           }
         } else {
-          firebaseInitError = "firebase-config.js missing or firebaseConfig undefined.";
+          firebaseInitError = "window.PRO_MANAGER_FIREBASE_CONFIG not found in firebase-config.js.";
         }
       }
     } catch (e) {
@@ -604,8 +606,8 @@
       const roleRaw = data.role || data.designation || "Sales Associate";
       let normalizedRole = roleRaw;
       if (/manager|admin/i.test(roleRaw)) normalizedRole = "Manager";
-      else if (/team leader| tl /i.test(roleRaw)) normalizedRole = "Team Leader";
-      else if (/head cashier| hc /i.test(roleRaw)) normalizedRole = "Head Cashier";
+      else if (/team leader|tl/i.test(roleRaw)) normalizedRole = "Team Leader";
+      else if (/head cashier|hc/i.test(roleRaw)) normalizedRole = "Head Cashier";
       else if (/cashier/i.test(roleRaw)) normalizedRole = "Cashier";
 
       const rawId = data.empId ?? data.employeeId ?? data.id ?? data.phone ?? data.mobile ?? docId;
@@ -613,8 +615,8 @@
         id: docId,
         name: String(data.name || data.fullName || docId).trim(),
         empId: String(rawId).trim(),
-        phone: String(data.phone || data.mobile || "").trim(),
-        password: String(data.password ?? data.pin ?? "").trim(),
+        phone: String(data.phone || data.mobile || data.phoneNumber || "").trim(),
+        password: String(data.password ?? data.pin ?? data.pass ?? "").trim(),
         role: normalizedRole,
         designation: data.designation || data.role || "Staff",
         department: data.department || data.division || "General",
@@ -695,12 +697,12 @@
       const btn = document.getElementById("loginBtn");
 
       if (!loginInput || !pwd) {
-        statusEl.textContent = "Please enter Employee ID/Name and Password.";
+        statusEl.textContent = "Please enter Employee ID, Phone, or Name and Password.";
         return;
       }
 
       if (!db) {
-        statusEl.textContent = "Cloud DB not connected (" + (firebaseInitError || "check firebase-config.js") + ").";
+        statusEl.textContent = "Cloud DB not connected: " + (firebaseInitError || "check firebase-config.js");
         return;
       }
 
@@ -710,7 +712,7 @@
       try {
         const members = await loadCloudMembers();
         if (!members.length) {
-          statusEl.textContent = "No member records found or Firestore read permission denied.";
+          statusEl.textContent = "No member records returned from Firestore (check network or Firestore rules).";
           btn.disabled = false;
           return;
         }
@@ -726,7 +728,7 @@
         });
 
         if (!matched) {
-          statusEl.textContent = "Invalid Employee ID/Name or Password.";
+          statusEl.textContent = "Invalid ID/Phone/Name or Password.";
           btn.disabled = false;
           return;
         }
