@@ -21,13 +21,12 @@
       --accent-2: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --border: rgba(255,255,255,0.1);
+      --border: rgba(255,255,255,0.12);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
     .hidden { display: none !important; }
 
-    /* Full-Page Login (NO Store ID field) */
     #loginPage {
       min-height: 100vh;
       width: 100%;
@@ -39,22 +38,21 @@
     }
     .login-box {
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 28px;
+      padding: 26px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.45);
     }
     .login-box h1 { margin: 0 0 6px; font-size: 24px; }
-    .login-box p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .login-box p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
 
-    /* Birthday / Anniversary Right-to-Left Marquee */
     .ticker-wrap {
       overflow: hidden;
       background: linear-gradient(90deg, #7c3aed, #2563eb);
       color: #fff;
-      padding: 8px 0;
+      padding: 7px 0;
       font-weight: 600;
       font-size: 13px;
     }
@@ -71,75 +69,130 @@
 
     header {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 20px;
+      padding: 12px 16px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
-    .sync-status {
+    .greet-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .greet-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .sync-inline {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 5px;
       color: #4ade80;
       font-weight: 600;
-      margin-top: 4px;
+      margin-left: 6px;
     }
     .sync-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
     }
-    .profile-chip {
+
+    .header-right {
       display: flex;
       align-items: center;
       gap: 10px;
-      cursor: pointer;
+      position: relative;
+    }
+
+    .round-avatar-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      padding: 0;
+      border: 2px solid var(--accent);
+      overflow: hidden;
       background: var(--panel-2);
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
     }
-    .profile-chip img {
-      width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2b3a67;
+    .round-avatar-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 20px;
-      background: #0e1528;
-      border-bottom: 1px solid var(--border);
-    }
-    nav button {
-      background: var(--panel);
+
+    .three-dot-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 14px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dot-menu-dropdown {
+      position: absolute;
+      top: 50px;
+      right: 0;
+      width: 245px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+      z-index: 45;
+    }
+    .dot-menu-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 10px 12px;
       border-radius: 10px;
       cursor: pointer;
       font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    nav button.active { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .dot-menu-item:hover, .dot-menu-item.active {
+      background: var(--panel-2);
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 0;
+    }
 
-    main { max-width: 1160px; margin: 0 auto; padding: 20px; }
+    main { max-width: 1140px; margin: 0 auto; padding: 18px 16px 36px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+
     input, select, textarea, button { font-size: 14px; }
     input, select, textarea {
       width: 100%;
@@ -165,7 +218,7 @@
     .btn.warn { background: var(--warn); color: #111; }
     .btn.success { background: var(--accent-2); color: #06210f; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
     th { color: var(--muted); }
 
@@ -180,8 +233,8 @@
     .overdue { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
     .modal {
       width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
@@ -202,13 +255,12 @@
 </head>
 <body>
 
-  <!-- FULL-PAGE LOGIN (Store ID Completely Removed) -->
   <section id="loginPage">
     <div class="login-box">
       <h1>PRO MANAGER</h1>
-      <p>Retail Operations & Store Management</p>
-      <label>Employee ID, Phone, Email, or Name</label>
-      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID, Phone, or Name" autocomplete="username" />
+      <p>Retail Operations &amp; Store Management</p>
+      <label>Phone, Employee ID, or Name</label>
+      <input type="text" id="loginUserIdInput" placeholder="Enter your Phone, Employee ID, or Name" autocomplete="username" />
       <label>Password</label>
       <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" />
       <button class="btn" id="loginBtn" style="width:100%" onclick="handleLogin()">Login</button>
@@ -216,7 +268,6 @@
     </div>
   </section>
 
-  <!-- APP SHELL -->
   <div id="appShell" class="hidden">
     <div id="celebrationTicker" class="ticker-wrap hidden">
       <div id="tickerText" class="ticker-track"></div>
@@ -224,42 +275,61 @@
 
     <header>
       <div>
-        <strong>PRO MANAGER</strong> <span class="badge" id="headerRoleBadge"></span>
-        <div class="sync-status" id="liveCloudSyncBadge">
-          <span class="sync-dot"></span>
-          <span id="liveCloudSyncText">Live Cloud Synced</span>
+        <div class="greet-title" id="headerGreetingTitle">Welcome</div>
+        <div class="greet-sub">
+          <span id="headerRoleMeta"></span>
+          <span class="sync-inline"><span class="sync-dot"></span><span id="liveCloudSyncText">Live Cloud Synced</span></span>
         </div>
-        <div style="font-size:12px;color:var(--muted)" id="weekOffWatchSummary"></div>
+        <div style="font-size:12px;color:#fcd34d;margin-top:3px" id="weekOffWatchSummary"></div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <button class="btn secondary" onclick="openTab('notifications')">
-          Notifications (<span id="notifCount">0</span>)
-        </button>
-        <div class="profile-chip" onclick="openProfileModal()">
+
+      <div class="header-right">
+        <button class="round-avatar-btn" title="Open Profile" onclick="openProfileModal()">
           <img id="headerAvatar" src="" alt="Profile" />
-          <span id="headerName"></span>
+        </button>
+
+        <button class="three-dot-btn" title="Menu" onclick="toggleThreeDotMenu(event)">&#8942;</button>
+
+        <div id="threeDotMenu" class="dot-menu-dropdown hidden" onclick="event.stopPropagation()">
+          <button class="dot-menu-item active" data-tab="todayTask" onclick="selectMenuTab('todayTask')">
+            <span>Today's Task</span>
+          </button>
+          <button class="dot-menu-item" data-tab="assignTask" onclick="selectMenuTab('assignTask')">
+            <span>Customize Assign &amp; Reminders</span>
+          </button>
+          <button class="dot-menu-item" data-tab="leaderboard" onclick="selectMenuTab('leaderboard')">
+            <span>Leaderboard</span>
+          </button>
+          <button class="dot-menu-item" data-tab="reports" onclick="selectMenuTab('reports')">
+            <span>Reports</span>
+          </button>
+          <button class="dot-menu-item" data-tab="gyanBandhu" onclick="selectMenuTab('gyanBandhu')">
+            <span>Gyan Bandhu</span>
+          </button>
+          <button class="dot-menu-item" data-tab="aiBuddy" onclick="selectMenuTab('aiBuddy')">
+            <span>AI Buddy</span>
+          </button>
+          <button class="dot-menu-item" data-tab="notifications" onclick="selectMenuTab('notifications')">
+            <span>Notifications</span>
+            <span class="badge" id="notifCount">0</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button class="dot-menu-item" onclick="closeThreeDotMenu(); openProfileModal();">
+            <span>My Profile</span>
+          </button>
+          <button class="dot-menu-item" style="color:#fca5a5" onclick="closeThreeDotMenu(); logout();">
+            <span>Logout</span>
+          </button>
         </div>
-        <button class="btn secondary" onclick="logout()">Logout</button>
       </div>
     </header>
 
-    <nav id="mainNav">
-      <button data-tab="todayTask" class="active" onclick="openTab('todayTask')">Today's Task</button>
-      <button data-tab="assignTask" onclick="openTab('assignTask')">Customize Assign</button>
-      <button data-tab="leaderboard" onclick="openTab('leaderboard')">Leaderboard</button>
-      <button data-tab="reports" onclick="openTab('reports')">Reports</button>
-      <button data-tab="gyanBandhu" onclick="openTab('gyanBandhu')">Gyan Bandhu</button>
-      <button data-tab="aiBuddy" onclick="openTab('aiBuddy')">AI Buddy</button>
-      <button data-tab="notifications" onclick="openTab('notifications')">Notifications</button>
-    </nav>
-
     <main>
-      <!-- TODAY'S TASK -->
       <section id="tab-todayTask" class="tab-panel">
         <div class="card">
-          <h2>Today's Task & Daily Sales Target</h2>
+          <h2>Today's Task &amp; Daily Sales Target</h2>
           <p style="color:var(--muted);font-size:13px">
-            Daily target includes carry-forward backlog. Enter Day Sale to calculate Achieve % and update Leaderboard ranking automatically.
+            Daily target includes backlog. Enter Day Sale to calculate Achieve % and update Leaderboard automatically.
           </p>
           <div style="overflow-x:auto">
             <table>
@@ -267,12 +337,12 @@
                 <tr>
                   <th>Staff</th>
                   <th>Role / Dept</th>
-                  <th>Base Daily Target</th>
+                  <th>Base Target</th>
                   <th>Backlog</th>
                   <th>Total Target</th>
                   <th>Day Sale (₹)</th>
                   <th>Achieve %</th>
-                  <th>Update Sale</th>
+                  <th>Update</th>
                 </tr>
               </thead>
               <tbody id="todayTaskBody"></tbody>
@@ -281,7 +351,6 @@
         </div>
       </section>
 
-      <!-- CUSTOMIZE ASSIGN + REMINDERS + TASK COMPLETION -->
       <section id="tab-assignTask" class="tab-panel hidden">
         <div class="grid-2">
           <div class="card">
@@ -291,25 +360,24 @@
             <select id="assignTargetSelect"></select>
             <label>Task Title</label>
             <input type="text" id="assignTitle" placeholder="Enter task description" />
-            <label>Deadline (Date & Time)</label>
+            <label>Deadline (Date &amp; Time)</label>
             <input type="datetime-local" id="assignDeadline" />
             <button class="btn" onclick="createAssignedTask()">Assign Task</button>
           </div>
 
           <div class="card">
-            <h2>Reminders & Task Completion</h2>
+            <h2>Reminders &amp; Task Completion</h2>
             <p style="color:var(--muted);font-size:12px">
-              Overdue tasks trigger automatic reminders. Assigners can send instant Vibrate + Tone alerts.
+              Overdue tasks trigger auto-reminders. Assigners can send Vibrate + Tone reminders. Complete with Yes / No / Customize &amp; up to 6 photos (max 5MB each).
             </p>
             <div id="assignedTasksList"></div>
           </div>
         </div>
       </section>
 
-      <!-- LEADERBOARD (Attendance + Daily Sale, No EXP) -->
       <section id="tab-leaderboard" class="tab-panel hidden">
         <div class="card">
-          <h2>Staff Leaderboard (Attendance & Daily Sale)</h2>
+          <h2>Staff Leaderboard (Attendance &amp; Daily Sale)</h2>
           <div style="overflow-x:auto">
             <table>
               <thead>
@@ -329,7 +397,6 @@
         </div>
       </section>
 
-      <!-- REPORTS -->
       <section id="tab-reports" class="tab-panel hidden">
         <div class="card">
           <h2>Date-Wise Store Reports</h2>
@@ -339,12 +406,11 @@
         </div>
       </section>
 
-      <!-- GYAN BANDHU -->
       <section id="tab-gyanBandhu" class="tab-panel hidden">
         <div class="card">
           <h2>Gyan Bandhu</h2>
           <p style="color:var(--muted);font-size:13px">
-            Retail KPI formulas, role-wise KRA, customer service tricks, and retail short forms.
+            Clear retail formulas, role-wise KRA, customer service tricks, and short forms.
           </p>
           <div class="pill-tabs">
             <button class="active" onclick="renderGyanTab('formulas', this)">Retail Formulas</button>
@@ -357,15 +423,14 @@
         </div>
       </section>
 
-      <!-- AI BUDDY -->
       <section id="tab-aiBuddy" class="tab-panel hidden">
         <div class="card">
-          <h2>AI Buddy — Retail & HR Assistant</h2>
+          <h2>AI Buddy — Retail &amp; HR Assistant</h2>
           <p style="color:var(--muted);font-size:13px">
-            Ask any retail KPI or HR operations question to get structured Formula, Example, and Explanation, or open live Google Search.
+            Ask retail or HR questions for structured Formula, Example, and Explanation, or open Google Search.
           </p>
           <label>Ask Retail or HR Question</label>
-          <input type="text" id="aiQuestionInput" placeholder="e.g., How to calculate ABV, UPT, Conversion %, or Attrition Rate?" />
+          <input type="text" id="aiQuestionInput" placeholder="e.g., ABV, UPT, Conversion %, ASP, or Attrition Rate?" />
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn" onclick="askAiBuddy()">Get Answer</button>
             <button class="btn secondary" onclick="openExternalSearch()">Search on Google</button>
@@ -374,36 +439,34 @@
         </div>
       </section>
 
-      <!-- NOTIFICATIONS -->
       <section id="tab-notifications" class="tab-panel hidden">
         <div class="card">
-          <h2>Notifications & Reminders</h2>
+          <h2>Notifications &amp; Reminders</h2>
           <div id="notificationsList"></div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- INDIVIDUAL PROFILE MODAL -->
   <div id="profileModal" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Individual Profile</h3>
       <div style="display:flex;align-items:center;gap:14px;margin:12px 0">
-        <img id="modalAvatar" src="" style="width:72px;height:72px;border-radius:50%;object-fit:cover" />
+        <img id="modalAvatar" src="" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)" />
         <div>
-          <label style="margin:0">Change Profile Picture</label>
+          <label style="margin:0">Change Profile Picture (Editable)</label>
           <input type="file" id="avatarFileInput" accept="image/*" onchange="updateProfilePhoto(event)" style="margin-bottom:0" />
         </div>
       </div>
-      <label>Full Name</label>
+      <label>Name</label>
       <input id="profName" readonly />
-      <label>Date of Joining (DOJ)</label>
+      <label>DOJ</label>
       <input id="profDoj" readonly />
       <label>Designation</label>
       <input id="profDesignation" readonly />
       <label>Department</label>
       <input id="profDepartment" readonly />
-      <label>Employee ID</label>
+      <label>EmpID</label>
       <input id="profEmpId" readonly />
       <label>Password</label>
       <input id="profPassword" readonly />
@@ -411,25 +474,23 @@
     </div>
   </div>
 
-  <!-- WEEK OFF POPUP MODAL -->
   <div id="weekOffModal" class="modal-backdrop hidden">
     <div class="modal">
-      <h3>Scheduled Week Off Today</h3>
+      <h3>Today Is Your Week Off</h3>
       <p style="font-size:13px;color:var(--muted)">
-        If you are present today, select the next date to shift your week off and enter remarks/reason.
+        If you are present today, shift your week off to the next date and add remarks/reason.
       </p>
-      <label>Shift Week Off To Date</label>
+      <label>Shift Week Off To Next Date</label>
       <input type="date" id="weekOffNextDate" />
       <label>Remarks / Reason</label>
       <textarea id="weekOffRemarks" rows="2" placeholder="Enter reason for working on week off"></textarea>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn success" onclick="markPresentAndShiftWeekOff()">Present Today & Shift Week Off</button>
+        <button class="btn success" onclick="markPresentAndShiftWeekOff()">Present Today &amp; Shift Week Off</button>
         <button class="btn secondary" onclick="keepWeekOffToday()">Keep Week Off Today</button>
       </div>
     </div>
   </div>
 
-  <!-- BIRTHDAY / ANNIVERSARY POPUP MODAL -->
   <div id="celebrationModal" class="modal-backdrop hidden">
     <div class="modal" style="text-align:center">
       <h2 id="celebTitle"></h2>
@@ -438,42 +499,41 @@
     </div>
   </div>
 
-  <!-- TASK COMPLETION MODAL -->
   <div id="completeTaskModal" class="modal-backdrop hidden">
     <div class="modal">
       <h3>Complete Task</h3>
       <p id="completeTaskTitle" style="color:var(--muted);font-size:13px"></p>
-      <label>Completion Status</label>
+      <label>Completion Option</label>
       <select id="completeStatusSelect" onchange="toggleCustomizeNote()">
         <option value="Yes">Yes</option>
         <option value="No">No</option>
         <option value="Customize">Customize</option>
       </select>
       <div id="customizeNoteWrap" class="hidden">
-        <label>Customize Details / Notes</label>
-        <textarea id="customizeNoteInput" rows="2" placeholder="Enter customize completion details"></textarea>
+        <label>Customize Note</label>
+        <textarea id="customizeNoteInput" rows="2" placeholder="Enter customize details..."></textarea>
       </div>
       <label>Photo Proof (Max 6 photos, up to 5MB each)</label>
       <input type="file" id="proofPhotosInput" accept="image/*" multiple onchange="handleProofPhotos(event)" />
       <div id="proofError" style="color:#fca5a5;font-size:12px;margin-bottom:8px"></div>
       <div id="proofThumbs" class="photo-thumbs"></div>
       <div style="display:flex;gap:10px;margin-top:14px">
-        <button class="btn success" onclick="submitTaskCompletion()">Submit Completion</button>
+        <button class="btn success" onclick="submitTaskCompletion()">Submit</button>
         <button class="btn secondary" onclick="closeCompleteTaskModal()">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Firebase Compat SDK + Existing firebase-config.js -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=11"></script>
+  <script src="firebase-config.js?v=13"></script>
 
   <script>
     const STORE_ID = "pro-manager-main";
-    const SESSION_KEY = "pm_logged_user_v11";
-    const SESSION_PWD_KEY = "pm_logged_pwd_v11";
+    const SESSION_KEY = "pm_logged_user_persistent";
+    const SESSION_PROFILE_KEY = "pm_logged_profile_persistent";
+    const SESSION_PWD_KEY = "pm_logged_pwd_persistent";
     const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='#26355d'/><circle cx='60' cy='46' r='22' fill='#93c5fd'/><path d='M22 106c4-22 22-34 38-34s34 12 38 34' fill='#93c5fd'/></svg>`
     );
@@ -488,12 +548,12 @@
       if (window.caches) {
         caches.keys().then(keys => {
           keys.forEach(k => {
-            if (!k.includes("v11")) caches.delete(k).catch(() => {});
+            if (!k.includes("v13")) caches.delete(k).catch(() => {});
           });
         }).catch(() => {});
       }
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js?v=11").catch(() => {});
+        navigator.serviceWorker.register("sw.js?v=13").catch(() => {});
       });
     }
 
@@ -502,7 +562,7 @@
     let firebaseInitError = "";
     try {
       if (typeof firebase === "undefined") {
-        firebaseInitError = "Firebase SDK could not load (check internet connection).";
+        firebaseInitError = "Firebase SDK could not load.";
       } else {
         const cfg = window.PRO_MANAGER_FIREBASE_CONFIG ||
           (typeof firebaseConfig !== "undefined" ? firebaseConfig : null) ||
@@ -514,7 +574,11 @@
         }
         if (firebase.apps.length) {
           db = firebase.firestore();
-          if (firebase.auth) auth = firebase.auth();
+          if (firebase.auth) {
+            auth = firebase.auth();
+            // Explicitly keep Firebase Auth session persisted in localStorage across reloads
+            auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+          }
         } else {
           firebaseInitError = "Firebase config not loaded from firebase-config.js.";
         }
@@ -527,10 +591,10 @@
       if (!auth) return null;
       if (auth.currentUser) return auth.currentUser;
       try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         const cred = await auth.signInAnonymously();
         return cred.user;
       } catch (e) {
-        console.warn("Anon sign-in warning:", e);
         return null;
       }
     }
@@ -638,10 +702,43 @@
       users: [],
       assignedTasks: [],
       notifications: [],
-      appStateDoc: null,
       pendingCompleteTaskId: null,
       tempProofPhotos: []
     };
+
+    function getGreetingPrefix() {
+      const hr = new Date().getHours();
+      if (hr < 12) return "Good Morning";
+      if (hr < 17) return "Good Afternoon";
+      return "Good Evening";
+    }
+
+    function toggleThreeDotMenu(e) {
+      e.stopPropagation();
+      document.getElementById("threeDotMenu").classList.toggle("hidden");
+    }
+
+    function closeThreeDotMenu() {
+      document.getElementById("threeDotMenu").classList.add("hidden");
+    }
+
+    document.addEventListener("click", () => {
+      closeThreeDotMenu();
+    });
+
+    function selectMenuTab(tabName) {
+      closeThreeDotMenu();
+      openTab(tabName);
+    }
+
+    function openTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      const panel = document.getElementById("tab-" + tabName);
+      if (panel) panel.classList.remove("hidden");
+      document.querySelectorAll("#threeDotMenu .dot-menu-item[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+    }
 
     function normalizeUser(docId, data) {
       const roleRaw = data.role || data.designation || data.post || "Sales Associate";
@@ -683,23 +780,36 @@
       const now = new Date();
       const stamp = now.toLocaleDateString("en-GB") + " • " + now.toLocaleTimeString();
       const el = document.getElementById("liveCloudSyncText");
-      if (el) el.textContent = `Live Cloud Synced (${stamp})`;
+      if (el) el.textContent = `Live Cloud Synced • ${stamp}`;
     }
 
-    // Loads from BOTH `stores/pro-manager-main/members` AND `stores/pro-manager-main/app` (preserving all existing cloud data)
+    function persistCurrentSession(userObj, pwd) {
+      if (!userObj) return;
+      try {
+        localStorage.setItem(SESSION_KEY, userObj.id);
+        localStorage.setItem(SESSION_PROFILE_KEY, JSON.stringify(userObj));
+        if (pwd) localStorage.setItem(SESSION_PWD_KEY, pwd);
+      } catch (_) {}
+    }
+
+    function clearPersistentSession() {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(SESSION_PROFILE_KEY);
+        localStorage.removeItem(SESSION_PWD_KEY);
+      } catch (_) {}
+    }
+
     async function loadCloudMembersAndApp() {
       if (!db) return [];
       const storeRef = db.collection("stores").doc(STORE_ID);
       const mapById = new Map();
 
-      // 1. Read `app` subcollection (where original PRO MANAGER app stores staff/state snapshots)
       try {
         const appSnap = await storeRef.collection("app").get();
         appSnap.forEach(doc => {
           const d = doc.data() || {};
-          state.appStateDoc = d;
-          const arraysToScan = [d.staff, d.members, d.users, d.employees, d.team];
-          arraysToScan.forEach(arr => {
+          [d.staff, d.members, d.users, d.employees, d.team].forEach(arr => {
             if (Array.isArray(arr)) {
               arr.forEach((item, idx) => {
                 if (item && typeof item === "object") {
@@ -710,18 +820,14 @@
             }
           });
         });
-      } catch (e) {
-        console.warn("app subcollection read:", e);
-      }
+      } catch (_) {}
 
-      // 2. Read `members` subcollection (seen in Firebase Console: employeeId, name, role, active)
       try {
         const memSnap = await storeRef.collection("members").get();
         memSnap.forEach(doc => {
           const norm = normalizeUser(doc.id, doc.data());
           const existing = mapById.get(doc.id);
           if (existing) {
-            // Merge non-empty fields so nothing is lost
             mapById.set(doc.id, {
               ...existing,
               ...norm,
@@ -735,15 +841,15 @@
             mapById.set(doc.id, norm);
           }
         });
-      } catch (e) {
-        console.warn("members subcollection read:", e);
-      }
+      } catch (_) {}
 
       return Array.from(mapById.values());
     }
 
+    let listenersAttached = false;
     async function attachCloudListeners() {
-      if (!db) return;
+      if (!db || listenersAttached) return;
+      listenersAttached = true;
       const storeRef = db.collection("stores").doc(STORE_ID);
 
       storeRef.collection("members").onSnapshot(async () => {
@@ -751,7 +857,11 @@
         if (list.length) {
           state.users = list;
           updateSyncTimestamp();
-          if (state.currentUserId) renderAll();
+          if (state.currentUserId) {
+            const me = currentUser();
+            if (me) persistCurrentSession(me, state.sessionPassword);
+            renderAll();
+          }
         }
       }, err => console.warn("Members snapshot:", err));
 
@@ -776,9 +886,9 @@
       return state.users.find(u => u.id === state.currentUserId);
     }
 
-    // Try Firebase Email/Password auth using common synthetic domains used by PRO MANAGER when creating staff accounts
     async function tryFirebaseEmailPasswordLogin(rawLogin, pwd) {
       if (!auth) return null;
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
       const clean = rawLogin.trim().toLowerCase().replace(/[^a-z0-9@._+-]/g, "");
       const candidates = rawLogin.includes("@")
         ? [rawLogin.trim()]
@@ -795,9 +905,7 @@
         try {
           const cred = await auth.signInWithEmailAndPassword(email, pwd);
           if (cred && cred.user) return cred.user;
-        } catch (_) {
-          // Try next candidate
-        }
+        } catch (_) {}
       }
       return null;
     }
@@ -810,7 +918,7 @@
       const btn = document.getElementById("loginBtn");
 
       if (!loginInput || !pwd) {
-        statusEl.textContent = "Please enter Employee ID, Phone, or Name and Password.";
+        statusEl.textContent = "Please enter Phone, Employee ID, or Name and Password.";
         return;
       }
 
@@ -820,28 +928,23 @@
       }
 
       btn.disabled = true;
-      statusEl.textContent = "Authenticating with Cloud...";
+      statusEl.textContent = "Logging in...";
 
       try {
-        // Step 1: Attempt Firebase Email/Password sign-in first (matches how PRO MANAGER originally creates users in Firebase Auth + Firestore members/{uid})
         let authedFirebaseUser = await tryFirebaseEmailPasswordLogin(rawLogin, pwd);
-
-        // Step 2: If not signed in via Email/Password, sign in anonymously so Firestore rules (`request.auth != null`) allow reading `members` and `app`
         if (!authedFirebaseUser) {
           await ensureAnonAuth();
         }
 
         const members = await loadCloudMembersAndApp();
         if (!members.length) {
-          statusEl.textContent = "No member records returned from Firestore (check internet or Firestore rules).";
+          statusEl.textContent = "No member records returned from Firestore.";
           btn.disabled = false;
           return;
         }
         state.users = members;
 
         let matched = null;
-
-        // Case A: Authenticated via Firebase Auth -> match by UID or employeeId/phone/name
         if (authedFirebaseUser) {
           matched = members.find(u => u.id === authedFirebaseUser.uid) ||
             members.find(u =>
@@ -852,7 +955,6 @@
           if (matched && !matched.password) matched.password = pwd;
         }
 
-        // Case B: Match against Firestore stored credentials (in `app` or `members`)
         if (!matched) {
           const digitsOnlyInput = loginInput.replace(/\D+/g, "");
           matched = members.find(u => {
@@ -882,15 +984,14 @@
         }
 
         if (!matched) {
-          statusEl.textContent = "Invalid ID/Phone/Name or Password. Please verify your credentials.";
+          statusEl.textContent = "Invalid ID/Phone/Name or Password.";
           btn.disabled = false;
           return;
         }
 
         state.currentUserId = matched.id;
         state.sessionPassword = pwd;
-        localStorage.setItem(SESSION_KEY, matched.id);
-        localStorage.setItem(SESSION_PWD_KEY, pwd);
+        persistCurrentSession(matched, pwd);
         statusEl.textContent = "";
 
         document.getElementById("loginPage").classList.add("hidden");
@@ -902,17 +1003,17 @@
         checkWeekOffOnLogin(matched);
         runAutoReminders();
       } catch (err) {
-        statusEl.textContent = "Cloud Login Error: " + (err.message || err);
+        statusEl.textContent = "Login Error: " + (err.message || err);
       } finally {
         btn.disabled = false;
       }
     }
 
+    // Logout happens ONLY when user clicks Logout button
     function logout() {
       state.currentUserId = null;
       state.sessionPassword = "";
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(SESSION_PWD_KEY);
+      clearPersistentSession();
       if (auth) auth.signOut().catch(() => {});
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginPage").classList.remove("hidden");
@@ -960,13 +1061,14 @@
       }
       user.weekOffShiftedTo = nextDate;
       user.weekOffRemarks = remarks;
+      persistCurrentSession(user, state.sessionPassword);
       if (db) {
         await db.collection("stores").doc(STORE_ID).collection("members").doc(user.id).set({
           weekOffShiftedTo: nextDate,
           weekOffRemarks: remarks
         }, { merge: true });
       }
-      await addNotification(`Week Off Shift: ${user.name} (${user.role}) is PRESENT on ${todayStr}, week off shifted to ${nextDate}. Reason: ${remarks}`);
+      await addNotification(`Week Off Shift: ${user.name} (${user.role}) present on ${todayStr}, shifted to ${nextDate}. Reason: ${remarks}`);
       document.getElementById("weekOffModal").classList.add("hidden");
       renderWeekOffWatch();
     }
@@ -978,6 +1080,7 @@
 
     function renderWeekOffWatch() {
       const user = currentUser();
+      if (!user) return;
       const box = document.getElementById("weekOffWatchSummary");
       const canSeeAll = ["Manager", "Team Leader", "Head Cashier"].includes(user.role);
       if (!canSeeAll) {
@@ -988,12 +1091,13 @@
       }
       const shiftedList = state.users.filter(u => u.weekOffShiftedTo);
       box.textContent = shiftedList.length
-        ? "Week-Off Shifts: " + shiftedList.map(u => `${u.name} → ${u.weekOffShiftedTo} ("${u.weekOffRemarks}")`).join(" | ")
+        ? "Week-Off Shifts: " + shiftedList.map(u => `${u.name} → ${u.weekOffShiftedTo} (${u.weekOffRemarks})`).join(" | ")
         : "";
     }
 
     function openProfileModal() {
       const u = currentUser();
+      if (!u) return;
       document.getElementById("modalAvatar").src = u.avatar || DEFAULT_AVATAR;
       document.getElementById("profName").value = u.name;
       document.getElementById("profDoj").value = u.doj;
@@ -1015,6 +1119,7 @@
       reader.onload = async () => {
         const u = currentUser();
         u.avatar = reader.result;
+        persistCurrentSession(u, state.sessionPassword);
         document.getElementById("modalAvatar").src = reader.result;
         document.getElementById("headerAvatar").src = reader.result;
         if (db) {
@@ -1024,14 +1129,6 @@
         }
       };
       reader.readAsDataURL(file);
-    }
-
-    function openTab(tabName) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      document.getElementById("tab-" + tabName).classList.remove("hidden");
-      document.querySelectorAll("#mainNav button").forEach(b => {
-        b.classList.toggle("active", b.dataset.tab === tabName);
-      });
     }
 
     function renderTodayTaskAndLeaderboard() {
@@ -1048,9 +1145,9 @@
             <td><strong>₹${totalTarget.toLocaleString("en-IN")}</strong></td>
             <td>₹${u.daySale.toLocaleString("en-IN")}</td>
             <td><span class="badge">${achievePct}%</span></td>
-            <td style="min-width:150px">
+            <td style="min-width:145px">
               <input type="number" id="saleInput_${u.id}" value="${u.daySale}" style="margin:0 0 6px 0;padding:6px" />
-              <button class="btn success" style="padding:6px 10px;font-size:12px" onclick="saveDaySale('${u.id}')">Save & Update</button>
+              <button class="btn success" style="padding:6px 10px;font-size:12px" onclick="saveDaySale('${u.id}')">Save</button>
             </td>
           </tr>
         `;
@@ -1081,6 +1178,7 @@
       if (isNaN(val) || val < 0) return alert("Enter a valid sale amount.");
       const u = state.users.find(x => x.id === userId);
       u.daySale = val;
+      if (u.id === state.currentUserId) persistCurrentSession(u, state.sessionPassword);
       if (db) {
         await db.collection("stores").doc(STORE_ID).collection("members").doc(userId).set({
           daySale: val,
@@ -1106,16 +1204,17 @@
 
     function renderAssignSection() {
       const me = currentUser();
+      if (!me) return;
       const targets = getAllowedAssignTargets(me);
       const sel = document.getElementById("assignTargetSelect");
       sel.innerHTML = targets.map(t => `<option value="${t.id}">${t.name} (${t.role})</option>`).join("");
 
       const hints = {
-        "Manager": "Manager/Admin can assign tasks to any Staff, Team Leader, or Head Cashier.",
-        "Team Leader": "Team Leader can assign tasks only to Sales Associates or Cashiers.",
-        "Head Cashier": "Head Cashier can assign tasks to anyone except Manager/Admin.",
-        "Sales Associate": "Staff members can assign tasks to peers.",
-        "Cashier": "Staff members can assign tasks to peers."
+        "Manager": "Manager/Admin can assign to any Staff, Team Leader, or Head Cashier.",
+        "Team Leader": "Team Leader can assign only to Sales Associate or Cashier.",
+        "Head Cashier": "Head Cashier can assign to anyone except Manager/Admin.",
+        "Sales Associate": "Staff can assign to peers.",
+        "Cashier": "Staff can assign to peers."
       };
       document.getElementById("assignRuleHint").textContent = hints[me.role] || "";
 
@@ -1377,7 +1476,7 @@
         `;
       } else {
         el.innerHTML = `
-          <h3>Retail Short Forms & Full Forms</h3>
+          <h3>Retail Short Forms &amp; Full Forms</h3>
           <table>
             <thead><tr><th>#</th><th>Short Form</th><th>Full Form</th></tr></thead>
             <tbody>
@@ -1479,8 +1578,8 @@
     function renderAll() {
       const u = currentUser();
       if (!u) return;
-      document.getElementById("headerName").textContent = u.name;
-      document.getElementById("headerRoleBadge").textContent = `${u.role} • ${u.department}`;
+      document.getElementById("headerGreetingTitle").textContent = `${getGreetingPrefix()}, ${u.name}`;
+      document.getElementById("headerRoleMeta").textContent = `${u.designation} • ${u.department}`;
       document.getElementById("headerAvatar").src = u.avatar || DEFAULT_AVATAR;
 
       renderTodayTaskAndLeaderboard();
@@ -1492,22 +1591,47 @@
       updateSyncTimestamp();
     }
 
+    // Immediate persistent session restore on refresh (stays logged in until user explicitly clicks Logout)
     (async function restoreSession() {
       const savedId = localStorage.getItem(SESSION_KEY);
       const savedPwd = localStorage.getItem(SESSION_PWD_KEY) || "";
-      if (!savedId || !db) return;
+      const savedProfileRaw = localStorage.getItem(SESSION_PROFILE_KEY);
+      if (!savedId) return;
+
+      // 1. Immediately show dashboard from saved local profile so refresh never flashes login screen
+      if (savedProfileRaw) {
+        try {
+          const cachedUser = JSON.parse(savedProfileRaw);
+          if (cachedUser && cachedUser.id === savedId) {
+            state.users = [cachedUser];
+            state.currentUserId = cachedUser.id;
+            state.sessionPassword = savedPwd;
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("appShell").classList.remove("hidden");
+            renderCelebrations(cachedUser);
+            renderAll();
+          }
+        } catch (_) {}
+      }
+
+      // 2. Sync live data from Firestore in background without logging out on temporary network hiccups
+      if (!db) return;
       await ensureAnonAuth();
       try {
-        state.users = await loadCloudMembers();
-        const found = state.users.find(u => u.id === savedId);
-        if (found) {
-          state.currentUserId = found.id;
-          state.sessionPassword = savedPwd;
-          document.getElementById("loginPage").classList.add("hidden");
-          document.getElementById("appShell").classList.remove("hidden");
-          attachCloudListeners();
-          renderCelebrations(found);
-          renderAll();
+        const members = await loadCloudMembersAndApp();
+        if (members.length) {
+          state.users = members;
+          const found = members.find(u => u.id === savedId);
+          if (found) {
+            state.currentUserId = found.id;
+            state.sessionPassword = savedPwd;
+            persistCurrentSession(found, savedPwd);
+            document.getElementById("loginPage").classList.add("hidden");
+            document.getElementById("appShell").classList.remove("hidden");
+            attachCloudListeners();
+            renderCelebrations(found);
+            renderAll();
+          }
         }
       } catch (_) {}
     })();

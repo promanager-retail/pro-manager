@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pro-manager-v11';
+const CACHE_NAME = 'pro-manager-v13';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
