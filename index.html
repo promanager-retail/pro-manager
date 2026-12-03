@@ -78,6 +78,22 @@
       top: 0;
       z-index: 20;
     }
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #4ade80;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
     .profile-chip {
       display: flex;
       align-items: center;
@@ -140,6 +156,7 @@
       cursor: pointer;
       font-weight: 600;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); }
     .btn.warn { background: var(--warn); color: #111; }
     .btn.success { background: var(--accent-2); color: #06210f; }
@@ -181,18 +198,17 @@
 </head>
 <body>
 
-  <!-- FULL-PAGE LOGIN -->
+  <!-- FULL-PAGE LOGIN (Store ID Removed) -->
   <section id="loginPage">
     <div class="login-box">
       <h1>PRO MANAGER</h1>
       <p>Retail Operations & Store Management</p>
-      <label>Store ID</label>
-      <input type="text" id="loginStoreId" value="pro-manager-main" placeholder="Enter Store ID" />
       <label>Employee ID or Name</label>
-      <input type="text" id="loginUserIdInput" placeholder="e.g., EMP001" />
+      <input type="text" id="loginUserIdInput" placeholder="Enter your Employee ID or Name" />
       <label>Password</label>
       <input type="password" id="loginPassword" placeholder="Enter password" />
-      <button class="btn" style="width:100%" onclick="handleLogin()">Login</button>
+      <button class="btn" id="loginBtn" style="width:100%" onclick="handleLogin()">Login</button>
+      <div id="loginStatusMsg" style="font-size:12px;color:#fca5a5;margin-top:10px;text-align:center"></div>
     </div>
   </section>
 
@@ -205,6 +221,10 @@
     <header>
       <div>
         <strong>PRO MANAGER</strong> <span class="badge" id="headerRoleBadge"></span>
+        <div class="sync-status" id="liveCloudSyncBadge">
+          <span class="sync-dot"></span>
+          <span id="liveCloudSyncText">Live Cloud Synced</span>
+        </div>
         <div style="font-size:12px;color:var(--muted)" id="weekOffWatchSummary"></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
@@ -433,14 +453,38 @@
     </div>
   </div>
 
+  <!-- Firebase Compat SDK + Existing firebase-config.js -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
   <script>
-    const STORAGE_KEY = "pro_manager_state_v1";
+    const STORE_ID = "pro-manager-main";
+    const SESSION_KEY = "pm_logged_user_v1";
     const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='#26355d'/><circle cx='60' cy='46' r='22' fill='#93c5fd'/><path d='M22 106c4-22 22-34 38-34s34 12 38 34' fill='#93c5fd'/></svg>`
     );
 
     const todayStr = new Date().toISOString().slice(0, 10);
     const tomorrowStr = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+    let db = null;
+    try {
+      if (typeof firebase !== "undefined") {
+        if (!firebase.apps.length && typeof firebaseConfig !== "undefined") {
+          firebase.initializeApp(firebaseConfig);
+        }
+        if (firebase.apps.length) {
+          db = firebase.firestore();
+          if (firebase.auth) {
+            firebase.auth().signInAnonymously().catch(() => {});
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Firebase init fallback:", e);
+    }
 
     const RETAIL_FULL_FORMS = [
       ["TSA", "Total Sale Amount"], ["NSA", "Net Sale Amount"], ["TSV", "Total Sale Value"],
@@ -539,111 +583,157 @@
       }
     ];
 
-    const defaultState = {
-      storeId: "pro-manager-main",
+    const state = {
       currentUserId: null,
-      users: [
-        {
-          id: "u1", name: "Ankit Kumar Singh", empId: "EMP001", password: "admin123",
-          role: "Manager", designation: "Store Manager / Admin", department: "Management",
-          doj: "2024-04-01", avatar: DEFAULT_AVATAR,
-          attendancePct: 100, baseDailyTarget: 45000, backlog: 0, daySale: 0,
-          weekOffDate: null, weekOffShiftedTo: null, weekOffRemarks: "",
-          birthday: "08-01", anniversary: "01-01"
-        },
-        {
-          id: "u2", name: "Team Leader", empId: "EMP002", password: "tl123",
-          role: "Team Leader", designation: "Team Leader", department: "Mens",
-          doj: "2024-08-15", avatar: DEFAULT_AVATAR,
-          attendancePct: 100, baseDailyTarget: 25000, backlog: 0, daySale: 0,
-          weekOffDate: null, weekOffShiftedTo: null, weekOffRemarks: "",
-          birthday: "05-10", anniversary: "01-01"
-        },
-        {
-          id: "u3", name: "Head Cashier", empId: "EMP003", password: "hc123",
-          role: "Head Cashier", designation: "Head Cashier", department: "Cash",
-          doj: "2024-10-10", avatar: DEFAULT_AVATAR,
-          attendancePct: 100, baseDailyTarget: 18000, backlog: 0, daySale: 0,
-          weekOffDate: null, weekOffShiftedTo: null, weekOffRemarks: "",
-          birthday: "19-07", anniversary: "14-02"
-        },
-        {
-          id: "u4", name: "Sales Associate", empId: "EMP004", password: "staff123",
-          role: "Sales Associate", designation: "Sales Associate", department: "Ladies",
-          doj: "2025-02-01", avatar: DEFAULT_AVATAR,
-          attendancePct: 100, baseDailyTarget: 20000, backlog: 0, daySale: 0,
-          weekOffDate: null, weekOffShiftedTo: null, weekOffRemarks: "",
-          birthday: "12-11", anniversary: "20-06"
-        },
-        {
-          id: "u5", name: "Cashier", empId: "EMP005", password: "staff123",
-          role: "Cashier", designation: "Cashier", department: "Cash",
-          doj: "2025-05-12", avatar: DEFAULT_AVATAR,
-          attendancePct: 100, baseDailyTarget: 15000, backlog: 0, daySale: 0,
-          weekOffDate: null, weekOffShiftedTo: null, weekOffRemarks: "",
-          birthday: "08-09", anniversary: "03-04"
-        }
-      ],
+      users: [],
       assignedTasks: [],
       notifications: [],
-      reportsByDate: {},
+      storeDoc: null,
       pendingCompleteTaskId: null,
       tempProofPhotos: []
     };
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
-      } catch (_) {
-        return structuredClone(defaultState);
-      }
+    function normalizeUser(docId, data) {
+      const roleRaw = data.role || data.designation || "Sales Associate";
+      let normalizedRole = roleRaw;
+      if (/manager|admin/i.test(roleRaw)) normalizedRole = "Manager";
+      else if (/team leader|\btl\b/i.test(roleRaw)) normalizedRole = "Team Leader";
+      else if (/head cashier|\bhc\b/i.test(roleRaw)) normalizedRole = "Head Cashier";
+      else if (/cashier/i.test(roleRaw)) normalizedRole = "Cashier";
+
+      return {
+        id: docId,
+        name: data.name || data.fullName || docId,
+        empId: String(data.empId || data.employeeId || data.id || docId),
+        password: String(data.password || data.pin || ""),
+        role: normalizedRole,
+        designation: data.designation || data.role || "Staff",
+        department: data.department || data.division || "General",
+        doj: data.doj || data.joiningDate || "-",
+        avatar: data.avatar || data.photo || DEFAULT_AVATAR,
+        attendancePct: Number(data.attendancePct ?? data.attendance ?? 100),
+        baseDailyTarget: Number(data.baseDailyTarget ?? data.dailyTarget ?? Math.round((Number(data.monthlyTarget || 0)) / 30)),
+        backlog: Number(data.backlog ?? 0),
+        daySale: Number(data.daySale ?? data.todaySale ?? 0),
+        weekOffDate: data.weekOffDate || data.weekOff || null,
+        weekOffShiftedTo: data.weekOffShiftedTo || null,
+        weekOffRemarks: data.weekOffRemarks || "",
+        birthday: data.birthday || data.dob || "",
+        anniversary: data.anniversary || data.doa || ""
+      };
     }
 
-    const state = loadState();
+    function updateSyncTimestamp() {
+      const now = new Date();
+      const stamp = now.toLocaleDateString("en-GB") + " • " + now.toLocaleTimeString();
+      const el = document.getElementById("liveCloudSyncText");
+      if (el) el.textContent = `Live Cloud Synced (${stamp})`;
+    }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
+    async function loadCloudMembers() {
+      if (!db) return [];
+      const snap = await db.collection("stores").doc(STORE_ID).collection("members").get();
+      const list = [];
+      snap.forEach(doc => list.push(normalizeUser(doc.id, doc.data())));
+      return list;
+    }
+
+    function attachCloudListeners() {
+      if (!db) return;
+      const storeRef = db.collection("stores").doc(STORE_ID);
+
+      storeRef.onSnapshot(doc => {
+        if (doc.exists) {
+          state.storeDoc = doc.data();
+          updateSyncTimestamp();
+          renderReports();
+        }
+      });
+
+      storeRef.collection("members").onSnapshot(snap => {
+        const list = [];
+        snap.forEach(doc => list.push(normalizeUser(doc.id, doc.data())));
+        if (list.length) {
+          state.users = list;
+          updateSyncTimestamp();
+          if (state.currentUserId) renderAll();
+        }
+      });
+
+      storeRef.collection("customTasks").orderBy("createdAt", "desc").onSnapshot(snap => {
+        const tasks = [];
+        snap.forEach(doc => tasks.push({ id: doc.id, ...doc.data() }));
+        state.assignedTasks = tasks;
+        updateSyncTimestamp();
+        if (state.currentUserId) renderAssignSection();
+      });
+
+      storeRef.collection("notifications").orderBy("createdAt", "desc").limit(40).onSnapshot(snap => {
+        const items = [];
+        snap.forEach(doc => items.push({ id: doc.id, ...doc.data() }));
+        state.notifications = items;
+        updateSyncTimestamp();
+        if (state.currentUserId) renderNotifications();
+      });
     }
 
     function currentUser() {
       return state.users.find(u => u.id === state.currentUserId);
     }
 
-    function handleLogin() {
-      const storeId = document.getElementById("loginStoreId").value.trim();
-      const loginId = document.getElementById("loginUserIdInput").value.trim().toLowerCase();
+    async function handleLogin() {
+      const loginInput = document.getElementById("loginUserIdInput").value.trim().toLowerCase();
       const pwd = document.getElementById("loginPassword").value.trim();
-      if (!storeId) {
-        alert("Please enter Store ID.");
+      const statusEl = document.getElementById("loginStatusMsg");
+      const btn = document.getElementById("loginBtn");
+
+      if (!loginInput || !pwd) {
+        statusEl.textContent = "Please enter Employee ID/Name and Password.";
         return;
       }
-      const user = state.users.find(u =>
-        u.empId.toLowerCase() === loginId || u.name.toLowerCase() === loginId
-      );
-      if (!user || pwd !== user.password) {
-        alert("Invalid Employee ID/Name or Password.");
-        return;
+
+      btn.disabled = true;
+      statusEl.textContent = "Connecting to Cloud...";
+
+      try {
+        if (db) {
+          state.users = await loadCloudMembers();
+        }
+        const matched = state.users.find(u =>
+          (u.empId.toLowerCase() === loginInput ||
+           u.name.toLowerCase() === loginInput ||
+           u.id.toLowerCase() === loginInput) &&
+          u.password === pwd
+        );
+
+        if (!matched) {
+          statusEl.textContent = "Invalid ID/Name or Password. Please check and try again.";
+          btn.disabled = false;
+          return;
+        }
+
+        state.currentUserId = matched.id;
+        localStorage.setItem(SESSION_KEY, matched.id);
+        statusEl.textContent = "";
+
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+
+        attachCloudListeners();
+        renderCelebrations(matched);
+        renderAll();
+        checkWeekOffOnLogin(matched);
+        runAutoReminders();
+      } catch (err) {
+        statusEl.textContent = "Cloud connection error: " + (err.message || err);
+      } finally {
+        btn.disabled = false;
       }
-      state.storeId = storeId;
-      state.currentUserId = user.id;
-      saveState();
-
-      document.getElementById("loginPage").classList.add("hidden");
-      document.getElementById("appShell").classList.remove("hidden");
-
-      renderCelebrations(user);
-      renderAll();
-      checkWeekOffOnLogin(user);
-      runAutoReminders();
     }
 
     function logout() {
       state.currentUserId = null;
-      saveState();
+      localStorage.removeItem(SESSION_KEY);
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginPage").classList.remove("hidden");
       document.getElementById("loginPassword").value = "";
@@ -653,8 +743,8 @@
       const mmdd = todayStr.slice(5);
       const matches = [];
       state.users.forEach(u => {
-        if (u.birthday === mmdd) matches.push(`🎂 Happy Birthday ${u.name} (${u.designation})!`);
-        if (u.anniversary === mmdd) matches.push(`💐 Happy Anniversary ${u.name} (${u.designation})!`);
+        if (String(u.birthday).endsWith(mmdd)) matches.push(`🎂 Happy Birthday ${u.name} (${u.designation})!`);
+        if (String(u.anniversary).endsWith(mmdd)) matches.push(`💐 Happy Anniversary ${u.name} (${u.designation})!`);
       });
       const tickerWrap = document.getElementById("celebrationTicker");
       if (matches.length) {
@@ -680,553 +770,7 @@
       }
     }
 
-    function markPresentAndShiftWeekOff() {
+    async function markPresentAndShiftWeekOff() {
       const user = currentUser();
       const nextDate = document.getElementById("weekOffNextDate").value;
-      const remarks = document.getElementById("weekOffRemarks").value.trim();
-      if (!nextDate || !remarks) {
-        alert("Please select next date and enter remarks/reason.");
-        return;
-      }
-      user.weekOffShiftedTo = nextDate;
-      user.weekOffRemarks = remarks;
-      saveState();
-      addNotification(`Week Off Shift: ${user.name} (${user.role}) is PRESENT on ${todayStr}, week off shifted to ${nextDate}. Reason: ${remarks}`);
-      document.getElementById("weekOffModal").classList.add("hidden");
-      renderWeekOffWatch();
-    }
-
-    function keepWeekOffToday() {
-      document.getElementById("weekOffModal").classList.add("hidden");
-      renderWeekOffWatch();
-    }
-
-    function renderWeekOffWatch() {
-      const user = currentUser();
-      const box = document.getElementById("weekOffWatchSummary");
-      const canSeeAll = ["Manager", "Team Leader", "Head Cashier"].includes(user.role);
-      if (!canSeeAll) {
-        box.textContent = user.weekOffShiftedTo
-          ? `Week off shifted to ${user.weekOffShiftedTo} (${user.weekOffRemarks})`
-          : "";
-        return;
-      }
-      const shiftedList = state.users.filter(u => u.weekOffShiftedTo);
-      box.textContent = shiftedList.length
-        ? "Week-Off Shifts: " + shiftedList.map(u => `${u.name} → ${u.weekOffShiftedTo} ("${u.weekOffRemarks}")`).join(" | ")
-        : "";
-    }
-
-    function openProfileModal() {
-      const u = currentUser();
-      document.getElementById("modalAvatar").src = u.avatar || DEFAULT_AVATAR;
-      document.getElementById("profName").value = u.name;
-      document.getElementById("profDoj").value = u.doj;
-      document.getElementById("profDesignation").value = u.designation;
-      document.getElementById("profDepartment").value = u.department;
-      document.getElementById("profEmpId").value = u.empId;
-      document.getElementById("profPassword").value = u.password;
-      document.getElementById("profileModal").classList.remove("hidden");
-    }
-
-    function closeProfileModal() {
-      document.getElementById("profileModal").classList.add("hidden");
-    }
-
-    function updateProfilePhoto(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const u = currentUser();
-        u.avatar = reader.result;
-        saveState();
-        document.getElementById("modalAvatar").src = reader.result;
-        document.getElementById("headerAvatar").src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function openTab(tabName) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      document.getElementById("tab-" + tabName).classList.remove("hidden");
-      document.querySelectorAll("#mainNav button").forEach(b => {
-        b.classList.toggle("active", b.dataset.tab === tabName);
-      });
-    }
-
-    function renderTodayTaskAndLeaderboard() {
-      const tbody = document.getElementById("todayTaskBody");
-      tbody.innerHTML = state.users.map(u => {
-        const totalTarget = u.baseDailyTarget + u.backlog;
-        const achievePct = totalTarget > 0 ? ((u.daySale / totalTarget) * 100).toFixed(1) : "0.0";
-        return `
-          <tr>
-            <td><strong>${u.name}</strong></td>
-            <td>${u.role} / ${u.department}</td>
-            <td>₹${u.baseDailyTarget.toLocaleString("en-IN")}</td>
-            <td>₹${u.backlog.toLocaleString("en-IN")}</td>
-            <td><strong>₹${totalTarget.toLocaleString("en-IN")}</strong></td>
-            <td>₹${u.daySale.toLocaleString("en-IN")}</td>
-            <td><span class="badge">${achievePct}%</span></td>
-            <td style="min-width:150px">
-              <input type="number" id="saleInput_${u.id}" value="${u.daySale}" style="margin:0 0 6px 0;padding:6px" />
-              <button class="btn success" style="padding:6px 10px;font-size:12px" onclick="saveDaySale('${u.id}')">Save & Update</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-
-      const ranked = state.users.map(u => {
-        const totalTarget = u.baseDailyTarget + u.backlog;
-        const achieve = totalTarget > 0 ? (u.daySale / totalTarget) * 100 : 0;
-        const score = Number((u.attendancePct * 0.4 + achieve * 0.6).toFixed(1));
-        return { ...u, achieve: achieve.toFixed(1), score };
-      }).sort((a, b) => b.score - a.score);
-
-      document.getElementById("leaderboardBody").innerHTML = ranked.map((r, idx) => `
-        <tr>
-          <td><strong>#${idx + 1}</strong></td>
-          <td>${r.name}</td>
-          <td>${r.role}</td>
-          <td>${r.attendancePct}%</td>
-          <td>₹${r.daySale.toLocaleString("en-IN")}</td>
-          <td>${r.achieve}%</td>
-          <td><strong>${r.score}</strong></td>
-        </tr>
-      `).join("");
-    }
-
-    function saveDaySale(userId) {
-      const val = Number(document.getElementById("saleInput_" + userId).value);
-      if (isNaN(val) || val < 0) return alert("Enter a valid sale amount.");
-      const u = state.users.find(x => x.id === userId);
-      u.daySale = val;
-      saveState();
-      renderTodayTaskAndLeaderboard();
-      addNotification(`${u.name}'s Day Sale updated to ₹${val.toLocaleString("en-IN")}; Leaderboard updated.`);
-    }
-
-    function getAllowedAssignTargets(assigner) {
-      if (assigner.role === "Manager") {
-        return state.users.filter(u => u.id !== assigner.id);
-      }
-      if (assigner.role === "Team Leader") {
-        return state.users.filter(u => ["Sales Associate", "Cashier"].includes(u.role));
-      }
-      if (assigner.role === "Head Cashier") {
-        return state.users.filter(u => u.role !== "Manager");
-      }
-      return state.users.filter(u => u.id !== assigner.id && u.role !== "Manager");
-    }
-
-    function renderAssignSection() {
-      const me = currentUser();
-      const targets = getAllowedAssignTargets(me);
-      const sel = document.getElementById("assignTargetSelect");
-      sel.innerHTML = targets.map(t => `<option value="${t.id}">${t.name} (${t.role})</option>`).join("");
-
-      const hints = {
-        "Manager": "Manager/Admin can assign tasks to any Staff, Team Leader, or Head Cashier.",
-        "Team Leader": "Team Leader can assign tasks only to Sales Associates or Cashiers.",
-        "Head Cashier": "Head Cashier can assign tasks to anyone except Manager/Admin.",
-        "Sales Associate": "Staff members can assign tasks to peers.",
-        "Cashier": "Staff members can assign tasks to peers."
-      };
-      document.getElementById("assignRuleHint").textContent = hints[me.role] || "";
-
-      const listEl = document.getElementById("assignedTasksList");
-      listEl.innerHTML = state.assignedTasks.map(t => {
-        const toUser = state.users.find(u => u.id === t.assignedToId);
-        const byUser = state.users.find(u => u.id === t.assignedById);
-        const isOverdue = t.status === "Pending" && new Date(t.deadline) < new Date();
-        return `
-          <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--panel-2)">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <strong>${t.title}</strong>
-              <span class="badge ${isOverdue ? "overdue" : ""}">${isOverdue ? "OVERDUE" : t.status}</span>
-            </div>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px">
-              To: <strong>${toUser?.name || ""}</strong> (${toUser?.role || ""}) • By: ${byUser?.name || ""} • Due: ${t.deadline.replace("T", " ")}
-            </div>
-            ${t.customizeNote ? `<div style="font-size:12px;margin-top:6px">Customize Note: ${t.customizeNote}</div>` : ""}
-            ${t.proofPhotos.length ? `<div class="photo-thumbs">${t.proofPhotos.map(src => `<img src="${src}" />`).join("")}</div>` : ""}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-              <button class="btn warn" style="padding:6px 10px;font-size:12px" onclick="sendManualToneReminder('${t.id}')">
-                🔔 Vibrate + Tone Reminder
-              </button>
-              ${t.status === "Pending" ? `<button class="btn success" style="padding:6px 10px;font-size:12px" onclick="openCompleteModal('${t.id}')">Complete Task</button>` : ""}
-            </div>
-          </div>
-        `;
-      }).join("") || "<p style='color:var(--muted)'>No assigned tasks yet.</p>";
-    }
-
-    function createAssignedTask() {
-      const me = currentUser();
-      const targetId = document.getElementById("assignTargetSelect").value;
-      const title = document.getElementById("assignTitle").value.trim();
-      const deadline = document.getElementById("assignDeadline").value;
-      if (!targetId || !title || !deadline) return alert("Please fill target, task title, and deadline.");
-
-      const task = {
-        id: "t_" + Date.now(),
-        title, assignedById: me.id, assignedToId: targetId,
-        deadline, status: "Pending", customizeNote: "", proofPhotos: []
-      };
-      state.assignedTasks.unshift(task);
-      saveState();
-      const targetUser = state.users.find(u => u.id === targetId);
-      addNotification(`New Task assigned to ${targetUser.name} by ${me.name}: "${title}" (Due: ${deadline.replace("T", " ")})`);
-      document.getElementById("assignTitle").value = "";
-      renderAssignSection();
-    }
-
-    function playReminderToneAndVibrate() {
-      try {
-        if (navigator.vibrate) navigator.vibrate([250, 120, 250, 120, 400]);
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.18, ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.45);
-        }
-      } catch (_) {}
-    }
-
-    function sendManualToneReminder(taskId) {
-      const task = state.assignedTasks.find(t => t.id === taskId);
-      const toUser = state.users.find(u => u.id === task.assignedToId);
-      playReminderToneAndVibrate();
-      addNotification(`🔔 Reminder sent to ${toUser.name} for task "${task.title}" (Vibrate + Tone triggered).`);
-    }
-
-    function runAutoReminders() {
-      const overdue = state.assignedTasks.filter(t => t.status === "Pending" && new Date(t.deadline) < new Date());
-      if (overdue.length) {
-        playReminderToneAndVibrate();
-        overdue.forEach(t => {
-          const toUser = state.users.find(u => u.id === t.assignedToId);
-          addNotification(`⏰ Auto Reminder: "${t.title}" (${toUser?.name || ""}) has passed its deadline.`);
-        });
-      }
-    }
-
-    function openCompleteModal(taskId) {
-      state.pendingCompleteTaskId = taskId;
-      state.tempProofPhotos = [];
-      const task = state.assignedTasks.find(t => t.id === taskId);
-      document.getElementById("completeTaskTitle").textContent = task.title;
-      document.getElementById("completeStatusSelect").value = "Yes";
-      document.getElementById("customizeNoteInput").value = "";
-      document.getElementById("proofError").textContent = "";
-      document.getElementById("proofThumbs").innerHTML = "";
-      toggleCustomizeNote();
-      document.getElementById("completeTaskModal").classList.remove("hidden");
-    }
-
-    function closeCompleteTaskModal() {
-      document.getElementById("completeTaskModal").classList.add("hidden");
-    }
-
-    function toggleCustomizeNote() {
-      const val = document.getElementById("completeStatusSelect").value;
-      document.getElementById("customizeNoteWrap").classList.toggle("hidden", val !== "Customize");
-    }
-
-    function handleProofPhotos(e) {
-      const files = Array.from(e.target.files || []);
-      const errEl = document.getElementById("proofError");
-      errEl.textContent = "";
-
-      if (state.tempProofPhotos.length + files.length > 6) {
-        errEl.textContent = "Maximum 6 photos allowed per task.";
-        return;
-      }
-
-      files.forEach(file => {
-        if (file.size > 5 * 1024 * 1024) {
-          errEl.textContent = `"${file.name}" exceeds 5MB. Each photo must be up to 5MB.`;
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (state.tempProofPhotos.length < 6) {
-            state.tempProofPhotos.push(reader.result);
-            document.getElementById("proofThumbs").innerHTML = state.tempProofPhotos
-              .map(src => `<img src="${src}" />`).join("");
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function submitTaskCompletion() {
-      const task = state.assignedTasks.find(t => t.id === state.pendingCompleteTaskId);
-      const status = document.getElementById("completeStatusSelect").value;
-      const note = document.getElementById("customizeNoteInput").value.trim();
-      if (status === "Customize" && !note) {
-        return alert("Please enter customize details.");
-      }
-      task.status = status;
-      task.customizeNote = status === "Customize" ? note : "";
-      task.proofPhotos = [...state.tempProofPhotos];
-      saveState();
-      addNotification(`Task "${task.title}" completed as ${status} (${task.proofPhotos.length} proof photo(s)).`);
-      closeCompleteTaskModal();
-      renderAssignSection();
-    }
-
-    function initReports() {
-      const inp = document.getElementById("reportDateInput");
-      inp.value = todayStr;
-      renderReports();
-    }
-
-    function renderReports() {
-      const dateVal = document.getElementById("reportDateInput").value || todayStr;
-      const rep = state.reportsByDate[dateVal];
-      if (!rep) {
-        const totalSale = state.users.reduce((s, u) => s + (u.daySale || 0), 0);
-        const totalTarget = state.users.reduce((s, u) => s + (u.baseDailyTarget + u.backlog), 0);
-        const achieve = totalTarget ? ((totalSale / totalTarget) * 100).toFixed(1) : "0.0";
-        document.getElementById("reportOutput").innerHTML = `
-          <h3>Store KPI Report (${dateVal})</h3>
-          <div class="grid-3">
-            <div class="card" style="background:var(--panel-2);margin:0">
-              <div style="font-size:12px;color:var(--muted)">Total Store Sale</div>
-              <div style="font-size:20px;font-weight:700">₹${totalSale.toLocaleString("en-IN")}</div>
-            </div>
-            <div class="card" style="background:var(--panel-2);margin:0">
-              <div style="font-size:12px;color:var(--muted)">Store Target</div>
-              <div style="font-size:20px;font-weight:700">₹${totalTarget.toLocaleString("en-IN")}</div>
-            </div>
-            <div class="card" style="background:var(--panel-2);margin:0">
-              <div style="font-size:12px;color:var(--muted)">Overall Achieve %</div>
-              <div style="font-size:20px;font-weight:700">${achieve}%</div>
-            </div>
-          </div>
-          <h3 style="margin-top:20px">Divisional Sale Report (${dateVal})</h3>
-          <table>
-            <thead>
-              <tr><th>Department / Division</th><th>Target</th><th>Sale</th><th>Achieve %</th></tr>
-            </thead>
-            <tbody>
-              ${state.users.map(u => {
-                const t = u.baseDailyTarget + u.backlog;
-                const p = t ? ((u.daySale / t) * 100).toFixed(1) : "0.0";
-                return `<tr><td><strong>${u.department}</strong> (${u.name})</td><td>₹${t.toLocaleString("en-IN")}</td><td>₹${u.daySale.toLocaleString("en-IN")}</td><td>${p}%</td></tr>`;
-              }).join("")}
-            </tbody>
-          </table>
-        `;
-        return;
-      }
-
-      const conv = rep.footfall ? ((rep.totalBills / rep.footfall) * 100).toFixed(1) : "0.0";
-      const abv = rep.totalBills ? Math.round(rep.totalSale / rep.totalBills) : 0;
-      const upt = rep.totalBills ? (rep.totalUnits / rep.totalBills).toFixed(2) : "0.00";
-
-      document.getElementById("reportOutput").innerHTML = `
-        <h3>Store KPI Report (${dateVal})</h3>
-        <div class="grid-3">
-          <div class="card" style="background:var(--panel-2);margin:0">
-            <div style="font-size:12px;color:var(--muted)">Total Store Sale</div>
-            <div style="font-size:20px;font-weight:700">₹${rep.totalSale.toLocaleString("en-IN")}</div>
-          </div>
-          <div class="card" style="background:var(--panel-2);margin:0">
-            <div style="font-size:12px;color:var(--muted)">Conversion % / ABV / UPT</div>
-            <div style="font-size:16px;font-weight:700">${conv}% • ₹${abv} • ${upt}</div>
-          </div>
-          <div class="card" style="background:var(--panel-2);margin:0">
-            <div style="font-size:12px;color:var(--muted)">Footfall / Bills / Units</div>
-            <div style="font-size:16px;font-weight:700">${rep.footfall} / ${rep.totalBills} / ${rep.totalUnits}</div>
-          </div>
-        </div>
-        <h3 style="margin-top:20px">Divisional Sale Report (${dateVal})</h3>
-        <table>
-          <thead>
-            <tr><th>Division</th><th>Target</th><th>Sale</th><th>Achieve %</th><th>Bills</th><th>Units</th></tr>
-          </thead>
-          <tbody>
-            ${rep.divisions.map(d => {
-              const pct = d.target ? ((d.sale / d.target) * 100).toFixed(1) : "0.0";
-              return `<tr><td><strong>${d.div}</strong></td><td>₹${d.target.toLocaleString("en-IN")}</td><td>₹${d.sale.toLocaleString("en-IN")}</td><td>${pct}%</td><td>${d.bills}</td><td>${d.units}</td></tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      `;
-    }
-
-    function renderGyanTab(mode, btnEl) {
-      if (btnEl) {
-        document.querySelectorAll("#tab-gyanBandhu .pill-tabs button").forEach(b => b.classList.remove("active"));
-        btnEl.classList.add("active");
-      }
-      const el = document.getElementById("gyanContent");
-
-      if (mode === "formulas") {
-        el.innerHTML = RETAIL_FORMULAS.map(f => `
-          <div class="formula-box">
-            <strong>${f.name}</strong>
-            <div style="margin-top:4px"><code>${f.formula}</code></div>
-            <div style="font-size:13px;margin-top:6px"><strong>Example:</strong> ${f.example}</div>
-            <div style="font-size:13px;color:var(--muted);margin-top:4px"><strong>Explanation:</strong> ${f.explanation}</div>
-          </div>
-        `).join("");
-      } else if (mode === "kraAll") {
-        el.innerHTML = `<h3>Top 15 KRA for All Team Members</h3>` + KRA_ALL_TEAM.map((item, i) => `
-          <div style="padding:10px;border-bottom:1px solid var(--border)">
-            <strong>${i + 1}. ${item[0]}</strong>
-            <div style="font-size:13px;color:var(--muted);margin-top:3px">${item[1]}</div>
-          </div>
-        `).join("");
-      } else if (mode === "kraCashier") {
-        el.innerHTML = `<h3>Top 15 KRA for Cashier</h3>` + KRA_CASHIER.map((item, i) => `
-          <div style="padding:10px;border-bottom:1px solid var(--border)">
-            <strong>${i + 1}. ${item[0]}</strong>
-            <div style="font-size:13px;color:var(--muted);margin-top:3px">${item[1]}</div>
-          </div>
-        `).join("");
-      } else if (mode === "tricks") {
-        el.innerHTML = `
-          <h3>Customer Service — GUEST</h3>
-          ${TRICKS_DATA.GUEST.map(r => `<div><strong>${r[0]} -</strong> ${r[1]}</div>`).join("")}
-          <h3 style="margin-top:16px">GROOMING</h3>
-          ${TRICKS_DATA.GROOMING.map(r => `<div><strong>${r[0]} -</strong> ${r[1]}</div>`).join("")}
-          <h3 style="margin-top:16px">TEAM</h3>
-          ${TRICKS_DATA.TEAM.map(r => `<div><strong>${r[0]} -</strong> ${r[1]}</div>`).join("")}
-        `;
-      } else {
-        el.innerHTML = `
-          <h3>Retail Short Forms & Full Forms</h3>
-          <table>
-            <thead><tr><th>#</th><th>Short Form</th><th>Full Form</th></tr></thead>
-            <tbody>
-              ${RETAIL_FULL_FORMS.map((row, i) => `<tr><td>${i + 1}</td><td><strong>${row[0]}</strong></td><td>${row[1]}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        `;
-      }
-    }
-
-    function askAiBuddy() {
-      const q = document.getElementById("aiQuestionInput").value.trim().toLowerCase();
-      const box = document.getElementById("aiAnswerBox");
-      if (!q) return alert("Please enter a retail or HR question.");
-
-      let res = {
-        topic: "Retail & HR Operations Formula",
-        formula: "KPI Rate % = (Actual Performance ÷ Target or Base) × 100",
-        example: "If 50 bills are closed out of 200 store visitors, Conversion Rate = (50 ÷ 200) × 100 = 25%.",
-        explanation: "Use clear retail KPIs (ABV, UPT, Conversion %, ASP) and HR metrics (Attendance %, Attrition %) to evaluate daily store execution."
-      };
-
-      if (q.includes("abv") || q.includes("average bill")) {
-        res = {
-          topic: "Average Bill Value (ABV)",
-          formula: "ABV = Net Sales ÷ Total Bills",
-          example: "₹90,000 net sale ÷ 120 bills = ₹750 ABV.",
-          explanation: "Measures average revenue per invoice. Suggesting add-on items at the counter directly increases ABV."
-        };
-      } else if (q.includes("upt")) {
-        res = {
-          topic: "Units Per Transaction (UPT)",
-          formula: "UPT = Total Sold Units ÷ Total Bills",
-          example: "264 units ÷ 120 bills = 2.2 UPT.",
-          explanation: "Indicates how many items a customer buys on average in a single transaction."
-        };
-      } else if (q.includes("conversion")) {
-        res = {
-          topic: "Footfall Conversion Rate",
-          formula: "Conversion % = (Total Bills ÷ Total Footfall) × 100",
-          example: "120 bills ÷ 480 footfall × 100 = 25%.",
-          explanation: "Active greeting (GUEST method), product explanation, and trial-room assistance improve conversion."
-        };
-      } else if (q.includes("asp") || q.includes("selling price")) {
-        res = {
-          topic: "Average Selling Price (ASP)",
-          formula: "ASP = Total Net Sales ÷ Total Sold Units",
-          example: "₹1,20,000 net sales ÷ 300 units = ₹400 ASP.",
-          explanation: "Shows the average price per item sold across a division or store."
-        };
-      } else if (q.includes("attrition") || q.includes("turnover") || q.includes("hr")) {
-        res = {
-          topic: "HR Attrition / Staff Turnover Rate",
-          formula: "Attrition % = (Employees Left ÷ Average Headcount) × 100",
-          example: "2 exits ÷ 20 average staff × 100 = 10% attrition.",
-          explanation: "Tracks workforce stability. Fair week-off scheduling, clear KRA expectations, and timely recognition help retain staff."
-        };
-      }
-
-      box.innerHTML = `
-        <div class="card" style="background:var(--panel-2);margin:0">
-          <h3>${res.topic}</h3>
-          <div class="formula-box"><strong>Formula:</strong> <code>${res.formula}</code></div>
-          <p><strong>Example:</strong> ${res.example}</p>
-          <p style="color:var(--muted)"><strong>Explanation:</strong> ${res.explanation}</p>
-        </div>
-      `;
-    }
-
-    function openExternalSearch() {
-      const q = document.getElementById("aiQuestionInput").value.trim() || "retail KPI formulas and HR metrics";
-      window.open("https://www.google.com/search?q=" + encodeURIComponent(q), "_blank");
-    }
-
-    function addNotification(text) {
-      state.notifications.unshift({
-        id: "n_" + Date.now(),
-        text,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      });
-      saveState();
-      renderNotifications();
-    }
-
-    function renderNotifications() {
-      document.getElementById("notifCount").textContent = state.notifications.length;
-      document.getElementById("notificationsList").innerHTML = state.notifications.map(n => `
-        <div style="padding:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:10px">
-          <span>${n.text}</span>
-          <span style="font-size:12px;color:var(--muted)">${n.time}</span>
-        </div>
-      `).join("") || "<p style='color:var(--muted)'>No notifications yet.</p>";
-    }
-
-    function renderAll() {
-      const u = currentUser();
-      document.getElementById("headerName").textContent = u.name;
-      document.getElementById("headerRoleBadge").textContent = `${u.role} • ${u.department}`;
-      document.getElementById("headerAvatar").src = u.avatar || DEFAULT_AVATAR;
-
-      renderTodayTaskAndLeaderboard();
-      renderAssignSection();
-      initReports();
-      renderGyanTab("formulas");
-      renderNotifications();
-      renderWeekOffWatch();
-    }
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js").catch(() => {});
-      });
-    }
-
-    if (state.currentUserId && currentUser()) {
-      document.getElementById("loginPage").classList.add("hidden");
-      document.getElementById("appShell").classList.remove("hidden");
-      renderCelebrations(currentUser());
-      renderAll();
-    }
-  </script>
-</body>
-</html>
+      const remarks = document.
