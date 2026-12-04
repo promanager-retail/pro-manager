@@ -490,11 +490,12 @@
   </div>
 </div>
 
-<!-- 10. Forgot Password Modal -->
+<!-- 10. Forgot Password Modal (Old Password Mandatory) -->
 <div id="forgotPassModal" class="modal-backdrop">
   <div class="modal" style="max-width:420px;">
     <div class="card-title"><span>🔑 Reset Password</span><button class="btn-ghost btn-sm" onclick="closeModal('forgotPassModal')">✕</button></div>
     <div class="form-group"><label>Staff ID or Phone *</label><input type="text" id="fpIdentifier" placeholder="e.g. EMP-01 or MGR-01" /></div>
+    <div class="form-group"><label>Old Password *</label><input type="password" id="fpOldPass" placeholder="Enter current password" /></div>
     <div class="form-group"><label>New Password *</label><input type="password" id="fpNewPass" placeholder="Min 4 chars" /></div>
     <div class="form-group"><label>Confirm Password *</label><input type="password" id="fpConfirmPass" /></div>
     <div id="fpMsg" style="font-size:12px; margin-bottom:10px; display:none;"></div>
@@ -552,6 +553,7 @@ const ALL_MODULES = [
   { id: 'wo', label: '🌴 Week Off Roster' },
   { id: 'kpi_entry', label: '📝 Divisional & Store KPI Entry' },
   { id: 'reports', label: '📑 Date-Wise Reports' },
+  { id: 'mtd', label: '📅 MTD (Target, Sale, Winter, Growth, KPI)' },
   { id: 'eod', label: '🧾 10-Div EOD & Winter Report' },
   { id: 'sales', label: '💰 Daily Sales & Rating' },
   { id: 'gyan', label: '📚 Gyan Bandhu (KRA & Formulas)' },
@@ -718,6 +720,8 @@ function defaultState() {
     sopCompletions: {},
     assignedTasks: [],
     notifications: [],
+    mtdWinterJpgs: [],
+    mtdGrowthJpgs: [],
     eodReports: [],
     winterReports: [],
     salesEntries: [],
@@ -738,12 +742,15 @@ function mergePreservingStaff(baseObj, incomingObj) {
   if (!Array.isArray(merged.notifications)) merged.notifications = [];
   const byKey = new Map();
   (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s }); });
+  let localPhotos = {};
+  try { localPhotos = JSON.parse(localStorage.getItem('pm_v5_photos_map') || '{}') || {}; } catch (e) {}
   (Array.isArray(inc.staff) ? inc.staff : []).forEach(s => {
     if (!s || !s.id) return;
     const key = String(s.id).toLowerCase();
     const prev = byKey.get(key);
     const safePass = (s.password && String(s.password).trim() !== '') ? s.password : (prev?.password || 'store123');
-    byKey.set(key, { ...(prev || {}), ...s, password: safePass });
+    const safePhoto = s.photo || prev?.photo || localPhotos[key] || localPhotos[s.id] || '';
+    byKey.set(key, { ...(prev || {}), ...s, password: safePass, photo: safePhoto });
   });
   merged.staff = Array.from(byKey.values());
   if (!merged.staff.length) merged.staff = defaultState().staff;
@@ -757,7 +764,15 @@ function loadLocalState() {
   } catch (e) { return defaultState(); }
 }
 
+const THEME_PREF_KEY = 'pm_v5_theme_pref';
+const LANG_PREF_KEY = 'pm_v5_lang_pref';
+
 let state = loadLocalState();
+const savedThemePref = localStorage.getItem(THEME_PREF_KEY);
+const savedLangPref = localStorage.getItem(LANG_PREF_KEY);
+if (savedThemePref) state.theme = savedThemePref;
+if (savedLangPref) state.lang = savedLangPref;
+
 // PERSISTENT LOGIN: Uses localStorage so page refresh NEVER logs out until Logout button is clicked
 let currentUserId = localStorage.getItem(PERSISTENT_UID_KEY) || sessionStorage.getItem('pm_v4_2_uid') || null;
 let activeTab = 'dash';
@@ -870,7 +885,11 @@ function bindCloudDocStream() {
         isApplyingRemote = true;
         const prevHourlyImgMap = new Map();
         (state.hourlySalesReports || []).forEach(r => { if (r && r.id && r.imageData) prevHourlyImgMap.set(r.id, r.imageData); });
+        const keepTheme = localStorage.getItem(THEME_PREF_KEY) || state.theme || 'default';
+        const keepLang = localStorage.getItem(LANG_PREF_KEY) || state.lang || 'en';
         state = mergePreservingStaff(state, remoteData);
+        state.theme = keepTheme;
+        state.lang = keepLang;
         state.hourlySalesReports = (state.hourlySalesReports || [])
           .filter(isHourlyItemWithinOneMonth)
           .map(r => ({ ...r, imageData: r.imageData || prevHourlyImgMap.get(r.id) || '' }));
@@ -1089,6 +1108,9 @@ function bootApp(isFreshLogin = false) {
   document.getElementById('editStoreBtn').classList.toggle('hidden', u.role !== 'manager');
   renderHeaderUserPill(u);
   renderDotsMenu();
+  if (isFreshLogin) {
+    playSweetLoginSoundAndVibrate();
+  }
   renderCelebrationsAndAlerts(isFreshLogin);
   renderApp();
   checkOverdueReminders(isFreshLogin);
@@ -1104,14 +1126,76 @@ function renderHeaderUserPill(u) {
 }
 
 /* ================= BIRTHDAY / ANNIVERSARY & WEEK-OFF POPUPS + TICKER ================= */
+function isSameMonthDayAsToday(rawDate) {
+  if (!rawDate) return false;
+  const s = String(rawDate).trim();
+  if (!s) return false;
+  const now = new Date();
+  const curM = now.getMonth() + 1;
+  const curD = now.getDate();
+
+  // ISO YYYY-MM-DD or MM-DD
+  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) return Number(m[2]) === curM && Number(m[3]) === curD;
+
+  // DD-MM-YYYY or DD/MM/YYYY
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (m) return Number(m[2]) === curM && Number(m[1]) === curD;
+
+  // MM-DD or MM/DD or DD-MM when 2 parts
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})$/);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]);
+    return (a === curM && b === curD) || (b === curM && a === curD);
+  }
+  return s.endsWith(mmddToday());
+}
+
+function playSweetLoginSoundAndVibrate() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([120, 60, 180]);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    // Sweet ascending chime chord arpeggio (C5 -> E5 -> G5 -> B5)
+    const chime = [
+      { f: 523.25, t: 0.00, d: 0.25 },
+      { f: 659.25, t: 0.11, d: 0.25 },
+      { f: 783.99, t: 0.22, d: 0.30 },
+      { f: 987.77, t: 0.34, d: 0.45 }
+    ];
+    chime.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, ctx.currentTime + n.t);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + n.t);
+      osc.stop(ctx.currentTime + n.t + n.d);
+    });
+  } catch (e) {}
+}
+
 function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const u = currentUser();
   if (!u) return;
-  const mmdd = mmddToday();
   const wishes = [];
+  const personalWishes = [];
   state.staff.filter(s => s.status === 'active').forEach(s => {
-    if (s.dob && String(s.dob).endsWith(mmdd)) wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
-    if (s.anniv && String(s.anniv).endsWith(mmdd)) wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
+    const isMe = String(s.id).toLowerCase() === String(u.id).toLowerCase() || String(s.name || '').trim().toLowerCase() === String(u.name || '').trim().toLowerCase();
+    if (s.dob && isSameMonthDayAsToday(s.dob)) {
+      const msg = `🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`;
+      wishes.push(msg);
+      if (isMe) personalWishes.push(msg);
+    }
+    if (s.anniv && isSameMonthDayAsToday(s.anniv)) {
+      const msg = `💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`;
+      wishes.push(msg);
+      if (isMe) personalWishes.push(msg);
+    }
   });
 
   const tickerWrap = document.getElementById('celebrationTickerWrap');
@@ -1124,15 +1208,14 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   }
 
   // Personal Birthday / Anniversary Popup on 1st Login of the day + Wishing Tone
-  const wishKey = `${todayStr()}_${u.id}`;
+  const wishKey = `${todayStr()}_${String(u.id).toLowerCase()}`;
   if (!state.wishedToday) state.wishedToday = {};
-  const myWishes = wishes.filter(w => w.includes(u.name));
-  if (myWishes.length && !state.wishedToday[wishKey]) {
+  if (personalWishes.length && !state.wishedToday[wishKey]) {
     state.wishedToday[wishKey] = true;
     saveState();
     playBirthdayWishingTone();
     document.getElementById('celebPopupTitle').textContent = `🎉 Warm Wishes, ${u.name}!`;
-    document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
+    document.getElementById('celebPopupBody').textContent = personalWishes.join(' ');
     document.getElementById('celebrationPopupModal').classList.add('open');
   }
 
@@ -1221,6 +1304,12 @@ window.updateMyProfilePicture = function(e) {
     const u = currentUser();
     if (!u) return;
     u.photo = ev.target.result;
+    try {
+      const pMap = JSON.parse(localStorage.getItem('pm_v5_photos_map') || '{}') || {};
+      pMap[String(u.id).toLowerCase()] = u.photo;
+      pMap[u.id] = u.photo;
+      localStorage.setItem('pm_v5_photos_map', JSON.stringify(pMap));
+    } catch (err) {}
     document.getElementById('profModalAvatarImg').src = u.photo;
     saveState();
     renderHeaderUserPill(u);
@@ -1274,6 +1363,7 @@ function renderApp() {
   else if (activeTab === 'ai') container.innerHTML = renderAiBuddyTab(u);
   else if (activeTab === 'notif') container.innerHTML = renderNotificationsTab(u);
   else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
+  else if (activeTab === 'mtd') container.innerHTML = renderMtdSectionTab(u);
   else if (activeTab === 'chat') container.innerHTML = renderChatTab(u);
   applyDomLanguageTranslation();
 }
@@ -2895,7 +2985,10 @@ window.uploadHourlyReportJpgs = async function(e) {
 window.openHourlyJpgFull = function(id) {
   const item = (state.hourlySalesReports || []).find(x => x.id === id);
   if (!item || !item.imageData) return;
-  document.getElementById('inspectGallery').innerHTML = `<img src="${item.imageData}" style="max-width:100%; max-height:72vh; border-radius:10px;" />`;
+  const modalBox = document.querySelector('#inspectModal .modal');
+  if (modalBox) modalBox.style.maxWidth = '920px';
+  document.getElementById('inspectGallery').style.display = 'block';
+  document.getElementById('inspectGallery').innerHTML = `<div style="max-height:70vh; overflow:auto; text-align:center; background:#0b1020; padding:10px; border-radius:10px;"><img src="${item.imageData}" style="width:100%; height:auto; display:block; margin:0 auto; border-radius:8px;" /></div>`;
   document.getElementById('inspectMeta').innerHTML = `<strong>Slot:</strong> ${item.slot} • <strong>Date:</strong> ${item.date} (${item.time || ''})<br/><strong>Uploaded By:</strong> ${item.submittedBy}`;
   document.getElementById('inspectModal').classList.add('open');
 };
@@ -2979,6 +3072,263 @@ window.submitDailySale = function() {
     state.salesEntries.push({ id: 'SAL-' + Date.now(), date: todayStr(), staffId, amount, status: 'verified' });
     saveState(); alert('Sale saved!'); renderApp();
   }
+};
+
+/* ================= 8. MTD SECTION (8.a - 8.e) ================= */
+let activeMtdSubTab = '8a';
+window.setMtdSubTab = sub => { activeMtdSubTab = sub; renderApp(); };
+
+function getCurrentMonthMetrics() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const passedDays = Math.max(1, now.getDate());
+  const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+  const monthEods = (state.eodReports || []).filter(r => String(r.date || '').startsWith(ym));
+  return { ym, daysInMonth, passedDays, remainingDays, monthEods };
+}
+
+function getMtdDivisionAchievement(divKey, monthEods) {
+  let sum = 0;
+  monthEods.forEach(r => {
+    const divs = r.divisions || {};
+    const wSubs = r.winterSubDepts || {};
+    if (divKey === 'Mens+MensWinter') {
+      sum += Number(divs['1 Mens'] || 0) + Number(wSubs['1 Mens winter'] || 0);
+    } else if (divKey === 'Ladies+LadiesWinter') {
+      sum += Number(divs['2 Ladies'] || 0) + Number(wSubs['2 Ladies winter'] || 0);
+    } else if (divKey === 'Kids+KidsWinter') {
+      sum += Number(divs['3 Boys'] || 0) + Number(divs['4 Girls'] || 0) + Number(divs['5 Infant'] || 0)
+        + Number(wSubs['3 Boys Winter'] || 0) + Number(wSubs['4 Girls winter'] || 0) + Number(wSubs['5 Infants winter'] || 0);
+    } else if (divKey === 'Saree+SareeWinter') {
+      sum += Number(divs['6 Saree'] || 0) + Number(wSubs['6 Saree winter'] || 0);
+    } else if (divKey === 'Acce1+AcceWinter') {
+      sum += Number(divs['7 Acce. 1'] || 0) + Number(wSubs['7 Acce. Winter'] || 0);
+    } else if (divKey === 'Acce2') {
+      sum += Number(divs['8 Acce. 2'] || 0);
+    }
+  });
+  return sum;
+}
+
+function getMtdDivisionTarget(divKey, calc) {
+  const dt = calc.divTargets || {};
+  if (divKey === 'Mens+MensWinter') return Number(dt['1 Mens'] || 0);
+  if (divKey === 'Ladies+LadiesWinter') return Number(dt['2 Ladies'] || 0);
+  if (divKey === 'Kids+KidsWinter') return Number(dt['3 Boys'] || 0) + Number(dt['4 Girls'] || 0) + Number(dt['5 Infant'] || 0);
+  if (divKey === 'Saree+SareeWinter') return Number(dt['6 Saree'] || 0);
+  if (divKey === 'Acce1+AcceWinter') return Number(dt['7 Acce. 1'] || 0);
+  if (divKey === 'Acce2') return Number(dt['8 Acce. 2'] || 0);
+  return 0;
+}
+
+function renderMtdSectionTab(u) {
+  const user = u || currentUser();
+  const canPostJpg = user && (user.role === 'manager' || user.role === 'head_cashier');
+  const { ym, passedDays, remainingDays, monthEods } = getCurrentMonthMetrics();
+  const calc = computeTargetBreakdown();
+
+  const mtdGroups = [
+    { key: 'Mens+MensWinter', label: 'Mens + Mens Winter' },
+    { key: 'Ladies+LadiesWinter', label: 'Ladies + Ladies Winter' },
+    { key: 'Kids+KidsWinter', label: 'Kids + Kids Winter' },
+    { key: 'Saree+SareeWinter', label: 'Saree + Saree Winter' },
+    { key: 'Acce1+AcceWinter', label: 'Acce. 1 + Acce. Winter' },
+    { key: 'Acce2', label: 'Acce. 2' }
+  ];
+
+  const totalMtdAllDivs = mtdGroups.reduce((acc, g) => acc + getMtdDivisionAchievement(g.key, monthEods), 0);
+
+  let bodyHtml = '';
+
+  if (activeMtdSubTab === '8a') {
+    bodyHtml = `
+      <h4 style="margin-bottom:10px;">8.a Target & Achievements (${ym}) — Passed Days: ${passedDays} | Remaining Days: ${remainingDays}</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Division Group</th>
+              <th>Target (₹)</th>
+              <th>Achievement (₹)</th>
+              <th>Pending Target (₹)</th>
+              <th>Contribution %</th>
+              <th>Per Day Req. (₹)</th>
+              <th>Achieve %</th>
+              <th>Avg. Sale / Day (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${mtdGroups.map(g => {
+              const targetVal = getMtdDivisionTarget(g.key, calc);
+              const achVal = getMtdDivisionAchievement(g.key, monthEods);
+              const pendingVal = Math.max(0, targetVal - achVal);
+              const contribPct = totalMtdAllDivs > 0 ? ((achVal / totalMtdAllDivs) * 100).toFixed(1) : '0.0';
+              const perDayReq = Math.round(pendingVal / remainingDays);
+              const achPct = targetVal > 0 ? ((achVal / targetVal) * 100).toFixed(1) : '0.0';
+              const avgSale = Math.round(achVal / passedDays);
+              return `
+                <tr>
+                  <td><strong>${g.label}</strong></td>
+                  <td>₹${targetVal.toLocaleString('en-IN')}</td>
+                  <td><strong style="color:var(--success);">₹${achVal.toLocaleString('en-IN')}</strong></td>
+                  <td>₹${pendingVal.toLocaleString('en-IN')}</td>
+                  <td><span class="badge b-info">${contribPct}%</span></td>
+                  <td>₹${perDayReq.toLocaleString('en-IN')}</td>
+                  <td><span class="badge ${Number(achPct)>=100?'b-ok':'b-pend'}">${achPct}%</span></td>
+                  <td>₹${avgSale.toLocaleString('en-IN')}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (activeMtdSubTab === '8b') {
+    const staffRows = state.staff.filter(s => s.status === 'active' && (s.role === 'sales_associate' || s.role === 'cashier'));
+    bodyHtml = `
+      <h4 style="margin-bottom:10px;">8.b Individual Sale MTD (${ym}) — Sales Associate & Cashier</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Target (₹)</th>
+              <th>Achieve. (₹)</th>
+              <th>Achieve %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${staffRows.map(s => {
+              const mTarget = Number(s.monthlyTarget || 0);
+              const mAch = (state.salesEntries || [])
+                .filter(e => e.staffId === s.id && String(e.date || '').startsWith(ym))
+                .reduce((a, b) => a + Number(b.amount || 0), 0);
+              const pct = mTarget > 0 ? ((mAch / mTarget) * 100).toFixed(1) : '0.0';
+              return `
+                <tr>
+                  <td><strong>${s.name}</strong> <span class="kpi-sub">(${ROLE_LABELS[s.role] || s.role})</span></td>
+                  <td>₹${mTarget.toLocaleString('en-IN')}</td>
+                  <td><strong style="color:var(--success);">₹${mAch.toLocaleString('en-IN')}</strong></td>
+                  <td><span class="badge ${Number(pct)>=100?'b-ok':'b-info'}">${pct}%</span></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (activeMtdSubTab === '8c' || activeMtdSubTab === '8d') {
+    const isWinter = activeMtdSubTab === '8c';
+    const arrKey = isWinter ? 'mtdWinterJpgs' : 'mtdGrowthJpgs';
+    const titleLabel = isWinter ? '8.c Winter Sale Report (JPG)' : '8.d Growth / Degrowth Report (JPG)';
+    const list = Array.isArray(state[arrKey]) ? state[arrKey] : [];
+    bodyHtml = `
+      <h4 style="margin-bottom:10px;">${titleLabel}</h4>
+      ${canPostJpg ? `
+        <div class="card" style="background:var(--surface-2); margin-bottom:12px;">
+          <label>Post JPG Report (Manager / Admin or Head Cashier — Max 10 files, up to 5MB each)</label>
+          <input type="file" accept="image/jpeg,image/jpg,image/*" multiple onchange="uploadMtdReportJpg('${arrKey}', event)" />
+        </div>
+      ` : ''}
+      ${list.length === 0 ? `<p class="kpi-sub">Abhi koi JPG report post nahi hua hai.</p>` : `
+        <div class="grid grid-3">
+          ${list.slice().reverse().map(item => `
+            <div class="card" style="background:var(--surface-2); padding:10px;">
+              <div class="kpi-sub" style="margin-bottom:6px;">${item.date || ''} • By: <strong>${item.by || ''}</strong></div>
+              <img src="${item.img}" style="width:100%; max-height:240px; object-fit:contain; border-radius:8px; cursor:pointer; background:#000;" onclick="openCustomMtdJpg('${arrKey}','${item.id}')" />
+              <div class="row mt-8" style="justify-content:space-between;">
+                <button class="btn-primary btn-sm" onclick="openCustomMtdJpg('${arrKey}','${item.id}')">🔍 Full View</button>
+                ${canPostJpg ? `<button class="btn-danger btn-sm" onclick="deleteCustomMtdJpg('${arrKey}','${item.id}')">🗑️</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    `;
+  } else if (activeMtdSubTab === '8e') {
+    const sumSale = monthEods.reduce((a, r) => a + Object.values(r.divisions || {}).reduce((x, y) => x + Number(y || 0), 0), 0);
+    const sumBills = monthEods.reduce((a, r) => a + Number(r.memos || 0), 0);
+    const sumFootfall = monthEods.reduce((a, r) => a + Number(r.footfall || 0), 0);
+    const sumUnits = monthEods.reduce((a, r) => a + Number(r.units || 0), 0);
+    const mtdAbv = sumBills > 0 ? Math.round(sumSale / sumBills) : 0;
+    const mtdUpt = sumBills > 0 ? (sumUnits / sumBills).toFixed(2) : '0.00';
+    const mtdConv = sumFootfall > 0 ? ((sumBills / sumFootfall) * 100).toFixed(1) : '0.0';
+    const mtdAsp = sumUnits > 0 ? Math.round(sumSale / sumUnits) : 0;
+
+    bodyHtml = `
+      <h4 style="margin-bottom:10px;">8.e MTD Store KPI (${ym}) — Sum of Daily KPIs</h4>
+      <div class="grid grid-4">
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD Store Sale</div><div class="kpi-val" style="color:var(--success);">₹${sumSale.toLocaleString('en-IN')}</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD Bills / Footfall</div><div class="kpi-val">${sumBills} / ${sumFootfall}</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD Units / Conversion %</div><div class="kpi-val">${sumUnits} / ${mtdConv}%</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD ABV / UPT / ASP</div><div class="kpi-val" style="font-size:16px;">₹${mtdAbv} / ${mtdUpt} / ₹${mtdAsp}</div></div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>📅 MTD Section (${ym})</span>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <button class="${activeMtdSubTab==='8a'?'btn-primary':'btn-ghost'} btn-sm" onclick="setMtdSubTab('8a')">8.a Target & Achievements</button>
+        <button class="${activeMtdSubTab==='8b'?'btn-primary':'btn-ghost'} btn-sm" onclick="setMtdSubTab('8b')">8.b Individual Sale MTD</button>
+        <button class="${activeMtdSubTab==='8c'?'btn-primary':'btn-ghost'} btn-sm" onclick="setMtdSubTab('8c')">8.c Winter Sale Report</button>
+        <button class="${activeMtdSubTab==='8d'?'btn-primary':'btn-ghost'} btn-sm" onclick="setMtdSubTab('8d')">8.d Growth/Degrowth</button>
+        <button class="${activeMtdSubTab==='8e'?'btn-primary':'btn-ghost'} btn-sm" onclick="setMtdSubTab('8e')">8.e MTD Store KPI</button>
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+}
+
+window.uploadMtdReportJpg = async function(arrKey, e) {
+  const user = currentUser();
+  if (!user || (user.role !== 'manager' && user.role !== 'head_cashier')) return;
+  if (!Array.isArray(state[arrKey])) state[arrKey] = [];
+  const files = Array.from(e.target.files || []);
+  if (state[arrKey].length + files.length > 10) {
+    alert('Maximum 10 JPG files allowed.');
+    return;
+  }
+  for (const f of files) {
+    if (f.size > 5 * 1024 * 1024) {
+      alert(`"${f.name}" exceeds 5MB limit.`);
+      continue;
+    }
+    const imgData = await compressHourlyJpgDataUrl(f);
+    state[arrKey].push({
+      id: 'MTDJPG-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+      date: todayStr(),
+      by: user.name,
+      img: imgData
+    });
+  }
+  saveState();
+  renderApp();
+};
+
+window.openCustomMtdJpg = function(arrKey, id) {
+  const item = (state[arrKey] || []).find(x => x.id === id);
+  if (!item) return;
+  const modalBox = document.querySelector('#inspectModal .modal');
+  if (modalBox) modalBox.style.maxWidth = '920px';
+  document.getElementById('inspectGallery').style.display = 'block';
+  document.getElementById('inspectGallery').innerHTML = `<div style="max-height:70vh; overflow:auto; text-align:center; background:#0b1020; padding:10px; border-radius:10px;"><img src="${item.img}" style="width:100%; height:auto; display:block; margin:0 auto; border-radius:8px;" /></div>`;
+  document.getElementById('inspectMeta').innerHTML = `<strong>Date:</strong> ${item.date} • <strong>By:</strong> ${item.by}`;
+  document.getElementById('inspectModal').classList.add('open');
+};
+
+window.deleteCustomMtdJpg = function(arrKey, id) {
+  const user = currentUser();
+  if (!user || (user.role !== 'manager' && user.role !== 'head_cashier')) return;
+  state[arrKey] = (state[arrKey] || []).filter(x => x.id !== id);
+  saveState();
+  renderApp();
 };
 
 function renderChatTab(u) {
@@ -3107,15 +3457,28 @@ window.processBulkStaff = function() {
   saveState(); closeModal('bulkModal'); renderApp();
 };
 
-window.openForgotPasswordModal = () => document.getElementById('forgotPassModal').classList.add('open');
+window.openForgotPasswordModal = () => {
+  ['fpIdentifier','fpOldPass','fpNewPass','fpConfirmPass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('forgotPassModal').classList.add('open');
+};
 window.submitSelfPasswordReset = function() {
   const idVal = document.getElementById('fpIdentifier').value.trim();
+  const op = document.getElementById('fpOldPass').value.trim();
   const np = document.getElementById('fpNewPass').value.trim();
   const cp = document.getElementById('fpConfirmPass').value.trim();
-  if (!idVal || np.length < 4 || np !== cp) { alert('Check ID and matching password (min 4 chars).'); return; }
-  const st = state.staff.find(s => s.id.toLowerCase() === idVal.toLowerCase() || s.phone === idVal);
-  if (!st) { alert('Staff ID not found.'); return; }
-  st.password = np; saveState(); closeModal('forgotPassModal'); alert('Password updated!');
+  if (!idVal) { alert('Please enter Staff ID or Phone.'); return; }
+  if (!op) { alert('Old password is mandatory!'); return; }
+  if (np.length < 4 || np !== cp) { alert('Check matching new password (min 4 chars).'); return; }
+  const st = state.staff.find(s => s.id.toLowerCase() === idVal.toLowerCase() || String(s.phone || '').trim() === idVal);
+  if (!st) { alert('Staff ID / Phone not found.'); return; }
+  if (String(st.password || '').trim() !== op) { alert('Old password incorrect! Reset cancelled.'); return; }
+  st.password = np;
+  saveState();
+  closeModal('forgotPassModal');
+  alert('Password updated successfully!');
 };
 
 window.addCustomDepartment = () => {
@@ -3132,7 +3495,16 @@ window.saveCustomDesignationPreset = () => {
 };
 
 window.handleStaffPhotoUpload = () => {};
-window.setTheme = t => { state.theme = t; document.documentElement.setAttribute('data-theme', t); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); };
+window.setTheme = t => {
+  state.theme = t;
+  localStorage.setItem(THEME_PREF_KEY, t);
+  document.documentElement.setAttribute('data-theme', t);
+  ['loginThemeSel', 'appThemeSel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== t) el.value = t;
+  });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+};
 const UI_TRANSLATIONS = {
   hi: {
     "Live Dashboard": "लाइव डैशबोर्ड",
@@ -3302,7 +3674,8 @@ function applyDomLanguageTranslation() {
 
 window.setLang = l => {
   state.lang = l;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(LANG_PREF_KEY, l);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   if (currentUserId) {
     renderHeaderUserPill(currentUser());
     renderDotsMenu();
