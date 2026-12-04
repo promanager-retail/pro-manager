@@ -1021,14 +1021,17 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
     tickerWrap.classList.add('hidden');
   }
 
-  // Personal Birthday / Anniversary Popup on Login
-  if (showLoginPopups) {
-    const myWishes = wishes.filter(w => w.includes(u.name));
-    if (myWishes.length) {
-      document.getElementById('celebPopupTitle').textContent = `Congratulations, ${u.name}!`;
-      document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
-      document.getElementById('celebrationPopupModal').classList.add('open');
-    }
+  // Personal Birthday / Anniversary Popup on 1st Login of the day + Wishing Tone
+  const wishKey = `${todayStr()}_${u.id}`;
+  if (!state.wishedToday) state.wishedToday = {};
+  const myWishes = wishes.filter(w => w.includes(u.name));
+  if (myWishes.length && !state.wishedToday[wishKey]) {
+    state.wishedToday[wishKey] = true;
+    saveState();
+    playBirthdayWishingTone();
+    document.getElementById('celebPopupTitle').textContent = `🎉 Warm Wishes, ${u.name}!`;
+    document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
+    document.getElementById('celebrationPopupModal').classList.add('open');
   }
 
   // Week-Off Login Popup + Manager/TL/Head Cashier Shift Alert Banner
@@ -1170,6 +1173,7 @@ function renderApp() {
   else if (activeTab === 'notif') container.innerHTML = renderNotificationsTab(u);
   else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
   else if (activeTab === 'chat') container.innerHTML = renderChatTab(u);
+  applyDomLanguageTranslation();
 }
 
 /* ================= TODAY'S TASK (DAILY TARGET + BACKLOG + DAY SALE -> ACHIEVE % -> LEADERBOARD) ================= */
@@ -1343,6 +1347,36 @@ function getAllowedAssignTargetsForUser(assigner) {
   }
   // Staff (sales_associate / cashier) can assign to peers
   return active.filter(s => s.id !== assigner.id && s.role !== 'manager');
+}
+
+function playBirthdayWishingTone() {
+  try {
+    if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 300]);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    // Cheerful Happy Birthday melody notes (C4, C4, D4, C4, F4, E4)
+    const notes = [
+      { f: 261.63, t: 0.00, d: 0.22 },
+      { f: 261.63, t: 0.25, d: 0.22 },
+      { f: 293.66, t: 0.50, d: 0.42 },
+      { f: 261.63, t: 0.96, d: 0.42 },
+      { f: 349.23, t: 1.42, d: 0.42 },
+      { f: 329.63, t: 1.88, d: 0.65 }
+    ];
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, ctx.currentTime + n.t);
+      gain.gain.setValueAtTime(0.22, ctx.currentTime + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + n.t);
+      osc.stop(ctx.currentTime + n.t + n.d);
+    });
+  } catch (e) {}
 }
 
 function triggerToneAndVibrate() {
@@ -1592,6 +1626,150 @@ window.saveDivisionalKpiEntry = function() {
   switchTab('reports');
 };
 
+
+window.buildReportSnapshotData = function(dt) {
+  const eod = (state.eodReports || []).find(r => r.date === dt) || {};
+  const divs = eod.divisions || {};
+  const totalStoreSale = Object.values(divs).reduce((a, b) => a + Number(b || 0), 0);
+  const memos = Number(eod.memos || 0);
+  const footfall = Number(eod.footfall || 0);
+  const units = Number(eod.units || 0);
+  const abv = memos > 0 ? Math.round(totalStoreSale / memos) : 0;
+  const upt = memos > 0 ? (units / memos).toFixed(2) : '0.00';
+  const convPct = footfall > 0 ? ((memos / footfall) * 100).toFixed(1) : '0.0';
+  const asp = units > 0 ? Math.round(totalStoreSale / units) : 0;
+  const calc = computeTargetBreakdown();
+  const rows = DIVISIONS_10.map(div => {
+    const sale = Number(divs[div] || 0);
+    const dailyT = Math.round((calc.divTargets[div] || 0) / 30);
+    const ach = dailyT > 0 ? ((sale / dailyT) * 100).toFixed(1) : '0.0';
+    const share = totalStoreSale > 0 ? ((sale / totalStoreSale) * 100).toFixed(1) : '0.0';
+    return { div, dailyT, sale, ach, share };
+  });
+  return { dt, storeName: state.storeName || 'RETAIL STORE', totalStoreSale, memos, footfall, units, abv, upt, convPct, asp, rows };
+};
+
+window.downloadDateReportAsJpg = function(dt) {
+  const d = buildReportSnapshotData(dt);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1320;
+  const ctx = canvas.getContext('2d');
+
+  // Clean white report sheet
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Header bar
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, canvas.width, 130);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px Segoe UI, sans-serif';
+  ctx.fillText(`${d.storeName} — Daily Store & Divisional Report`, 48, 60);
+  ctx.fillStyle = '#93c5fd';
+  ctx.font = '22px Segoe UI, sans-serif';
+  ctx.fillText(`Report Date: ${d.dt}   |   PRO MANAGER v5.0`, 48, 100);
+
+  // KPI Summary Boxes
+  const kpis = [
+    ['Total Store Sale', `₹${d.totalStoreSale.toLocaleString('en-IN')}`],
+    ['ABV / ASP', `₹${d.abv} / ₹${d.asp}`],
+    ['UPT / Conversion', `${d.upt} / ${d.convPct}%`],
+    ['Bills / Footfall / Units', `${d.memos} / ${d.footfall} / ${d.units}`]
+  ];
+  kpis.forEach((k, i) => {
+    const x = 48 + i * 250;
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(x, 160, 232, 115);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(x, 160, 232, 115);
+    ctx.fillStyle = '#475569';
+    ctx.font = '18px Segoe UI, sans-serif';
+    ctx.fillText(k[0], x + 16, 200);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 24px Segoe UI, sans-serif';
+    ctx.fillText(k[1], x + 16, 245);
+  });
+
+  // Table Header
+  let y = 320;
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(48, y, 984, 52);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px Segoe UI, sans-serif';
+  ctx.fillText('Division', 68, y + 33);
+  ctx.fillText('Daily Target', 340, y + 33);
+  ctx.fillText('Actual Sale', 550, y + 33);
+  ctx.fillText('Achieve %', 760, y + 33);
+  ctx.fillText('Share %', 910, y + 33);
+
+  y += 52;
+  d.rows.forEach((r, idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
+    ctx.fillRect(48, y, 984, 58);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeRect(48, y, 984, 58);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px Segoe UI, sans-serif';
+    ctx.fillText(r.div, 68, y + 36);
+    ctx.font = '20px Segoe UI, sans-serif';
+    ctx.fillText(`₹${r.dailyT.toLocaleString('en-IN')}`, 340, y + 36);
+    ctx.fillText(`₹${r.sale.toLocaleString('en-IN')}`, 550, y + 36);
+    ctx.fillText(`${r.ach}%`, 760, y + 36);
+    ctx.fillText(`${r.share}%`, 910, y + 36);
+    y += 58;
+  });
+
+  const link = document.createElement('a');
+  link.download = `Store-Report-${d.dt}.jpg`;
+  link.href = canvas.toDataURL('image/jpeg', 0.94);
+  link.click();
+};
+
+window.downloadDateReportAsPdf = function(dt) {
+  const d = buildReportSnapshotData(dt);
+  const win = window.open('', '_blank');
+  if (!win) { alert('Please allow popups to download/print PDF.'); return; }
+  win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Store Report - ${d.dt}</title>
+      <style>
+        body { font-family: Segoe UI, Arial, sans-serif; padding: 24px; color: #0f172a; }
+        h1 { margin: 0 0 4px; font-size: 22px; }
+        .sub { color: #475569; font-size: 13px; margin-bottom: 18px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; }
+        .kpi small { color: #475569; display: block; font-size: 11px; }
+        .kpi strong { font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+        th { background: #0f172a; color: #fff; }
+      </style>
+    </head>
+    <body>
+      <h1>${d.storeName} — Store KPI & Divisional Sale Report</h1>
+      <div class="sub">Report Date: <strong>${d.dt}</strong> • Generated via PRO MANAGER</div>
+      <div class="kpi-grid">
+        <div class="kpi"><small>Total Store Sale</small><strong>₹${d.totalStoreSale.toLocaleString('en-IN')}</strong></div>
+        <div class="kpi"><small>ABV / ASP</small><strong>₹${d.abv} / ₹${d.asp}</strong></div>
+        <div class="kpi"><small>UPT / Conversion %</small><strong>${d.upt} / ${d.convPct}%</strong></div>
+        <div class="kpi"><small>Bills / Footfall / Units</small><strong>${d.memos} / ${d.footfall} / ${d.units}</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Division</th><th>Daily Target (₹)</th><th>Actual Sale (₹)</th><th>Achieve %</th><th>Contribution %</th></tr></thead>
+        <tbody>
+          ${d.rows.map(r => `<tr><td><strong>${r.div}</strong></td><td>₹${r.dailyT.toLocaleString('en-IN')}</td><td>₹${r.sale.toLocaleString('en-IN')}</td><td>${r.ach}%</td><td>${r.share}%</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <script>window.onload = function(){ window.print(); };<\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+};
+
 function renderDateReportsTab(u) {
   const dt = selectedReportDate || todayStr();
   const eod = (state.eodReports || []).find(r => r.date === dt);
@@ -1613,6 +1791,8 @@ function renderDateReportsTab(u) {
         <span>📑 Date-Wise Store & Divisional Report</span>
         <div class="row">
           ${userHasAccess(u, 'kpi_entry') ? `<button class="btn-primary btn-sm" onclick="kpiEntryDate='${dt}'; switchTab('kpi_entry');">📝 Fill / Edit Sale & KPI</button>` : ''}
+          <button class="btn-success btn-sm" onclick="downloadDateReportAsJpg('${dt}')">🖼️ Download JPG</button>
+          <button class="btn-warning btn-sm" onclick="downloadDateReportAsPdf('${dt}')">📄 Download PDF</button>
           <input type="date" value="${dt}" onchange="setReportDate(this.value)" style="width:auto;" />
         </div>
       </div>
@@ -2461,38 +2641,170 @@ function renderDashboardTab(u) {
   `;
 }
 
-function renderHourlySalesTab() {
-  const today = todayStr();
-  const list = (state.hourlySalesReports || []).filter(r => r.date === today);
-  const tot = list.reduce((a, b) => a + Number(b.sales || 0), 0);
+let selectedHourlyDate = todayStr();
+window.setHourlyViewDate = v => { selectedHourlyDate = v; renderApp(); };
+
+function getCurrentHourSlotLabel() {
+  const now = new Date();
+  const h = now.getHours();
+  const pad = n => String(n).padStart(2, '0') + ':00';
+  return `${pad(h)} - ${pad((h + 1) % 24)}`;
+}
+
+function renderHourlySalesTab(u) {
+  const user = u || currentUser();
+  const canUpload = user && (user.role === 'manager' || user.role === 'head_cashier');
+  const viewDate = selectedHourlyDate || todayStr();
+  const allUploads = (state.hourlySalesReports || []).filter(r => r.date === viewDate && r.imageData);
+  const currentSlot = getCurrentHourSlotLabel();
+  const currentHourUploaded = allUploads.some(r => r.slot === currentSlot);
+
   return `
     <div class="card">
-      <div class="card-title"><span>⏱️ Hourly Sale Report (${today}) — Total: ₹${tot.toLocaleString('en-IN')}</span></div>
-      <div class="grid grid-3">
-        <div class="form-group"><label>Time Slot</label><input type="text" id="hrSlot" value="10:00 AM - 11:00 AM" /></div>
-        <div class="form-group"><label>Hour Sale (₹)</label><input type="number" id="hrSales" placeholder="15000" /></div>
-        <div class="form-group"><label>Bills</label><input type="number" id="hrBills" placeholder="10" /></div>
+      <div class="card-title">
+        <span>⏱️ Hourly Sale Report Gallery (${viewDate})</span>
+        <div class="row">
+          <span class="badge ${currentHourUploaded ? 'b-ok' : 'b-pend'}">⏰ Current Hour (${currentSlot}): ${currentHourUploaded ? 'Uploaded' : 'Upload Pending'}</span>
+          <input type="date" value="${viewDate}" onchange="setHourlyViewDate(this.value)" style="width:auto;" />
+        </div>
       </div>
-      <button class="btn-primary" onclick="submitHourlySaleReport()">🚀 Submit Hourly Sale</button>
-      <div class="table-wrap mt-12">
-        <table><thead><tr><th>Slot</th><th>Sale (₹)</th><th>Bills</th><th>By</th></tr></thead>
-        <tbody>${list.map(r => `<tr><td>${r.slot}</td><td>₹${Number(r.sales).toLocaleString('en-IN')}</td><td>${r.bills}</td><td>${r.submittedBy}</td></tr>`).join('')}</tbody></table>
+
+      <div class="card" style="background:rgba(245,158,11,0.12); border-left:4px solid var(--warning); padding:11px; margin-bottom:12px;">
+        <strong>⏰ Every Hour Reminder:</strong> Har ghante (${currentSlot}) ka Hourly Sale Report JPG upload karna zaroori hai. Uploaded JPG sabhi staff members ke Hourly Sale section mein open hoga.
       </div>
+
+      ${canUpload ? `
+        <div class="card" style="background:var(--surface-2); margin-bottom:14px;">
+          <div class="card-title"><span>📤 Upload Hourly Report JPG (Head Cashier / Manager Only)</span><span class="badge b-info">${allUploads.length} / 10 Files Used</span></div>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label>Hourly Time Slot</label>
+              <input type="text" id="hrJpgSlot" value="${currentSlot}" placeholder="e.g. 11:00 - 12:00" />
+            </div>
+            <div class="form-group">
+              <label>Select Hourly Report JPG (Max 10 files, up to 5MB each)</label>
+              <input type="file" id="hrJpgFiles" accept="image/jpeg,image/jpg,image/*" multiple onchange="uploadHourlyReportJpgs(event)" />
+            </div>
+          </div>
+          <div id="hrUploadErr" style="color:var(--danger); font-size:12px;"></div>
+        </div>
+      ` : ''}
+
+      <div class="card-title"><span>🖼️ Uploaded Hourly Report JPGs (${allUploads.length})</span></div>
+      ${allUploads.length === 0 ? `<p class="kpi-sub">Is date (${viewDate}) ke liye abhi koi Hourly Report JPG upload nahi hua hai.</p>` : `
+        <div class="grid grid-3">
+          ${allUploads.slice().reverse().map(item => `
+            <div class="card" style="background:var(--surface-2); padding:10px;">
+              <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+                <span class="badge b-info">⏰ ${item.slot || 'Hourly'}</span>
+                <span class="kpi-sub">${item.time || ''}</span>
+              </div>
+              <img src="${item.imageData}" alt="Hourly Report" style="width:100%; max-height:240px; object-fit:contain; border-radius:8px; border:1px solid var(--border); cursor:pointer; background:#000;" onclick="openHourlyJpgFull('${item.id}')" />
+              <div class="row" style="justify-content:space-between; margin-top:8px;">
+                <span class="kpi-sub">By: <strong>${item.submittedBy || 'HC/Mgr'}</strong></span>
+                <div class="row" style="gap:4px;">
+                  <button class="btn-primary btn-sm" onclick="openHourlyJpgFull('${item.id}')">🔍 Open JPG</button>
+                  ${canUpload ? `<button class="btn-danger btn-sm" onclick="deleteHourlyReportJpg('${item.id}')">🗑️</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
     </div>
   `;
 }
 
-window.submitHourlySaleReport = function() {
-  const sales = Number(document.getElementById('hrSales').value || 0);
-  if (sales <= 0) return;
-  state.hourlySalesReports.push({
-    id: 'HR-' + Date.now(), date: todayStr(),
-    slot: document.getElementById('hrSlot').value, sales,
-    bills: Number(document.getElementById('hrBills').value || 0),
-    submittedBy: currentUser().name
+window.uploadHourlyReportJpgs = function(e) {
+  const user = currentUser();
+  if (!user || (user.role !== 'manager' && user.role !== 'head_cashier')) {
+    alert('Sirf Head Cashier ya Manager hi Hourly Report JPG upload kar sakte hain.');
+    return;
+  }
+  const errEl = document.getElementById('hrUploadErr');
+  if (errEl) errEl.textContent = '';
+  const viewDate = selectedHourlyDate || todayStr();
+  const existingCount = (state.hourlySalesReports || []).filter(r => r.date === viewDate && r.imageData).length;
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+
+  if (existingCount + files.length > 10) {
+    if (errEl) errEl.textContent = `Maximum 10 JPG files allowed per day (currently ${existingCount} uploaded).`;
+    return;
+  }
+
+  const slotLabel = (document.getElementById('hrJpgSlot')?.value || getCurrentHourSlotLabel()).trim();
+  let processed = 0;
+
+  files.forEach(file => {
+    if (file.size > 5 * 1024 * 1024) {
+      if (errEl) errEl.textContent = `"${file.name}" 5MB se bada hai. Har file max 5MB hona chahiye.`;
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (!Array.isArray(state.hourlySalesReports)) state.hourlySalesReports = [];
+      state.hourlySalesReports.push({
+        id: 'HRJPG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        date: viewDate,
+        slot: slotLabel,
+        imageData: ev.target.result,
+        fileName: file.name,
+        time: new Date().toTimeString().slice(0, 5),
+        submittedBy: user.name
+      });
+      processed++;
+      if (processed === files.length) {
+        addSystemNotification(`⏱️ ${user.name} uploaded Hourly Sale Report JPG (${slotLabel}) for ${viewDate}.`, 'all');
+        saveState();
+        renderApp();
+      }
+    };
+    reader.readAsDataURL(file);
   });
-  saveState(); renderApp();
 };
+
+window.openHourlyJpgFull = function(id) {
+  const item = (state.hourlySalesReports || []).find(x => x.id === id);
+  if (!item || !item.imageData) return;
+  document.getElementById('inspectGallery').innerHTML = `<img src="${item.imageData}" style="max-width:100%; max-height:72vh; border-radius:10px;" />`;
+  document.getElementById('inspectMeta').innerHTML = `<strong>Slot:</strong> ${item.slot} • <strong>Date:</strong> ${item.date} (${item.time || ''})<br/><strong>Uploaded By:</strong> ${item.submittedBy}`;
+  document.getElementById('inspectModal').classList.add('open');
+};
+
+window.deleteHourlyReportJpg = function(id) {
+  const user = currentUser();
+  if (!user || (user.role !== 'manager' && user.role !== 'head_cashier')) return;
+  if (!confirm('Delete this Hourly Report JPG?')) return;
+  state.hourlySalesReports = (state.hourlySalesReports || []).filter(r => r.id !== id);
+  saveState();
+  renderApp();
+};
+
+// Every-hour reminder check (triggers on top of the hour if current hour report not yet uploaded)
+let lastHourlyReminderKey = '';
+setInterval(() => {
+  if (!currentUserId) return;
+  const now = new Date();
+  if (now.getMinutes() === 0) {
+    const slot = getCurrentHourSlotLabel();
+    const key = `${todayStr()}_${slot}`;
+    if (lastHourlyReminderKey !== key) {
+      lastHourlyReminderKey = key;
+      const uploaded = (state.hourlySalesReports || []).some(r => r.date === todayStr() && r.slot === slot && r.imageData);
+      if (!uploaded) {
+        triggerToneAndVibrate();
+        addSystemNotification(`⏰ Hourly Sale Report Reminder: Please upload ${slot} hourly report JPG!`, 'all');
+        if (document.getElementById('alarmTitle')) {
+          document.getElementById('alarmTitle').textContent = '⏰ Hourly Report Upload Reminder!';
+          document.getElementById('alarmBody').textContent = `Time slot ${slot} ka Hourly Sale Report JPG upload karne ka samay ho gaya hai.`;
+          document.getElementById('alarmActionBtn').onclick = () => { closeModal('alarmModal'); switchTab('hourly'); };
+          document.getElementById('alarmModal').classList.add('open');
+        }
+      }
+    }
+  }
+}, 20000);
 
 function renderWeekOffTab(u) {
   const isMgr = u.role === 'manager' || u.role === 'team_leader' || u.role === 'head_cashier';
@@ -2690,7 +3002,184 @@ window.saveCustomDesignationPreset = () => {
 
 window.handleStaffPhotoUpload = () => {};
 window.setTheme = t => { state.theme = t; document.documentElement.setAttribute('data-theme', t); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); };
-window.setLang = l => { state.lang = l; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if (currentUserId) renderApp(); };
+const UI_TRANSLATIONS = {
+  hi: {
+    "Live Dashboard": "लाइव डैशबोर्ड",
+    "Today's Task & Target": "आज का टास्क और टारगेट",
+    "Customize Assign & Reminders": "कस्टम टास्क असाइन और रिमाइंडर",
+    "Monthly Target Planner": "मासिक टारगेट प्लानर",
+    "Hourly Sale Report": "हर घंटे की सेल रिपोर्ट",
+    "Monthly Attendance": "मासिक उपस्थिति",
+    "Leaderboard": "लीडरबोर्ड",
+    "Week Off Roster": "वीक ऑफ रोस्टर",
+    "Divisional & Store KPI Entry": "डिवीजनल और स्टोर KPI एंट्री",
+    "Date-Wise Reports": "तारीख अनुसार रिपोर्ट",
+    "10-Div EOD & Winter Report": "10-डिवीजन EOD और विंटर रिपोर्ट",
+    "Daily Sales & Rating": "दैनिक सेल और रेटिंग",
+    "Gyan Bandhu (KRA & Formulas)": "ज्ञान बंधु (KRA और फॉर्मूले)",
+    "AI Buddy (ChatGPT/Gemini/Google)": "AI बडी (ChatGPT/Gemini/Google)",
+    "Notifications & Alerts": "सूचनाएं और अलर्ट",
+    "Staff & Access Control": "स्टाफ और एक्सेस कंट्रोल",
+    "Team Chat": "टीम चैट",
+    "My Individual Profile": "मेरी प्रोफाइल",
+    "Sync Cloud Now": "क्लाउड सिंक करें",
+    "Test Overdue Alarm": "अलार्म टेस्ट करें",
+    "Logout": "लॉगआउट",
+    "Good Morning": "सुप्रभात",
+    "Good Afternoon": "नमस्कार",
+    "Good Evening": "शुभ संध्या",
+    "Store Monthly Target": "स्टोर मासिक टारगेट",
+    "Today's Store Sale": "आज की स्टोर सेल",
+    "Active Team Members": "सक्रिय टीम सदस्य",
+    "My Monthly Target": "मेरा मासिक टारगेट",
+    "Live Store Overview": "लाइव स्टोर अवलोकन",
+    "Hourly Sale Report Gallery": "हर घंटे की सेल रिपोर्ट गैलरी",
+    "Upload Hourly Report JPG (Head Cashier / Manager Only)": "हर घंटे की रिपोर्ट JPG अपलोड करें (केवल HC / मैनेजर)",
+    "Uploaded Hourly Report JPGs": "अपलोड की गई हर घंटे की रिपोर्ट JPG",
+    "Open JPG": "JPG खोलें",
+    "Date-Wise Store & Divisional Report": "तारीख अनुसार स्टोर और डिवीजनल रिपोर्ट",
+    "Download JPG": "JPG डाउनलोड करें",
+    "Download PDF": "PDF डाउनलोड करें",
+    "Store KPI Report": "स्टोर KPI रिपोर्ट",
+    "Divisional Sale Report": "डिवीजनल सेल रिपोर्ट",
+    "Total Store Sale": "कुल स्टोर सेल",
+    "Division": "डिवीजन",
+    "Daily Target": "दैनिक टारगेट",
+    "Actual Sale": "वास्तविक सेल",
+    "Achieve %": "उपलब्धि %",
+    "Contribution %": "योगदान %",
+    "Rank": "रैंक",
+    "Staff": "स्टाफ",
+    "Attendance": "उपस्थिति",
+    "Day Sale": "आज की सेल",
+    "Overall Score": "कुल स्कोर",
+    "Retail Formulas": "रिटेल फॉर्मूले",
+    "Ask AI Buddy": "AI बडी से पूछें",
+    "Notifications & Reminders": "सूचनाएं और रिमाइंडर",
+    "Individual Profile": "व्यक्तिगत प्रोफाइल",
+    "Full Name": "पूरा नाम",
+    "Designation": "पद",
+    "Department": "विभाग",
+    "Password": "पासवर्ड",
+    "Close": "बंद करें",
+    "Done": "ठीक है",
+    "Save": "सेव करें",
+    "Update": "अपडेट करें",
+    "Live Cloud Synced": "लाइव क्लाउड सिंक"
+  },
+  bn: {
+    "Live Dashboard": "লাইভ ড্যাশবোর্ড",
+    "Today's Task & Target": "আজকের টাস্ক ও টার্গেট",
+    "Customize Assign & Reminders": "কাস্টম টাস্ক অ্যাসাইন ও রিমাইন্ডার",
+    "Monthly Target Planner": "মাসিক টার্গেট প্ল্যানার",
+    "Hourly Sale Report": "প্রতি ঘণ্টার সেল রিপোর্ট",
+    "Monthly Attendance": "মাসিক উপস্থিতি",
+    "Leaderboard": "লিডারবোর্ড",
+    "Week Off Roster": "উইক অফ রোস্টার",
+    "Divisional & Store KPI Entry": "ডিভিশনাল ও স্টোর KPI এন্ট্রি",
+    "Date-Wise Reports": "তারিখ অনুযায়ী রিপোর্ট",
+    "10-Div EOD & Winter Report": "১০-ডিভিশন EOD ও উইন্টার রিপোর্ট",
+    "Daily Sales & Rating": "দৈনিক সেল ও রেটিং",
+    "Gyan Bandhu (KRA & Formulas)": "জ্ঞান বন্ধু (KRA ও ফর্মুলা)",
+    "AI Buddy (ChatGPT/Gemini/Google)": "AI বাডি (ChatGPT/Gemini/Google)",
+    "Notifications & Alerts": "নোটিফিকেশন ও অ্যালার্ট",
+    "Staff & Access Control": "স্টাফ ও অ্যাক্সেস কন্ট্রোল",
+    "Team Chat": "টিম চ্যাট",
+    "My Individual Profile": "আমার প্রোফাইল",
+    "Sync Cloud Now": "ক্লাউড সিঙ্ক করুন",
+    "Test Overdue Alarm": "অ্যালার্ম টেস্ট করুন",
+    "Logout": "লগআউট",
+    "Good Morning": "সুপ্রভাত",
+    "Good Afternoon": "শুভ অপরাহ্ন",
+    "Good Evening": "শুভ সন্ধ্যা",
+    "Store Monthly Target": "স্টোর মাসিক টার্গেট",
+    "Today's Store Sale": "আজকের স্টোর সেল",
+    "Active Team Members": "সক্রিয় টিম সদস্য",
+    "My Monthly Target": "আমার মাসিক টার্গেট",
+    "Live Store Overview": "লাইভ স্টোর ওভারভিউ",
+    "Hourly Sale Report Gallery": "প্রতি ঘণ্টার সেল রিপোর্ট গ্যালারি",
+    "Upload Hourly Report JPG (Head Cashier / Manager Only)": "প্রতি ঘণ্টার রিপোর্ট JPG আপলোড করুন (শুধুমাত্র HC / ম্যানেজার)",
+    "Uploaded Hourly Report JPGs": "আপলোড করা প্রতি ঘণ্টার রিপোর্ট JPG",
+    "Open JPG": "JPG খুলুন",
+    "Date-Wise Store & Divisional Report": "তারিখ অনুযায়ী স্টোর ও ডিভিশনাল রিপোর্ট",
+    "Download JPG": "JPG ডাউনলোড করুন",
+    "Download PDF": "PDF ডাউনলোড করুন",
+    "Store KPI Report": "স্টোর KPI রিপোর্ট",
+    "Divisional Sale Report": "ডিভিশনাল সেল রিপোর্ট",
+    "Total Store Sale": "মোট স্টোর সেল",
+    "Division": "ডিভিশন",
+    "Daily Target": "দৈনিক টার্গেট",
+    "Actual Sale": "প্রকৃত সেল",
+    "Achieve %": "অর্জন %",
+    "Contribution %": "অবদান %",
+    "Rank": "র‍্যাঙ্ক",
+    "Staff": "স্টাফ",
+    "Attendance": "উপস্থিতি",
+    "Day Sale": "দিনের সেল",
+    "Overall Score": "মোট স্কোর",
+    "Retail Formulas": "রিটেল ফর্মুলা",
+    "Ask AI Buddy": "AI বাডিকে জিজ্ঞাসা করুন",
+    "Notifications & Reminders": "নোটিফিকেশন ও রিমাইন্ডার",
+    "Individual Profile": "ব্যক্তিগত প্রোফাইল",
+    "Full Name": "পুরো নাম",
+    "Designation": "পদবী",
+    "Department": "বিভাগ",
+    "Password": "পাসওয়ার্ড",
+    "Close": "বন্ধ করুন",
+    "Done": "সম্পন্ন",
+    "Save": "সেভ করুন",
+    "Update": "আপডেট করুন",
+    "Live Cloud Synced": "লাইভ ক্লাউড সিঙ্ক"
+  }
+};
+
+function applyDomLanguageTranslation() {
+  const lang = state.lang || 'en';
+  document.documentElement.lang = lang;
+  ['loginLangSel', 'appLangSel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== lang) el.value = lang;
+  });
+  if (lang === 'en' || !UI_TRANSLATIONS[lang]) return;
+  const dict = UI_TRANSLATIONS[lang];
+  const entries = Object.entries(dict).sort((a, b) => b[0].length - a[0].length);
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parentTag = node.parentElement?.tagName;
+    if (!parentTag || ['SCRIPT', 'STYLE', 'IMG', 'INPUT', 'TEXTAREA'].includes(parentTag)) continue;
+    let txt = node.nodeValue;
+    if (!txt || !txt.trim()) continue;
+    let updated = txt;
+    for (const [enKey, trVal] of entries) {
+      if (updated.includes(enKey)) {
+        updated = updated.split(enKey).join(trVal);
+      }
+    }
+    if (updated !== txt) node.nodeValue = updated;
+  }
+
+  document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+    let ph = el.getAttribute('placeholder') || '';
+    for (const [enKey, trVal] of entries) {
+      if (ph.includes(enKey)) ph = ph.split(enKey).join(trVal);
+    }
+    el.setAttribute('placeholder', ph);
+  });
+}
+
+window.setLang = l => {
+  state.lang = l;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (currentUserId) {
+    renderHeaderUserPill(currentUser());
+    renderDotsMenu();
+    renderApp();
+  } else {
+    applyDomLanguageTranslation();
+  }
+};
 window.editStoreName = () => { const n = prompt('Store Name:', state.storeName); if (n) { state.storeName = n.trim(); saveState(); bootApp(false); } };
 window.testAlarmModal = () => { triggerToneAndVibrate(); document.getElementById('alarmBody').textContent = 'Reminder Vibrate + Tone test active.'; document.getElementById('alarmModal').classList.add('open'); };
 window.closeModal = id => document.getElementById(id)?.classList.remove('open');
@@ -2701,6 +3190,7 @@ setInterval(() => {
 }, 1000);
 
 setTheme(state.theme || 'default');
+applyDomLanguageTranslation();
 initDirectCloudSync();
 if (currentUserId && currentUser()) bootApp(false);
 </script>
