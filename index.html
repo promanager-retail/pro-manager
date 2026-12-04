@@ -929,17 +929,32 @@ async function initDirectCloudSync() {
     hourlyColRef = collection(db, 'stores', storeId, 'hourlyReports');
 
     purgeExpiredHourlyReportsLocalAndCloud();
-    bindCloudDocStream();
-    bindHourlyCloudStream();
-
-    if (!auth.currentUser) {
-      try {
-        await signInAnonymously(auth);
-      } catch (authErr) {
-        const aCode = authErr?.code || 'auth-disabled';
-        updateSyncBadge(false, 'Auth: ' + aCode);
+    if (auth) {
+      if (!auth.currentUser) {
+        try {
+          await signInAnonymously(auth);
+        } catch (authErr) {
+          const aCode = authErr?.code || 'auth-disabled';
+          updateSyncBadge(false, 'Auth: ' + aCode);
+        }
+      }
+      // Wait briefly until auth.currentUser is populated so request.auth != null is active
+      if (!auth.currentUser && typeof auth.onAuthStateChanged === 'function') {
+        await new Promise(resolve => {
+          const timer = setTimeout(resolve, 2500);
+          const unsub = auth.onAuthStateChanged(user => {
+            if (user) {
+              clearTimeout(timer);
+              try { unsub(); } catch (e) {}
+              resolve();
+            }
+          });
+        });
       }
     }
+
+    bindCloudDocStream();
+    bindHourlyCloudStream();
 
     try {
       const snap = await getDoc(stateDocRef);
