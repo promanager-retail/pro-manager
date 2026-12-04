@@ -1073,7 +1073,12 @@ window.handleLogin = async function() {
   }
 
   if (!user) {
-    errEl.textContent = 'Invalid ID / Phone / Email or Password.';
+    const syncText = document.getElementById('loginSyncStatus')?.textContent || '';
+    if (syncText.includes('permission-denied')) {
+      errEl.textContent = 'Invalid ID/Password — Cloud data blocked by Firestore Rules (permission-denied). Firebase Console > Firestore > Rules mein `allow read, write: if true;` set karke Publish karein.';
+    } else {
+      errEl.textContent = 'Invalid ID / Phone / Email or Password.';
+    }
     errEl.style.display = 'block';
     return;
   }
