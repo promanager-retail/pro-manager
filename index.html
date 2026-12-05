@@ -666,7 +666,7 @@ const UI_TEXT = {
 };
 
 function tText(key) {
-  const lang = (typeof state !== 'undefined' && state && state.lang) ? state.lang : 'en';
+  const lang = state.lang || 'en';
   return (UI_TEXT[lang] && UI_TEXT[lang][key]) || UI_TEXT.en[key] || key;
 }
 
@@ -801,7 +801,7 @@ function defaultState() {
     spotlightPosts: [], pendingSpotlightPosts: [], customShortForms: [], pendingShortForms: [],
     sopCompletions: {}, assignedTasks: [], notifications: [], eodReports: [], winterReports: [],
     salesEntries: [], ratings: [],
-    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.1.4 Cloud Sync Active!', time: '09:30' }],
+    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.1.3 Cloud Sync Active!', time: '09:30' }],
     aiHistory: [], wishedToday: {}, updatedAt: 0
   };
 }
@@ -997,85 +997,71 @@ window.handleLogin = async function() {
   const idInput = (document.getElementById('loginIdentifier')?.value || '').trim();
   const passInput = (document.getElementById('loginPassword')?.value || '').trim();
   const errEl = document.getElementById('loginError');
-  const showErr = msg => {
-    if (errEl) {
-      errEl.textContent = msg;
-      errEl.style.display = 'block';
-    } else {
-      alert(msg);
-    }
-  };
-
   if (!idInput || !passInput) {
-    showErr('Please enter Staff ID / Phone / Email and Password.');
+    errEl.textContent = 'Please enter Staff ID / Phone / Email and Password.';
+    errEl.style.display = 'block';
     return;
   }
 
-  try {
-    const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
-    if (!stateDocRef && cfg && cfg.apiKey && cfg.projectId) {
-      await Promise.race([
-        initDirectCloudSync(),
-        new Promise(res => setTimeout(res, 2500))
-      ]);
-    }
-
-    if (idInput.includes('@') && auth) {
-      try {
-        await Promise.race([
-          signInWithEmailAndPassword(auth, idInput, passInput),
-          new Promise(res => setTimeout(res, 2000))
-        ]);
-      } catch (e) {}
-    }
-
-    if (stateDocRef) {
-      try {
-        const snap = await Promise.race([
-          getDoc(stateDocRef),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
-        ]);
-        if (snap && snap.exists && snap.exists() && snap.data()) {
-          state = mergePreservingStaff(state, snap.data());
-          pruneExpiredData(false);
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        }
-      } catch (e) {}
-    }
-
-    const digitsOnly = idInput.replace(/\D+/g, '');
-    const staffList = Array.isArray(state?.staff) && state.staff.length ? state.staff : defaultState().staff;
-    let user = staffList.find(s =>
-      (s.status || 'active') === 'active' &&
-      (
-        String(s.id || '').toLowerCase() === idInput.toLowerCase() ||
-        String(s.name || '').toLowerCase() === idInput.toLowerCase() ||
-        String(s.phone || '').trim() === idInput ||
-        (digitsOnly && String(s.phone || '').replace(/\D+/g, '').endsWith(digitsOnly)) ||
-        (s.email && String(s.email).toLowerCase() === idInput.toLowerCase())
-      ) &&
-      String(s.password || '') === passInput
-    );
-
-    if (!user && idInput.includes('@') && auth?.currentUser) {
-      user = staffList.find(s => s.role === 'manager' && (s.status || 'active') === 'active') || null;
-    }
-
-    if (!user) {
-      showErr('Invalid ID / Phone / Email or Password.');
-      return;
-    }
-
-    if (errEl) errEl.style.display = 'none';
-    currentUserId = user.id;
-    try { localStorage.setItem(PERSISTENT_UID_KEY, user.id); } catch (e) {}
-    try { sessionStorage.setItem('pm_v4_2_uid', user.id); } catch (e) {}
-    activeTab = 'home';
-    try { triggerToneAndVibrate(); } catch (e) {}
-    bootApp(true);
-  } catch (err) {
-    showErr('Login error: ' + (err?.message || 'Please try again.'));
+  // Ensure Firebase is initialized before login check if config exists
+  const cfg = window.PRO_MANAGER_FIREBASE_CONFIG;
+  if (!stateDocRef && cfg && cfg.apiKey && cfg.projectId) {
+    try { await initDirectCloudSync(); } catch (e) {}
   }
+
+  if (idInput.includes('@') && auth) {
+    try { await signInWithEmailAndPassword(auth, idInput, passInput); } catch (e) {}
+  }
+
+  // Pull latest cloud state before checking credentials so cross-device updates/passwords always match
+  if (stateDocRef) {
+    try {
+      const snap = await getDoc(stateDocRef);
+      if (snap.exists() && snap.data()) {
+        state = mergePreservingStaff(state, snap.data());
+        pruneExpiredData(false);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    } catch (e) {}
+  }
+
+  const digitsOnly = idInput.replace(/\D+/g, '');
+  let user = (state.staff || []).find(s =>
+    (s.status || 'active') === 'active' &&
+    (
+      String(s.id || '').toLowerCase() === idInput.toLowerCase() ||
+      String(s.name || '').toLowerCase() === idInput.toLowerCase() ||
+      String(s.phone || '').trim() === idInput ||
+      (digitsOnly && String(s.phone || '').replace(/\D+/g, '').endsWith(digitsOnly)) ||
+      (s.email && String(s.email).toLowerCase() === idInput.toLowerCase())
+    ) &&
+    String(s.password || '') === passInput
+  );
+
+  // Fallback for email sign-in if staff doc didn't list email explicitly
+  if (!user && idInput.includes('@') && auth?.currentUser) {
+    user = (state.staff || []).find(s => s.role === 'manager' && (s.status || 'active') === 'active') || null;
+  }
+
+  // Fallback if default MGR-01 credentials are used and local staff list was empty/corrupted
+  if (!user && (!Array.isArray(state.staff) || state.staff.length === 0)) {
+    state.staff = defaultState().staff;
+    user = state.staff.find(s => (s.id === idInput || s.phone === idInput) && s.password === passInput) || null;
+  }
+
+  if (!user) {
+    errEl.textContent = 'Invalid ID / Phone / Email or Password.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  errEl.style.display = 'none';
+  currentUserId = user.id;
+  localStorage.setItem(PERSISTENT_UID_KEY, user.id);
+  sessionStorage.setItem('pm_v4_2_uid', user.id);
+  activeTab = 'home';
+  triggerToneAndVibrate();
+  bootApp(true);
 };
 
 window.logout = function() {
