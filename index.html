@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v5.0 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
+<title>PRO MANAGER v.5.1.1 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -70,20 +70,149 @@
   .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
   .btn-sm { padding: 5px 10px; font-size: 12px; }
 
-  /* Header & 3-Dots Menu */
-  header { background: var(--header-bg); color: var(--header-text); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 60; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-badge { background: linear-gradient(135deg, #4f46e5, #f59e0b); color: #fff; font-weight: 800; padding: 6px 10px; border-radius: 10px; font-size: 13px; }
-  .pill { background: rgba(148,163,184,0.16); padding: 4px 10px; border-radius: 999px; font-size: 11px; display: inline-flex; align-items: center; gap: 6px; }
-  .dots-btn { background: rgba(255,255,255,0.12); color: inherit; border: 1px solid rgba(148,163,184,0.35); width: 38px; height: 38px; border-radius: 10px; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
-  .dots-drawer-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.55); display: none; justify-content: flex-end; z-index: 90; }
+  /* Header Matching Reference Layout (110830.jpg) With Original Theme Colors */
+  header.pm-header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 8px 14px 12px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+  .hdr-top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 11px;
+    opacity: 0.9;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .hdr-main-grid {
+    display: grid;
+    grid-template-columns: 64px 1fr 64px;
+    align-items: center;
+    gap: 8px;
+  }
+  .hdr-col-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hdr-col-center {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .hdr-col-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .hdr-profile-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    padding: 0;
+  }
+  .hdr-profile-circle img { width: 100%; height: 100%; object-fit: cover; }
+  .hamburger-btn {
+    background: rgba(255,255,255,0.12);
+    color: inherit;
+    border: 1px solid rgba(148,163,184,0.35);
+    width: 38px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .hdr-lang-compact {
+    width: auto !important;
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+    border-radius: 999px !important;
+    background: rgba(148,163,184,0.2) !important;
+    color: inherit !important;
+    border: 1px solid rgba(148,163,184,0.35) !important;
+  }
+  .hdr-lang-compact option { color: #0f172a; background: #ffffff; }
+  .hdr-notif-circle {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(245,158,11,0.2);
+    border: 1px solid rgba(245,158,11,0.55);
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    padding: 0;
+  }
+  .hdr-notif-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 17px;
+    height: 17px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .hdr-app-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    background: linear-gradient(90deg, #818cf8, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  [data-theme="light"] .hdr-app-title {
+    background: linear-gradient(90deg, #1d4ed8, #d97706);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hdr-store-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.4px; }
+  .hdr-greeting-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  .hdr-user-name { font-size: 15px; font-weight: 800; letter-spacing: 0.3px; }
+  .hdr-user-role { font-size: 11px; opacity: 0.88; }
+
+  /* Left Slide-Out Hamburger Menu Drawer */
+  .dots-drawer-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.55); display: none; justify-content: flex-start; z-index: 90; }
   .dots-drawer-backdrop.open { display: flex; }
-  .dots-drawer { width: 310px; max-width: 88vw; background: var(--surface); color: var(--text); height: 100%; overflow-y: auto; padding: 18px; box-shadow: -8px 0 30px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 8px; }
+  .dots-drawer { width: 315px; max-width: 88vw; background: var(--surface); color: var(--text); height: 100%; overflow-y: auto; padding: 18px; box-shadow: 8px 0 30px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 8px; }
   .menu-item-btn { width: 100%; text-align: left; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
   .menu-item-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
   /* Container & Cards */
-  .container { max-width: 1380px; margin: 0 auto; padding: 18px; }
+  .container { max-width: 1380px; margin: 0 auto; padding: 16px; }
   .grid { display: grid; gap: 14px; }
   .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -99,14 +228,83 @@
   .b-pend { background: rgba(217,119,6,0.15); color: var(--warning); }
   .b-late { background: rgba(220,38,38,0.15); color: var(--danger); }
   .b-info { background: rgba(79,70,229,0.15); color: var(--primary); }
-  .b-wo { background: rgba(14,165,233,0.16); color: #0284c7; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   th { background: var(--surface-2); font-weight: 700; color: var(--muted); font-size: 12px; }
   .table-wrap { overflow-x: auto; }
 
-  .progress { background: var(--surface-2); height: 8px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); }
+  /* Inline Top 3 Highlights (No Extra Column or Row) */
+  .top-row-1 { background: linear-gradient(90deg, rgba(245,158,11,0.22), rgba(251,191,36,0.08)); font-weight: 700; }
+  .top-row-2 { background: linear-gradient(90deg, rgba(148,163,184,0.22), rgba(203,213,225,0.08)); font-weight: 700; }
+  .top-row-3 { background: linear-gradient(90deg, rgba(180,83,9,0.18), rgba(217,119,6,0.06)); font-weight: 700; }
+
+  /* Full-Screen Attractive Best of the Week Showcase (Front Interface After Header) */
+  .best-week-hero {
+    background: var(--surface);
+    border: 2px solid var(--primary);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    min-height: 68vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .best-week-stage {
+    position: relative;
+    width: 100%;
+    min-height: 430px;
+    max-height: 64vh;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(79,70,229,0.12), rgba(245,158,11,0.12));
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .best-week-photo {
+    width: 100%;
+    height: 100%;
+    max-height: 64vh;
+    object-fit: contain;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .best-week-caption {
+    background: linear-gradient(135deg, rgba(79,70,229,0.10), rgba(245,158,11,0.10));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .best-week-remark-text {
+    font-family: 'Georgia', 'Palatino Linotype', serif;
+    font-style: italic;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.4;
+  }
+  .best-week-dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+  .bw-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--border); cursor: pointer; }
+  .bw-dot.active { width: 26px; background: var(--primary); }
+
+  /* Reference Tables (Today's Target / Hourly Sale, MTD Target & Achievement, Growth/De-growth) */
+  .ref-table { border: 2px solid #0f172a; }
+  .ref-table th { background: #1e3a8a; color: #ffffff; border: 1px solid #0f172a; text-align: center; font-weight: 800; }
+  .ref-table td { border: 1px solid #0f172a; text-align: center; font-weight: 700; }
+  .ref-subhead th { background: #dbeafe; color: #0f172a; font-size: 11px; }
+  .ref-total-row td { background: #f1f5f9; color: #0f172a; font-weight: 900; border-top: 2px solid #0f172a; }
+
+  .growth-table { border: 2px solid #0f172a; }
+  .growth-table th { background: #fef08a; color: #0f172a; border: 1px solid #0f172a; text-align: center; font-weight: 800; }
+  .growth-table td { border: 1px solid #0f172a; text-align: center; font-weight: 700; }
+  .growth-div-cell { background: #fef08a; color: #0f172a; font-weight: 800; }
+  .growth-pos { background: #dcfce7; color: #15803d; }
+  .growth-neg { background: #fee2e2; color: #b91c1c; }
+  .growth-total-row td { background: #fef08a; color: #0f172a; font-weight: 900; border-top: 2px solid #0f172a; }
+
   .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; border: 2px solid var(--border); }
 
   /* Single Clean Login Screen */
@@ -136,20 +334,24 @@
   .mt-16 { margin-top: 16px; }
   .form-group { margin-bottom: 11px; }
   .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
-  .sync-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warning); }
+  .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
   .sync-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
 
-  /* Birthday / Anniversary Right-to-Left Scrolling Ticker */
-  .celeb-marquee-wrap { overflow: hidden; background: linear-gradient(90deg, var(--primary), var(--accent)); color: #fff; padding: 7px 0; font-weight: 700; font-size: 13px; border-radius: 10px; margin-bottom: 14px; }
+  /* Birthday / Anniversary Right-to-Left Scrolling Ticker (Wishing Bar) */
+  .celeb-marquee-wrap { overflow: hidden; background: linear-gradient(90deg, var(--primary), var(--accent)); color: #fff; padding: 7px 0; font-weight: 700; font-size: 13px; border-radius: 999px; margin-bottom: 14px; }
   .celeb-marquee-track { display: inline-block; white-space: nowrap; padding-left: 100%; animation: pmScrollLeft 18s linear infinite; }
   @keyframes pmScrollLeft { 0% { transform: translateX(0%); } 100% { transform: translateX(-100%); } }
-  .user-pill-clickable { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
-  .user-pill-clickable:hover { transform: translateY(-1px); box-shadow: 0 2px 10px rgba(79,70,229,0.22); }
+
+  @media print {
+    header.pm-header, .dots-drawer-backdrop, .no-print, button, input[type="date"], input[type="month"], select { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 
-<!-- FULL-PAGE UNIFIED LOGIN SCREEN (NO STORE ID BOX) -->
+<!-- FULL-PAGE UNIFIED LOGIN SCREEN -->
 <div id="loginScreen" class="login-wrap">
   <div class="login-box">
     <div class="row" style="justify-content:space-between; margin-bottom:14px;">
@@ -157,15 +359,10 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v5.0</strong> • Direct Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.1.1</strong> • Direct Cloud Sync</div>
         </div>
       </div>
       <div class="row">
-        <select id="loginThemeSel" onchange="setTheme(this.value)" style="width:auto; padding:5px 7px; font-size:12px;">
-          <option value="default">🎨 Default</option>
-          <option value="light">☀️ Light</option>
-          <option value="dark">🌙 Dark</option>
-        </select>
         <select id="loginLangSel" onchange="setLang(this.value)" style="width:auto; padding:5px 7px; font-size:12px;">
           <option value="en">🌐 EN</option>
           <option value="hi">🌐 हिंदी</option>
@@ -174,7 +371,7 @@
       </div>
     </div>
 
-    <div class="pill" style="margin-bottom:14px; width:100%; justify-content:center;">
+    <div class="row" style="justify-content:center; margin-bottom:14px; font-size:12px; background:var(--surface-2); padding:6px 10px; border-radius:999px;">
       <span class="sync-dot" id="loginSyncDot"></span>
       <span id="loginSyncStatus">Direct Cloud Sync Ready</span>
     </div>
@@ -193,52 +390,59 @@
   </div>
 </div>
 
-<!-- MAIN APP SHELL (EXACT v5.0 GRAPHICS + CLICKABLE PROFILE PILL + 3-DOTS MENU DRAWER) -->
+<!-- MAIN APP SHELL (HEADER ARRANGED AS PER REFERENCE IMAGE 110830.jpg WITH ORIGINAL THEME COLORS) -->
 <div id="appShell" class="hidden">
-  <header>
-    <div class="brand">
-      <span class="brand-badge">PM v5.0</span>
-      <div>
-        <div class="row" style="gap:6px;">
-          <strong id="headerStoreName" style="font-size:15px;">RETAIL STORE</strong>
-          <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()">✏️</button>
-          <span class="pill">
-            <span class="sync-dot" id="appSyncDot"></span>
-            <span id="appSyncStatus">Live Cloud Synced</span>
-          </span>
-        </div>
-        <div style="font-size:11px; opacity:0.8;" id="liveClock">--:--:--</div>
-      </div>
+  <header class="pm-header">
+    <!-- Top Sync Status + Date, Time & Day -->
+    <div class="hdr-top-meta">
+      <span style="display:inline-flex; align-items:center; gap:5px;">
+        <span class="sync-dot" id="appSyncDot"></span>
+        <span id="appSyncStatus">Live Cloud Synced</span>
+      </span>
+      <span id="liveClock">--/--/---- • --:--:--</span>
     </div>
 
-    <div class="row">
-      <div class="pill user-pill-clickable" id="userPill" onclick="openProfileModal()" title="Tap to view My Profile"></div>
-      <button class="dots-btn" onclick="toggleDotsMenu(true)" title="Open Menu">⋮</button>
+    <!-- 3-Column Header Grid: Left (Profile Top + Hamburger Menu Bottom), Center (App/Store/Greeting/Name/Role), Right (Compact Language Top + Notification Bottom) -->
+    <div class="hdr-main-grid">
+      <div class="hdr-col-left">
+        <button type="button" class="hdr-profile-circle" id="userPill" onclick="openProfileModal()" title="My Profile & Theme">U</button>
+        <button type="button" class="hamburger-btn" onclick="toggleDotsMenu(true)" title="Open Menu">☰</button>
+      </div>
+
+      <div class="hdr-col-center">
+        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.1.1</span></div>
+        <div class="hdr-store-row">
+          <span id="headerStoreName">STORE NAME</span>
+          <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()" style="padding:2px 6px; font-size:11px;" title="Edit Store Name">✏️</button>
+        </div>
+        <div class="hdr-greeting-sub" id="headerGreetingPrefix">Good Evening,</div>
+        <div class="hdr-user-name" id="headerUserName">USER NAME</div>
+        <div class="hdr-user-role" id="headerUserRole">Department • Designation</div>
+      </div>
+
+      <div class="hdr-col-right">
+        <select id="appLangSel" class="hdr-lang-compact" onchange="setLang(this.value)" title="Switch Language">
+          <option value="en">EN</option>
+          <option value="hi">हिं</option>
+          <option value="bn">বাং</option>
+        </select>
+        <button type="button" class="hdr-notif-circle" onclick="switchTab('notif')" title="Notifications & Approvals">
+          🔔<span class="hdr-notif-dot" id="headerNotifBadge">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- 3-DOTS SLIDE-OUT MENU DRAWER (ALL TABS & CONTROLS HIDDEN INSIDE) -->
+  <!-- HAMBURGER SLIDE-OUT MENU DRAWER (LEFT SIDE) -->
   <div id="dotsDrawerBackdrop" class="dots-drawer-backdrop" onclick="if(event.target===this) toggleDotsMenu(false)">
     <div class="dots-drawer">
       <div class="row" style="justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px;">
-        <strong>☰ PRO MANAGER Menu</strong>
+        <strong>☰ PRO MANAGER v.5.1.1</strong>
         <button class="btn-ghost btn-sm" onclick="toggleDotsMenu(false)">✕</button>
       </div>
       <div id="dotsMenuList" style="display:flex; flex-direction:column; gap:6px;"></div>
       <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
-      <div class="row" style="gap:6px;">
-        <select id="appThemeSel" onchange="setTheme(this.value)" style="flex:1; padding:6px; font-size:12px;">
-          <option value="default">🎨 Default</option>
-          <option value="light">☀️ Light</option>
-          <option value="dark">🌙 Dark</option>
-        </select>
-        <select id="appLangSel" onchange="setLang(this.value)" style="flex:1; padding:6px; font-size:12px;">
-          <option value="en">🌐 EN</option>
-          <option value="hi">🌐 हिंदी</option>
-          <option value="bn">🌐 বাংলা</option>
-        </select>
-      </div>
-      <button class="btn-ghost btn-sm" onclick="openProfileModal(); toggleDotsMenu(false);">👤 My Individual Profile</button>
+      <button class="btn-ghost btn-sm" onclick="openProfileModal(); toggleDotsMenu(false);">👤 My Individual Profile & Theme</button>
       <button class="btn-ghost btn-sm" onclick="forceCloudPull(); toggleDotsMenu(false);">🔄 Sync Cloud Now</button>
       <button class="btn-warning btn-sm" onclick="testAlarmModal(); toggleDotsMenu(false);">⏰ Test Overdue Alarm</button>
       <button class="btn-danger btn-sm" onclick="logout()">🚪 Logout</button>
@@ -246,7 +450,7 @@
   </div>
 
   <div class="container">
-    <!-- Right-to-Left Scrolling Birthday / Anniversary Ticker -->
+    <!-- Wishing Bar (Right-to-Left Scrolling Birthday / Anniversary Ticker) -->
     <div id="celebrationTickerWrap" class="celeb-marquee-wrap hidden">
       <div id="celebrationTickerText" class="celeb-marquee-track"></div>
     </div>
@@ -378,7 +582,7 @@
   </div>
 </div>
 
-<!-- 4. Task Completion Modal (Yes / No / Customize + Max 6 Photos <= 5MB each) -->
+<!-- 4. Task Completion Modal -->
 <div id="proofModal" class="modal-backdrop">
   <div class="modal">
     <div class="card-title">
@@ -422,7 +626,7 @@
   </div>
 </div>
 
-<!-- 6. Individual Profile Modal (All Fields Read-Only Except Profile Picture) -->
+<!-- 6. Individual Profile Modal (All Fields Read-Only Except Profile Picture + App Theme) -->
 <div id="profileModal" class="modal-backdrop">
   <div class="modal" style="max-width:480px;">
     <div class="card-title">
@@ -443,6 +647,14 @@
       <div class="form-group"><label>Designation</label><input type="text" id="profDesig" readonly /></div>
       <div class="form-group"><label>Department</label><input type="text" id="profDept" readonly /></div>
       <div class="form-group"><label>Password</label><input type="text" id="profPass" readonly /></div>
+    </div>
+    <div class="form-group" style="margin-top:6px;">
+      <label>🎨 App Theme (Default / Dark / Light)</label>
+      <select id="profileThemeSel" onchange="setTheme(this.value)">
+        <option value="default">🎨 Default</option>
+        <option value="dark">🌙 Dark</option>
+        <option value="light">☀️ Light</option>
+      </select>
     </div>
     <div class="row mt-12" style="justify-content:flex-end;">
       <button class="btn-primary" onclick="closeModal('profileModal')">Done</button>
@@ -505,6 +717,38 @@
   </div>
 </div>
 
+<!-- 11. Best of the Week / Month Photo Upload Modal -->
+<div id="spotlightModal" class="modal-backdrop">
+  <div class="modal" style="max-width:460px;">
+    <div class="card-title">
+      <span>🌟 Upload Best of the Week / Month Photo</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('spotlightModal')">✕</button>
+    </div>
+    <p class="kpi-sub" style="margin-bottom:10px;">
+      • Photo 72 hours tak active rahegi fir auto-delete ho jayegi • Per day max 10 photos • Size up to 5 MB • Staff uploads Manager/Admin approval ke baad live honge.
+    </p>
+    <div class="form-group">
+      <label>Select Photo (Max 5 MB) *</label>
+      <input type="file" id="spotlightFileInp" accept="image/*" />
+    </div>
+    <div class="form-group">
+      <label>Period Tag</label>
+      <select id="spotlightPeriodInp">
+        <option value="Best of the Week">🏆 Best of the Week</option>
+        <option value="Best of the Month">👑 Best of the Month</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Stylish Remark / Appreciation Note *</label>
+      <textarea id="spotlightRemarkInp" rows="2" placeholder="e.g. Outstanding floor display & customer conversion!"></textarea>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeModal('spotlightModal')">Cancel</button>
+      <button class="btn-primary" onclick="submitSpotlightPhoto()">🚀 Submit Photo</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -513,10 +757,16 @@ import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstat
 const STORAGE_KEY = 'pm_v4_2_state';
 const PERSISTENT_UID_KEY = 'pm_v5_persistent_uid';
 
-/* 10 DIVISIONS (EXACT ORDER) */
+/* 10 DIVISIONS (EXACT ORDER FOR EOD & REPORTS) */
 const DIVISIONS_10 = [
   '1 Mens', '2 Ladies', '3 Boys', '4 Girls', '5 Infant',
   '6 Saree', '7 Acce. 1', '8 Acce. 2', '9 Winter', '10 Non Trading'
+];
+
+/* 9 DIVISIONS FOR MONTHLY STORE TARGET (9. WINTER REMOVED AS REQUESTED) */
+const TARGET_DIVISIONS_9 = [
+  '1 Mens', '2 Ladies', '3 Boys', '4 Girls', '5 Infant',
+  '6 Saree', '7 Acce. 1', '8 Acce. 2', '10 Non Trading'
 ];
 
 /* WINTER REPORT 7 SUB-DEPARTMENTS */
@@ -540,23 +790,23 @@ const ROLE_LABELS = {
   sales_associate: 'Sales Associate'
 };
 
-/* ALL MODULES IN 3-DOT MENU (Staff Task & SOP Section Removed; Today's Task, Customize Assign, Reports, Gyan Bandhu, Notifications Added) */
+/* HAMBURGER MENU MODULES (Best of Week front page + Live Dashboard inside menu + MTD renamed from MTD & Winter Growth Report) */
 const ALL_MODULES = [
+  { id: 'home', label: '🌟 Best of the Week (Home)' },
   { id: 'dash', label: '📊 Live Dashboard' },
-  { id: 'today_task', label: '🎯 Today\'s Task & Target' },
-  { id: 'assign', label: '📌 Customize Assign & Reminders' },
-  { id: 'targets', label: '📈 Monthly Target Planner' },
+  { id: 'today_task', label: '🎯 Today\'s Task' },
+  { id: 'assign', label: '📌 Customize Task Assign & Reminders' },
+  { id: 'targets', label: '📈 Monthly Store Target' },
   { id: 'hourly', label: '⏱️ Hourly Sale Report' },
+  { id: 'div_report', label: '🏬 Division Sale Report' },
   { id: 'attend', label: '📅 Monthly Attendance' },
-  { id: 'leader', label: '🏆 Leaderboard' },
+  { id: 'leader', label: '🏆 Staff Leaderboard' },
   { id: 'wo', label: '🌴 Week Off Roster' },
-  { id: 'kpi_entry', label: '📝 Divisional & Store KPI Entry' },
   { id: 'reports', label: '📑 Date-Wise Reports' },
-  { id: 'eod', label: '🧾 10-Div EOD & Winter Report' },
-  { id: 'sales', label: '💰 Daily Sales & Rating' },
-  { id: 'gyan', label: '📚 Gyan Bandhu (KRA & Formulas)' },
-  { id: 'ai', label: '🤖 AI Buddy (ChatGPT/Gemini/Google)' },
-  { id: 'notif', label: '🔔 Notifications & Alerts' },
+  { id: 'mtd', label: '📅 MTD' },
+  { id: 'eod', label: '🧾 EOD Sale Report' },
+  { id: 'gyan', label: '📚 Gyan Bandhu' },
+  { id: 'ai', label: '🤖 AI Dost' },
   { id: 'staff', label: '👥 Staff & Access Control' },
   { id: 'chat', label: '💬 Team Chat' }
 ];
@@ -665,21 +915,23 @@ const GYAN_TRICKS = {
   ]
 };
 
+
+
 function getDefaultPermissionsForUser(u) {
-  if (!u) return ['dash'];
+  if (!u) return ['home'];
   if (u.role === 'manager') return ALL_MODULES.map(m => m.id);
-  if (u.role === 'head_cashier') return ['dash', 'today_task', 'assign', 'hourly', 'attend', 'leader', 'wo', 'reports', 'eod', 'sales', 'gyan', 'ai', 'notif', 'chat'];
-  if (u.role === 'team_leader') return ['dash', 'today_task', 'assign', 'targets', 'hourly', 'attend', 'leader', 'wo', 'reports', 'sales', 'gyan', 'ai', 'notif', 'chat'];
-  if (u.role === 'cashier') return ['dash', 'today_task', 'assign', 'hourly', 'leader', 'wo', 'gyan', 'ai', 'notif', 'chat'];
-  return ['dash', 'today_task', 'assign', 'hourly', 'leader', 'wo', 'gyan', 'ai', 'notif', 'chat'];
+  if (u.role === 'head_cashier') return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'eod', 'gyan', 'ai', 'chat'];
+  if (u.role === 'team_leader') return ['home', 'dash', 'today_task', 'assign', 'targets', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
+  if (u.role === 'cashier') return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
+  return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
 }
 
 function userHasAccess(u, moduleId) {
   if (!u) return false;
+  if (moduleId === 'notif' || moduleId === 'home') return true;
   if (u.role === 'manager') return true;
   if (Array.isArray(u.customPermissions) && u.customPermissions.length > 0) {
-    // Ensure new core modules are also accessible even if old customPermissions array was saved
-    const merged = new Set([...u.customPermissions, 'today_task', 'assign', 'gyan', 'notif', 'reports']);
+    const merged = new Set([...u.customPermissions, 'home', 'dash', 'today_task', 'assign', 'div_report', 'attend', 'leader', 'reports', 'mtd', 'gyan', 'ai', 'chat']);
     return merged.has(moduleId);
   }
   return getDefaultPermissionsForUser(u).includes(moduleId);
@@ -698,10 +950,10 @@ function defaultState() {
     departments: [...DEFAULT_DEPARTMENTS],
     customDesignations: ['Mens TL', 'Ladies TL', 'Kids TL', 'Senior Sales Associate', 'Head Cashier', 'Billing Cashier'],
     targetPlan: {
-      storeMonthlyTarget: 5000000,
+      storeMonthlyTarget: 4600000,
       contributions: {
-        '1 Mens': 34, '2 Ladies': 22, '3 Boys': 8, '4 Girls': 7, '5 Infant': 5,
-        '6 Saree': 10, '7 Acce. 1': 4, '8 Acce. 2': 3, '9 Winter': 5, '10 Non Trading': 2
+        '1 Mens': 34, '2 Ladies': 22, '3 Boys': 10, '4 Girls': 8, '5 Infant': 6,
+        '6 Saree': 6, '7 Acce. 1': 9, '8 Acce. 2': 5, '9 Winter': 0, '10 Non Trading': 0
       }
     },
     staff: [{
@@ -714,7 +966,23 @@ function defaultState() {
     weekOffShifts: [],
     weekOffAck: {},
     attendanceLog: {},
+    attendanceEditAllowed: false,
+    hcAttendanceEditAllowed: false,
     hourlySalesReports: [],
+    hourlyAchieveOverrides: {},
+    hourlyAllowedEditors: [],
+    dailyDivisionOverrides: {},
+    dailyKpiTargets: {},
+    dailyKpiAchieve: {},
+    dailyStaffTaskSubmissions: {},
+    pendingStaffTaskUpdates: [],
+    leaderboardMetrics: {},
+    mtdGrowthData: {},
+    mtdGrowthHeader: 'Divisional Growth/De-growth Report',
+    spotlightPosts: [],
+    pendingSpotlightPosts: [],
+    customShortForms: [],
+    pendingShortForms: [],
     sopCompletions: {},
     assignedTasks: [],
     notifications: [],
@@ -722,7 +990,7 @@ function defaultState() {
     winterReports: [],
     salesEntries: [],
     ratings: [],
-    chatMessages: [{ id: 'm1', channel: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'Direct Cloud Sync Active!', time: '09:30' }],
+    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.1.1 Cloud Sync Active!', time: '09:30' }],
     aiHistory: [],
     wishedToday: {},
     updatedAt: 0
@@ -734,8 +1002,24 @@ function mergePreservingStaff(baseObj, incomingObj) {
   const inc = incomingObj || {};
   const merged = { ...base, ...inc };
   if (!merged.targetPlan) merged.targetPlan = defaultState().targetPlan;
+  if (!merged.targetPlan.contributions) merged.targetPlan.contributions = defaultState().targetPlan.contributions;
   if (!Array.isArray(merged.weekOffShifts)) merged.weekOffShifts = [];
   if (!Array.isArray(merged.notifications)) merged.notifications = [];
+  if (!Array.isArray(merged.spotlightPosts)) merged.spotlightPosts = [];
+  if (!Array.isArray(merged.pendingSpotlightPosts)) merged.pendingSpotlightPosts = [];
+  if (!Array.isArray(merged.customShortForms)) merged.customShortForms = [];
+  if (!Array.isArray(merged.pendingShortForms)) merged.pendingShortForms = [];
+  if (!Array.isArray(merged.hourlyAllowedEditors)) merged.hourlyAllowedEditors = [];
+  if (!Array.isArray(merged.pendingStaffTaskUpdates)) merged.pendingStaffTaskUpdates = [];
+  if (!merged.dailyDivisionOverrides) merged.dailyDivisionOverrides = {};
+  if (!merged.dailyKpiTargets) merged.dailyKpiTargets = {};
+  if (!merged.dailyKpiAchieve) merged.dailyKpiAchieve = {};
+  if (!merged.dailyStaffTaskSubmissions) merged.dailyStaffTaskSubmissions = {};
+  if (!merged.hourlyAchieveOverrides) merged.hourlyAchieveOverrides = {};
+  if (!merged.leaderboardMetrics) merged.leaderboardMetrics = {};
+  if (!merged.mtdGrowthData) merged.mtdGrowthData = {};
+  if (!merged.mtdGrowthHeader) merged.mtdGrowthHeader = 'Divisional Growth/De-growth Report';
+
   const byKey = new Map();
   (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s }); });
   (Array.isArray(inc.staff) ? inc.staff : []).forEach(s => {
@@ -758,16 +1042,44 @@ function loadLocalState() {
 }
 
 let state = loadLocalState();
-// PERSISTENT LOGIN: Uses localStorage so page refresh NEVER logs out until Logout button is clicked
 let currentUserId = localStorage.getItem(PERSISTENT_UID_KEY) || sessionStorage.getItem('pm_v4_2_uid') || null;
-let activeTab = 'dash';
+let activeTab = 'home';
+
+/* AUTO-CLEANUP: 48h tasks, 30-day hourly reports, 72h spotlight photos */
+function pruneExpiredData(mutate = false) {
+  const now = Date.now();
+  const TASK_TTL = 48 * 60 * 60 * 1000;
+  const HOURLY_TTL = 30 * 24 * 60 * 60 * 1000;
+  const SPOTLIGHT_TTL = 72 * 60 * 60 * 1000;
+  let changed = false;
+
+  if (Array.isArray(state.assignedTasks)) {
+    const kept = state.assignedTasks.filter(t => {
+      const ts = t.createdAt || Date.parse(`${t.date || todayStr()}T00:00:00`) || now;
+      return (now - ts) < TASK_TTL;
+    });
+    if (kept.length !== state.assignedTasks.length) { state.assignedTasks = kept; changed = true; }
+  }
+  if (Array.isArray(state.hourlySalesReports)) {
+    const kept = state.hourlySalesReports.filter(r => {
+      const ts = r.createdAt || Date.parse(`${r.date || todayStr()}T00:00:00`) || now;
+      return (now - ts) < HOURLY_TTL;
+    });
+    if (kept.length !== state.hourlySalesReports.length) { state.hourlySalesReports = kept; changed = true; }
+  }
+  if (Array.isArray(state.spotlightPosts)) {
+    const kept = state.spotlightPosts.filter(p => (now - (p.createdAt || now)) < SPOTLIGHT_TTL);
+    if (kept.length !== state.spotlightPosts.length) { state.spotlightPosts = kept; changed = true; }
+  }
+  if (changed && mutate) saveState();
+}
 
 function updateSyncBadge(online, text) {
   ['loginSyncDot', 'appSyncDot'].forEach(id => document.getElementById(id)?.classList.toggle('online', Boolean(online)));
   ['loginSyncStatus', 'appSyncStatus'].forEach(id => { const el = document.getElementById(id); if (el && text) el.textContent = text; });
 }
 
-/* ================= DIRECT CLOUD SYNC (EXACT v5.0 PATH: stores/pro-manager-main/app/state) ================= */
+/* ================= DIRECT CLOUD SYNC (EXACT PATH: stores/pro-manager-main/app/state) ================= */
 let app = null, auth = null, db = null, stateDocRef = null, isApplyingRemote = false, initialCloudLoaded = false;
 
 function bindCloudDocStream() {
@@ -782,6 +1094,7 @@ function bindCloudDocStream() {
       if ((remoteData.updatedAt || 0) >= (state.updatedAt || 0)) {
         isApplyingRemote = true;
         state = mergePreservingStaff(state, remoteData);
+        pruneExpiredData(false);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) {
           renderHeaderUserPill(currentUser());
@@ -819,12 +1132,7 @@ async function initDirectCloudSync() {
     bindCloudDocStream();
 
     if (!auth.currentUser) {
-      try {
-        await signInAnonymously(auth);
-      } catch (authErr) {
-        const aCode = authErr?.code || 'auth-disabled';
-        updateSyncBadge(false, 'Auth: ' + aCode);
-      }
+      try { await signInAnonymously(auth); } catch (authErr) { updateSyncBadge(false, 'Auth: ' + (authErr?.code || 'auth-disabled')); }
     }
 
     try {
@@ -832,6 +1140,7 @@ async function initDirectCloudSync() {
       initialCloudLoaded = true;
       if (snap.exists() && snap.data()) {
         state = mergePreservingStaff(state, snap.data());
+        pruneExpiredData(false);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp(false);
         updateSyncBadge(true, 'Live Cloud Synced');
@@ -840,8 +1149,7 @@ async function initDirectCloudSync() {
       }
     } catch (readErr) {
       initialCloudLoaded = true;
-      const rCode = readErr?.code || 'permission-denied';
-      updateSyncBadge(false, 'Firestore Rules: ' + rCode);
+      updateSyncBadge(false, 'Firestore Rules: ' + (readErr?.code || 'permission-denied'));
     }
   } catch (e) {
     initialCloudLoaded = true;
@@ -857,8 +1165,7 @@ async function pushStateToCloud() {
     initialCloudLoaded = true;
     updateSyncBadge(true, 'Live Cloud Synced');
   } catch (e) {
-    const code = e?.code || 'write-denied';
-    updateSyncBadge(false, 'Cloud Write Failed: ' + code);
+    updateSyncBadge(false, 'Cloud Write Failed: ' + (e?.code || 'write-denied'));
   }
 }
 
@@ -874,6 +1181,7 @@ window.forceCloudPull = async function() {
     const snap = await getDoc(stateDocRef);
     if (snap.exists()) {
       state = mergePreservingStaff(state, snap.data());
+      pruneExpiredData(false);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       updateSyncBadge(true, 'Live Cloud Synced');
       if (currentUserId) renderApp();
@@ -882,16 +1190,35 @@ window.forceCloudPull = async function() {
   } catch (e) { alert('Could not pull from cloud; local data is active.'); }
 };
 
-function addSystemNotification(text, targetStaffId = 'all') {
+function addSystemNotification(text, targetStaffId = 'all', meta = null) {
   if (!Array.isArray(state.notifications)) state.notifications = [];
   state.notifications.unshift({
     id: 'NTF-' + Date.now() + '-' + Math.floor(Math.random()*1000),
     date: todayStr(),
     time: new Date().toTimeString().slice(0, 5),
     text,
-    targetStaffId
+    targetStaffId,
+    meta
   });
-  if (state.notifications.length > 80) state.notifications.length = 80;
+  if (state.notifications.length > 100) state.notifications.length = 100;
+  updateHeaderNotifBadge();
+}
+
+function getVisibleNotifications(u) {
+  const list = state.notifications || [];
+  if (!u) return [];
+  if (u.role === 'manager') return list;
+  return list.filter(n => !n.targetStaffId || n.targetStaffId === 'all' || n.targetStaffId === u.id);
+}
+
+function updateHeaderNotifBadge() {
+  const u = currentUser();
+  const pendingCount = u?.role === 'manager'
+    ? (state.pendingSpotlightPosts?.length || 0) + (state.pendingShortForms?.length || 0) + (state.pendingStaffTaskUpdates?.length || 0)
+    : 0;
+  const count = getVisibleNotifications(u).length + pendingCount;
+  const el = document.getElementById('headerNotifBadge');
+  if (el) el.textContent = String(count);
 }
 
 /* ================= SINGLE UNIFIED LOGIN ================= */
@@ -945,7 +1272,7 @@ window.handleLogin = async function() {
   currentUserId = user.id;
   localStorage.setItem(PERSISTENT_UID_KEY, user.id);
   sessionStorage.setItem('pm_v4_2_uid', user.id);
-  activeTab = 'dash';
+  activeTab = 'home';
   bootApp(true);
 };
 
@@ -965,14 +1292,15 @@ function currentUser() {
 
 function getGreetingPrefix() {
   const hr = new Date().getHours();
-  if (hr < 12) return 'Good Morning';
-  if (hr < 17) return 'Good Afternoon';
-  return 'Good Evening';
+  if (hr < 12) return 'Good Morning,';
+  if (hr < 17) return 'Good Afternoon,';
+  return 'Good Evening,';
 }
 
 function bootApp(isFreshLogin = false) {
   const u = currentUser();
   if (!u) { logout(); return; }
+  pruneExpiredData(true);
   if (u.role !== 'manager') {
     const today = todayStr();
     if (!state.attendanceLog[today]) state.attendanceLog[today] = {};
@@ -985,8 +1313,10 @@ function bootApp(isFreshLogin = false) {
   document.getElementById('appShell').classList.remove('hidden');
   document.getElementById('headerStoreName').textContent = state.storeName || 'RETAIL STORE';
   document.getElementById('editStoreBtn').classList.toggle('hidden', u.role !== 'manager');
+  if (document.getElementById('appLangSel')) document.getElementById('appLangSel').value = state.lang || 'en';
   renderHeaderUserPill(u);
   renderDotsMenu();
+  updateHeaderNotifBadge();
   renderCelebrationsAndAlerts(isFreshLogin);
   renderApp();
   checkOverdueReminders(isFreshLogin);
@@ -994,14 +1324,23 @@ function bootApp(isFreshLogin = false) {
 
 function renderHeaderUserPill(u) {
   if (!u) return;
-  const initials = (u.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-  const avatarHtml = u.photo
-    ? `<img src="${u.photo}" class="avatar" style="width:28px;height:28px;" />`
-    : `<span class="avatar" style="width:28px;height:28px;font-size:11px;">${initials}</span>`;
-  document.getElementById('userPill').innerHTML = `${avatarHtml} <div><div style="font-size:11px;color:var(--muted);line-height:1.1;">${getGreetingPrefix()},</div><strong>${u.name}</strong> <span class="badge b-info">${ROLE_LABELS[u.role] || u.role}</span></div>`;
+  const initials = (u.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 1).toUpperCase();
+  const pillEl = document.getElementById('userPill');
+  if (pillEl) {
+    pillEl.innerHTML = u.photo ? `<img src="${u.photo}" alt="${initials}" />` : initials;
+  }
+  const greetPre = document.getElementById('headerGreetingPrefix');
+  const uNameEl = document.getElementById('headerUserName');
+  const uRoleEl = document.getElementById('headerUserRole');
+  if (greetPre) greetPre.textContent = getGreetingPrefix();
+  if (uNameEl) uNameEl.textContent = (u.name || '').toUpperCase();
+  if (uRoleEl) {
+    const roleLabel = ROLE_LABELS[u.role] || u.role;
+    uRoleEl.textContent = `${u.division || 'Store'} • ${u.designation || roleLabel}`;
+  }
 }
 
-/* ================= BIRTHDAY / ANNIVERSARY & WEEK-OFF POPUPS + TICKER ================= */
+/* ================= WISHING BAR & WEEK-OFF POPUPS ================= */
 function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const u = currentUser();
   if (!u) return;
@@ -1021,7 +1360,6 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
     tickerWrap.classList.add('hidden');
   }
 
-  // Personal Birthday / Anniversary Popup on Login
   if (showLoginPopups) {
     const myWishes = wishes.filter(w => w.includes(u.name));
     if (myWishes.length) {
@@ -1031,7 +1369,6 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
     }
   }
 
-  // Week-Off Login Popup + Manager/TL/Head Cashier Shift Alert Banner
   const today = todayStr();
   const wkName = todayWeekdayName();
   const myWoDay = state.weekOffSchedule?.[u.id]?.day || '';
@@ -1065,23 +1402,12 @@ window.submitWeekOffPresentShift = function() {
   if (!u) return;
   const toDate = document.getElementById('woShiftNextDate').value;
   const remarks = document.getElementById('woShiftRemarks').value.trim();
-  if (!toDate || !remarks) {
-    alert('Please select next date and enter remarks/reason.');
-    return;
-  }
+  if (!toDate || !remarks) { alert('Please select next date and enter remarks/reason.'); return; }
   const today = todayStr();
   if (!state.attendanceLog[today]) state.attendanceLog[today] = {};
   state.attendanceLog[today][u.id] = { status: 'P', time: new Date().toTimeString().slice(0, 5), woShifted: true };
   if (!Array.isArray(state.weekOffShifts)) state.weekOffShifts = [];
-  state.weekOffShifts.push({
-    id: 'WOS-' + Date.now(),
-    staffId: u.id,
-    staffName: u.name,
-    role: u.role,
-    fromDate: today,
-    toDate,
-    remarks
-  });
+  state.weekOffShifts.push({ id: 'WOS-' + Date.now(), staffId: u.id, staffName: u.name, role: u.role, fromDate: today, toDate, remarks });
   addSystemNotification(`🌴 Week Off Shift: ${u.name} (${ROLE_LABELS[u.role]}) marked Present on ${today}, shifted week off to ${toDate}. Reason: ${remarks}`, 'all');
   saveState();
   closeModal('weekOffPopupModal');
@@ -1089,7 +1415,7 @@ window.submitWeekOffPresentShift = function() {
   renderApp();
 };
 
-/* ================= INDIVIDUAL PROFILE MODAL (ONLY PHOTO EDITABLE) ================= */
+/* ================= INDIVIDUAL PROFILE MODAL ================= */
 window.openProfileModal = function() {
   const u = currentUser();
   if (!u) return;
@@ -1101,16 +1427,14 @@ window.openProfileModal = function() {
   document.getElementById('profDesig').value = u.designation || ROLE_LABELS[u.role] || '';
   document.getElementById('profDept').value = u.division || '';
   document.getElementById('profPass').value = u.password || '';
+  if (document.getElementById('profileThemeSel')) document.getElementById('profileThemeSel').value = state.theme || 'default';
   document.getElementById('profileModal').classList.add('open');
 };
 
 window.updateMyProfilePicture = function(e) {
   const file = e.target.files?.[0];
   if (!file) return;
-  if (file.size > 5 * 1024 * 1024) {
-    alert('Profile photo must be up to 5MB.');
-    return;
-  }
+  if (file.size > 5 * 1024 * 1024) { alert('Profile photo must be up to 5MB.'); return; }
   const reader = new FileReader();
   reader.onload = ev => {
     const u = currentUser();
@@ -1123,7 +1447,7 @@ window.updateMyProfilePicture = function(e) {
   reader.readAsDataURL(file);
 };
 
-/* ================= 3-DOTS MENU DRAWER ================= */
+/* ================= HAMBURGER MENU DRAWER ================= */
 window.toggleDotsMenu = function(open) {
   document.getElementById('dotsDrawerBackdrop')?.classList.toggle('open', Boolean(open));
 };
@@ -1132,10 +1456,9 @@ function renderDotsMenu() {
   const u = currentUser();
   if (!u) return;
   const allowedModules = ALL_MODULES.filter(m => userHasAccess(u, m.id));
-  const unreadCount = (state.notifications || []).length;
   document.getElementById('dotsMenuList').innerHTML = allowedModules.map(m => `
     <button type="button" class="menu-item-btn ${activeTab === m.id ? 'active' : ''}" onclick="switchTab('${m.id}'); toggleDotsMenu(false);">
-      <span>${m.label} ${m.id === 'notif' ? `<span class="badge b-info">${unreadCount}</span>` : ''}</span>
+      <span>${m.label}</span>
       <span>›</span>
     </button>
   `).join('');
@@ -1152,33 +1475,214 @@ window.switchTab = function(id) {
 function renderApp() {
   const u = currentUser();
   if (!u) return;
+  pruneExpiredData(false);
+  updateHeaderNotifBadge();
   const container = document.getElementById('tabContent');
-  if (activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
+  if (activeTab === 'home') container.innerHTML = renderBestOfWeekHomeTab(u);
+  else if (activeTab === 'dash') container.innerHTML = renderDashboardTab(u);
   else if (activeTab === 'today_task') container.innerHTML = renderTodayTaskTab(u);
   else if (activeTab === 'assign') container.innerHTML = renderCustomizeAssignTab(u);
   else if (activeTab === 'targets') container.innerHTML = renderTargetPlannerTab(u);
   else if (activeTab === 'hourly') container.innerHTML = renderHourlySalesTab(u);
+  else if (activeTab === 'div_report') container.innerHTML = renderDivisionSaleReportTab(u);
   else if (activeTab === 'attend') container.innerHTML = renderMonthlyAttendanceTab(u);
   else if (activeTab === 'leader') container.innerHTML = renderLeaderboardTab(u);
   else if (activeTab === 'wo') container.innerHTML = renderWeekOffTab(u);
-  else if (activeTab === 'kpi_entry') container.innerHTML = renderDivisionalKpiEntryTab(u);
   else if (activeTab === 'reports') container.innerHTML = renderDateReportsTab(u);
+  else if (activeTab === 'mtd') container.innerHTML = renderMtdTab(u);
   else if (activeTab === 'eod') container.innerHTML = renderEodTab(u);
-  else if (activeTab === 'sales') container.innerHTML = renderSalesTab(u);
   else if (activeTab === 'gyan') container.innerHTML = renderGyanBandhuTab(u);
-  else if (activeTab === 'ai') container.innerHTML = renderAiBuddyTab(u);
+  else if (activeTab === 'ai') container.innerHTML = renderAiDostTab(u);
   else if (activeTab === 'notif') container.innerHTML = renderNotificationsTab(u);
   else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
   else if (activeTab === 'chat') container.innerHTML = renderChatTab(u);
 }
 
-/* ================= TODAY'S TASK (DAILY TARGET + BACKLOG + DAY SALE -> ACHIEVE % -> LEADERBOARD) ================= */
-function getStaffBacklog(staffId) {
+/* ================= HELPER: EXPORT PERMISSIONS (BLOCK SALES ASSOCIATE & CASHIER) ================= */
+function canSaveReportFiles(u) {
+  return Boolean(u) && !['sales_associate', 'cashier'].includes(u.role);
+}
+
+window.exportReportCombined = function(containerId, format, filenameBase) {
+  const u = currentUser();
+  if (!canSaveReportFiles(u)) {
+    alert('Save JPG/PDF option Sales Associate aur Cashier ke liye available nahi hai.');
+    return;
+  }
+  const el = document.getElementById(containerId) || document.getElementById('tabContent');
+  if (!el) return;
+  if (format === 'pdf') { window.print(); return; }
+  const rect = el.getBoundingClientRect();
+  const width = Math.max(960, Math.ceil(rect.width * 1.5));
+  const height = Math.max(640, Math.ceil(el.scrollHeight * 1.5));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.no-print, button, input[type="date"], input[type="month"]').forEach(n => n.remove());
+  const xhtml = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <foreignObject width="100%" height="100%">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:'Segoe UI',sans-serif; color:#0f172a; background:#ffffff; padding:20px;">
+        <style>
+          table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px; }
+          th, td { border:1px solid #0f172a; padding:6px 8px; text-align:center; }
+          th { background:#dbeafe; font-weight:700; }
+          .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+          .card { border:1px solid #cbd5e1; border-radius:8px; padding:10px; }
+        </style>
+        <h2 style="margin-bottom:8px;">${state.storeName || 'RETAIL STORE'} — ${filenameBase}</h2>
+        ${xhtml}
+      </div>
+    </foreignObject>
+  </svg>`;
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0);
+    const a = document.createElement('a');
+    a.download = `${filenameBase}.jpg`;
+    a.href = canvas.toDataURL('image/jpeg', 0.92);
+    a.click();
+  };
+  img.onerror = () => window.print();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+};
+
+/* ================= FRONT INTERFACE: FULL-SCREEN ROTATING "BEST OF THE WEEK" SHOWCASE ================= */
+let spotlightSlideIdx = 0;
+
+window.openSpotlightModal = function() {
+  document.getElementById('spotlightModal').classList.add('open');
+};
+
+window.submitSpotlightPhoto = function() {
+  const u = currentUser();
+  if (!u) return;
+  pruneExpiredData(false);
+  const file = document.getElementById('spotlightFileInp')?.files?.[0];
+  const period = document.getElementById('spotlightPeriodInp')?.value || 'Best of the Week';
+  const remark = (document.getElementById('spotlightRemarkInp')?.value || '').trim();
+
+  if (!file) { alert('Please select a photo.'); return; }
+  if (file.size > 5 * 1024 * 1024) { alert('Maximum photo size 5 MB allowed hai.'); return; }
+  if (!remark) { alert('Please enter remarks.'); return; }
+
   const today = todayStr();
+  const todayUploads = (state.spotlightPosts || []).filter(p => p.date === today).length + (state.pendingSpotlightPosts || []).filter(p => p.date === today).length;
+  if (todayUploads >= 10) { alert('Aaj ke liye maximum 10 photos ki limit poori ho chuki hai.'); return; }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const post = { id: 'SPT-' + Date.now(), date: today, createdAt: Date.now(), period, remark, photo: ev.target.result, authorId: u.id, authorName: u.name };
+    if (u.role === 'manager') {
+      if (!Array.isArray(state.spotlightPosts)) state.spotlightPosts = [];
+      state.spotlightPosts.push(post);
+      addSystemNotification(`🌟 ${u.name} uploaded ${period} photo & remarks!`, 'all');
+    } else {
+      if (!Array.isArray(state.pendingSpotlightPosts)) state.pendingSpotlightPosts = [];
+      state.pendingSpotlightPosts.push(post);
+      addSystemNotification(`📸 Best Photo approval requested by ${u.name}: "${remark}"`, 'MGR-01');
+      alert('Photo Manager/Admin approval ke liye bhej di gayi hai (Notification bar me show hogi).');
+    }
+    saveState();
+    closeModal('spotlightModal');
+    renderApp();
+  };
+  reader.readAsDataURL(file);
+};
+
+window.approveSpotlightPost = function(id) {
+  if (currentUser()?.role !== 'manager') return;
+  const item = (state.pendingSpotlightPosts || []).find(x => x.id === id);
+  if (!item) return;
+  item.createdAt = Date.now();
+  if (!Array.isArray(state.spotlightPosts)) state.spotlightPosts = [];
+  state.spotlightPosts.push(item);
+  state.pendingSpotlightPosts = state.pendingSpotlightPosts.filter(x => x.id !== id);
+  addSystemNotification(`✅ Approved Best Photo by ${item.authorName}!`, 'all');
+  saveState();
+  renderApp();
+};
+
+window.rejectSpotlightPost = function(id) {
+  if (currentUser()?.role !== 'manager') return;
+  state.pendingSpotlightPosts = (state.pendingSpotlightPosts || []).filter(x => x.id !== id);
+  saveState();
+  renderApp();
+};
+
+window.setSpotlightSlide = function(idx) {
+  const posts = state.spotlightPosts || [];
+  if (!posts.length) return;
+  spotlightSlideIdx = (idx + posts.length) % posts.length;
+  renderApp();
+};
+
+setInterval(() => {
+  if (activeTab === 'home' && (state.spotlightPosts || []).length > 1) {
+    spotlightSlideIdx = (spotlightSlideIdx + 1) % state.spotlightPosts.length;
+    renderApp();
+  }
+}, 4500);
+
+function renderBestOfWeekHomeTab() {
+  const posts = state.spotlightPosts || [];
+  const activePost = posts.length ? posts[spotlightSlideIdx % posts.length] : null;
+
+  return `
+    <div class="best-week-hero">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <span style="font-size:18px; font-weight:900;">🌟 Best of the Week</span>
+          <span class="badge b-info" style="margin-left:8px;">${posts.length} Photo${posts.length === 1 ? '' : 's'} Rotating</span>
+        </div>
+        <div class="row">
+          ${posts.length > 1 ? `
+            <button class="btn-ghost btn-sm" onclick="setSpotlightSlide(${spotlightSlideIdx - 1})">◀ Prev</button>
+            <button class="btn-ghost btn-sm" onclick="setSpotlightSlide(${spotlightSlideIdx + 1})">Next ▶</button>
+          ` : ''}
+          <button class="btn-primary btn-sm" onclick="openSpotlightModal()">📸 Upload Photo & Remarks</button>
+        </div>
+      </div>
+
+      ${activePost ? `
+        <div class="best-week-stage">
+          <img src="${activePost.photo}" class="best-week-photo" alt="Best of the Week" />
+        </div>
+        <div class="best-week-caption">
+          <span class="badge b-ok" style="margin-bottom:6px;">${activePost.period || 'Best of the Week'}</span>
+          <div class="best-week-remark-text">"${activePost.remark}"</div>
+          <div class="kpi-sub" style="margin-top:6px;">Uploaded by <strong>${activePost.authorName}</strong> • ${activePost.date} • Auto-deletes after 72h</div>
+          ${posts.length > 1 ? `
+            <div class="best-week-dots">
+              ${posts.map((_, i) => `<span class="bw-dot ${(spotlightSlideIdx % posts.length) === i ? 'active' : ''}" onclick="setSpotlightSlide(${i})"></span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : `
+        <div class="best-week-stage" style="flex-direction:column; padding:24px; text-align:center;">
+          <div style="font-size:52px; margin-bottom:10px;">🏆📸✨</div>
+          <h3 style="margin-bottom:6px;">Best of the Week Showcase</h3>
+          <p class="kpi-sub" style="max-width:440px; margin-bottom:14px;">
+            Yahan upload ki gayi sabhi photos full-screen attractive mode me rotate hoti rahengi (72h validity, max 10 photos/day, up to 5 MB).
+          </p>
+          <button class="btn-primary" onclick="openSpotlightModal()">📸 Upload First Photo & Remarks</button>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+/* ================= LIVE DASHBOARD (INSIDE MENU — HIGHEST ACHIEVE% TOP, INLINE TOP 3 HIGHLIGHT, NO EXTRA ROW/COL) ================= */
+function getStaffBacklog(staffId, refDate = todayStr()) {
   let backlog = 0;
   const pastDates = new Set();
   (state.salesEntries || []).forEach(e => {
-    if (e.staffId === staffId && e.date && e.date < today) pastDates.add(e.date);
+    if (e.staffId === staffId && e.date && e.date < refDate) pastDates.add(e.date);
   });
   const s = state.staff.find(x => x.id === staffId);
   const dailyBase = Number(s?.dailyTarget || 0);
@@ -1189,137 +1693,60 @@ function getStaffBacklog(staffId) {
   return backlog;
 }
 
-function getStaffTodaySale(staffId) {
-  const today = todayStr();
+function getStaffSaleOnDate(staffId, dt = todayStr()) {
   return (state.salesEntries || [])
-    .filter(e => e.staffId === staffId && e.date === today)
+    .filter(e => e.staffId === staffId && e.date === dt)
     .reduce((a, b) => a + Number(b.amount || 0), 0);
 }
 
-function renderTodayTaskTab(u) {
-  const today = todayStr();
-  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  return `
-    <div class="card">
-      <div class="card-title">
-        <span>🎯 Today's Task & Daily Sales Target (${today})</span>
-        <span class="badge b-info">Includes Carry-Forward Backlog</span>
-      </div>
-      <p class="kpi-sub">Har staff ka daily target (backlog sahit) yahan show hota hai. Day sale put karte hi Achieve % aur Leaderboard turant update hota hai.</p>
-      <div class="table-wrap mt-12">
-        <table>
-          <thead>
-            <tr>
-              <th>Staff</th>
-              <th>Role & Dept</th>
-              <th>Daily Target</th>
-              <th>Backlog</th>
-              <th>Total Target</th>
-              <th>Day Sale (₹)</th>
-              <th>Achieve %</th>
-              <th>Put Day Sale</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${list.map(s => {
-              const baseT = Number(s.dailyTarget || 0);
-              const backlog = getStaffBacklog(s.id);
-              const totalT = baseT + backlog;
-              const daySale = getStaffTodaySale(s.id);
-              const achPct = totalT > 0 ? ((daySale / totalT) * 100).toFixed(1) : '0.0';
-              const canEdit = u.role === 'manager' || u.role === 'team_leader' || u.role === 'head_cashier' || u.id === s.id;
-              return `
-                <tr>
-                  <td><strong>${s.name}</strong><div class="kpi-sub">${s.id}</div></td>
-                  <td>${ROLE_LABELS[s.role] || s.role} • ${s.division}</td>
-                  <td>₹${baseT.toLocaleString('en-IN')}</td>
-                  <td>₹${backlog.toLocaleString('en-IN')}</td>
-                  <td><strong>₹${totalT.toLocaleString('en-IN')}</strong></td>
-                  <td><strong style="color:var(--success);">₹${daySale.toLocaleString('en-IN')}</strong></td>
-                  <td><span class="badge ${Number(achPct) >= 100 ? 'b-ok' : 'b-pend'}">${achPct}%</span></td>
-                  <td>
-                    ${canEdit ? `
-                      <div class="row" style="gap:6px;">
-                        <input type="number" id="ttSaleInp_${s.id}" value="${daySale || ''}" placeholder="₹ Sale" style="width:110px;" />
-                        <button class="btn-success btn-sm" onclick="saveTodayTaskSale('${s.id}')">Update</button>
-                      </div>
-                    ` : '<span class="kpi-sub">View Only</span>'}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
+function getStaffTodaySale(staffId) {
+  return getStaffSaleOnDate(staffId, todayStr());
 }
 
-window.saveTodayTaskSale = function(staffId) {
-  const val = Number(document.getElementById('ttSaleInp_' + staffId)?.value || 0);
-  if (val < 0) return;
-  const today = todayStr();
-  state.salesEntries = (state.salesEntries || []).filter(e => !(e.staffId === staffId && e.date === today));
-  state.salesEntries.push({
-    id: 'SAL-' + Date.now(),
-    date: today,
-    staffId,
-    amount: val,
-    status: 'verified',
-    updatedBy: currentUser().name
-  });
-  const st = state.staff.find(x => x.id === staffId);
-  addSystemNotification(`🎯 ${st?.name || staffId} updated Day Sale to ₹${val.toLocaleString('en-IN')}; Leaderboard updated.`, 'all');
-  saveState();
-  renderApp();
-};
+function renderDashboardTab(u) {
+  const tracked = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const calc = computeTargetBreakdown();
+  const todayEod = state.eodReports.find(r => r.date === todayStr());
+  const todaySale = todayEod ? Object.values(todayEod.divisions || {}).reduce((a, b) => a + Number(b || 0), 0) : 0;
 
-/* ================= LEADERBOARD (ATTENDANCE + DAILY SALE RANKING, NO EXP) ================= */
-function renderLeaderboardTab() {
-  const ym = todayStr().slice(0, 7);
-  const ranked = state.staff
-    .filter(s => s.status === 'active' && s.role !== 'manager')
+  const rankedByAchieve = tracked
     .map(s => {
-      const att = computeMonthlyAttendanceForStaff(s, ym);
-      const totalTrackedDays = Math.max(1, att.presentDays + att.absentDays);
-      const attPct = Number(((att.presentDays / totalTrackedDays) * 100).toFixed(1));
-      const totalTarget = Number(s.dailyTarget || 0) + getStaffBacklog(s.id);
-      const daySale = getStaffTodaySale(s.id);
-      const achievePct = totalTarget > 0 ? Number(((daySale / totalTarget) * 100).toFixed(1)) : 0;
-      const combinedScore = Number(((attPct * 0.4) + (achievePct * 0.6)).toFixed(1));
-      return { ...s, presentDays: att.presentDays, attPct, daySale, totalTarget, achievePct, combinedScore };
+      const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id);
+      const sale = getStaffTodaySale(s.id);
+      const achNum = totalT > 0 ? Number(((sale / totalT) * 100).toFixed(1)) : 0;
+      return { ...s, totalT, sale, achNum };
     })
-    .sort((a, b) => b.combinedScore - a.combinedScore || b.daySale - a.daySale);
+    .sort((a, b) => b.achNum - a.achNum || b.sale - a.sale);
 
   return `
-    <div class="card">
+    <div class="grid grid-4">
+      <div class="card"><div class="kpi-sub">Store Monthly Target</div><div class="kpi-val" style="color:var(--primary);">₹${calc.storeTarget.toLocaleString('en-IN')}</div><div class="kpi-sub">Monthly Store Target</div></div>
+      <div class="card"><div class="kpi-sub">Today's Store Sale</div><div class="kpi-val" style="color:var(--success);">₹${todaySale.toLocaleString('en-IN')}</div><div class="kpi-sub">${todayStr()}</div></div>
+      <div class="card"><div class="kpi-sub">Active Team Members</div><div class="kpi-val">${tracked.length}</div><div class="kpi-sub">Direct Cloud Synced</div></div>
+      <div class="card"><div class="kpi-sub">My Monthly Target</div><div class="kpi-val">₹${Number(u.monthlyTarget || 0).toLocaleString('en-IN')}</div><div class="kpi-sub">${u.division} • ${ROLE_LABELS[u.role] || u.role}</div></div>
+    </div>
+
+    <div class="card mt-16">
       <div class="card-title">
-        <span>🏆 Staff Leaderboard (Attendance & Daily Sale Ranking)</span>
-        <span class="badge b-ok">Live Ranking</span>
+        <span>📊 Live Dashboard — Highest Achieve % Serial Wise</span>
+        <div class="row">
+          <button class="btn-ghost btn-sm" onclick="switchTab('today_task')">🎯 Today's Task</button>
+          <button class="btn-primary btn-sm" onclick="switchTab('home')">🌟 Best of the Week</button>
+        </div>
       </div>
+
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Staff</th>
-              <th>Dept & Role</th>
-              <th>Attendance</th>
-              <th>Day Sale</th>
-              <th>Target Achieve %</th>
-              <th>Overall Score</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Sl.</th><th>Staff</th><th>Dept & Role</th><th>Total Daily Target (Incl. Backlog)</th><th>Day Sale</th><th>Achieve %</th></tr></thead>
           <tbody>
-            ${ranked.map((s, i) => `
-              <tr>
-                <td><strong>#${i + 1}</strong></td>
-                <td><strong>${s.name}</strong><div class="kpi-sub">${s.id}</div></td>
+            ${rankedByAchieve.map((s, i) => `
+              <tr class="${i < 3 ? 'top-row-' + (i + 1) : ''}">
+                <td><strong>${i === 0 ? '🥇 1' : i === 1 ? '🥈 2' : i === 2 ? '🥉 3' : i + 1}</strong></td>
+                <td><strong>${s.name}</strong> <span class="kpi-sub">(${s.id})</span></td>
                 <td>${s.division} • ${ROLE_LABELS[s.role] || s.role}</td>
-                <td>${s.presentDays} Days (${s.attPct}%)</td>
-                <td>₹${s.daySale.toLocaleString('en-IN')}</td>
-                <td><span class="badge ${s.achievePct >= 100 ? 'b-ok' : 'b-info'}">${s.achievePct}%</span></td>
-                <td><strong>${s.combinedScore}</strong></td>
+                <td>₹${s.totalT.toLocaleString('en-IN')}</td>
+                <td>₹${s.sale.toLocaleString('en-IN')}</td>
+                <td><span class="badge ${s.achNum>=100?'b-ok':'b-pend'}">${s.achNum.toFixed(1)}%</span></td>
               </tr>
             `).join('')}
           </tbody>
@@ -1329,19 +1756,440 @@ function renderLeaderboardTab() {
   `;
 }
 
-/* ================= CUSTOMIZE ASSIGN + REMINDERS (TONE + VIBRATION) + TASK COMPLETION ================= */
+/* ================= TODAY'S TASK (DATE-WISE AUTO FROM EOD + STAFF SALE/GOOGLE REVIEW/GROOMING 1-5 WITH MGR APPROVAL) ================= */
+let todayTaskDate = todayStr();
+window.setTodayTaskDate = v => { todayTaskDate = v; renderApp(); };
+
+function getDivisionDailyData(dt) {
+  const calc = computeTargetBreakdown();
+  const eod = (state.eodReports || []).find(r => r.date === dt);
+  const ov = state.dailyDivisionOverrides?.[dt] || {};
+  const rows = DIVISIONS_10.map(div => {
+    const defaultT = Math.round((calc.divTargets[div] || 0) / 30);
+    const target = ov[div]?.target !== undefined ? Number(ov[div].target) : defaultT;
+    const achieve = ov[div]?.achieve !== undefined ? Number(ov[div].achieve) : Number(eod?.divisions?.[div] || 0);
+    return { div, target, achieve };
+  });
+  const totalTarget = rows.reduce((a, b) => a + b.target, 0);
+  const totalAchieve = rows.reduce((a, b) => a + b.achieve, 0);
+  return rows.map(r => {
+    const backlog = Math.max(0, r.target - r.achieve);
+    const achPct = r.target > 0 ? ((r.achieve / r.target) * 100).toFixed(1) : '0.0';
+    const contPct = totalAchieve > 0 ? ((r.achieve / totalAchieve) * 100).toFixed(1) : (totalTarget > 0 ? ((r.target / totalTarget) * 100).toFixed(1) : '0.0');
+    return { ...r, backlog, achPct, contPct };
+  });
+}
+
+function getApprovedStaffTaskMetrics(staffId, dt) {
+  const rec = state.dailyStaffTaskSubmissions?.[dt]?.[staffId];
+  if (rec) return rec;
+  return {
+    sale: getStaffSaleOnDate(staffId, dt),
+    googleReview: Number(state.leaderboardMetrics?.[dt]?.[staffId]?.googleReview || 0),
+    grooming: Number(state.leaderboardMetrics?.[dt]?.[staffId]?.grooming || 0),
+    locked: false
+  };
+}
+
+function renderTodayTaskTab(u) {
+  const dt = todayTaskDate || todayStr();
+  const isMgr = u.role === 'manager';
+  const canDirectUpdate = ['manager', 'team_leader', 'head_cashier'].includes(u.role);
+  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const divRows = getDivisionDailyData(dt);
+  const eod = (state.eodReports || []).find(r => r.date === dt) || {};
+  const eodDivs = eod.divisions || {};
+  const eodTotalSale = Object.values(eodDivs).reduce((a, b) => a + Number(b || 0), 0);
+  const memos = Number(eod.memos || 0);
+  const footfall = Number(eod.footfall || 0);
+  const units = Number(eod.units || 0);
+  const kpiT = state.dailyKpiTargets?.[dt] || { footfall: 0, bills: 0, units: 0, conversion: 0, abv: 0, upt: 0, asp: 0 };
+  const kpiA = {
+    footfall,
+    bills: memos,
+    units,
+    conversion: footfall > 0 ? Number(((memos / footfall) * 100).toFixed(1)) : 0,
+    abv: memos > 0 ? Math.round(eodTotalSale / memos) : 0,
+    upt: memos > 0 ? Number((units / memos).toFixed(2)) : 0,
+    asp: units > 0 ? Math.round(eodTotalSale / units) : 0
+  };
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>🎯 Today's Task (${dt})</span>
+        <div class="row">
+          <span class="badge b-info">Auto-Updated from EOD Report</span>
+          <input type="date" value="${dt}" onchange="setTodayTaskDate(this.value)" style="width:auto;" />
+        </div>
+      </div>
+
+      <h4 style="margin:10px 0 8px;">👥 Staff Daily Task, Sale, Google Review & Grooming (1–5)</h4>
+      <p class="kpi-sub" style="margin-bottom:8px;">
+        • Staff ek baar submit karne ke baad dobara update sirf Manager/Admin approval ke baad hi kar payenge • TL, HC aur Manager/Admin direct update kar sakte hain • Yahi data Leaderboard (Daily & Monthly) me tally hota hai.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff</th>
+              <th>Target (Incl. Backlog)</th>
+              <th>Day Sale (₹)</th>
+              <th>Achieve %</th>
+              <th>Google Review (Qty)</th>
+              <th>Grooming (1–5)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(s => {
+              const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, dt);
+              const sub = getApprovedStaffTaskMetrics(s.id, dt);
+              const sale = Number(sub.sale || 0);
+              const achPct = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
+              const isSelf = u.id === s.id;
+              const isLockedForSelf = isSelf && !canDirectUpdate && Boolean(sub.locked);
+              const canEditRow = canDirectUpdate || (isSelf && !isLockedForSelf);
+
+              return `
+                <tr>
+                  <td><strong>${s.name}</strong><div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div></td>
+                  <td>₹${totalT.toLocaleString('en-IN')}</td>
+                  <td>${canEditRow ? `<input type="number" id="ttSaleInp_${s.id}" value="${sale || ''}" placeholder="0" style="width:105px;" />` : `<strong>₹${sale.toLocaleString('en-IN')}</strong>`}</td>
+                  <td><span class="badge ${Number(achPct)>=100?'b-ok':'b-pend'}">${achPct}%</span></td>
+                  <td>${canEditRow ? `<input type="number" id="ttGrevInp_${s.id}" value="${sub.googleReview || ''}" placeholder="0" style="width:75px;" />` : sub.googleReview}</td>
+                  <td>${canEditRow ? `<input type="number" min="1" max="5" id="ttGroomInp_${s.id}" value="${sub.grooming || ''}" placeholder="1-5" style="width:75px;" />` : `${sub.grooming}/5`}</td>
+                  <td>
+                    ${canEditRow
+                      ? `<button class="btn-success btn-sm" onclick="submitStaffTodayTaskReport('${s.id}', '${dt}')">Submit</button>`
+                      : (isLockedForSelf
+                          ? `<button class="btn-warning btn-sm" onclick="requestStaffTaskReedit('${s.id}', '${dt}')">🔒 Request Re-Edit</button>`
+                          : '<span class="kpi-sub">Submitted</span>')}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <h4 style="margin:18px 0 8px;">🏬 Date-Wise Division Target / Achieve (From EOD) / Cont.% / Backlog (${dt})</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Division</th>
+              <th>Target (₹)</th>
+              <th>Achieve (₹)</th>
+              <th>Achieve %</th>
+              <th>Cont. %</th>
+              <th>Backlog (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${divRows.map(r => `
+              <tr>
+                <td><strong>${r.div}</strong></td>
+                <td>${isMgr ? `<input type="number" class="tt-div-t" data-div="${r.div}" value="${r.target}" style="width:115px;" />` : `₹${r.target.toLocaleString('en-IN')}`}</td>
+                <td><strong>₹${r.achieve.toLocaleString('en-IN')}</strong></td>
+                <td><span class="badge ${Number(r.achPct)>=100?'b-ok':'b-info'}">${r.achPct}%</span></td>
+                <td>${r.contPct}%</td>
+                <td style="color:${r.backlog>0?'var(--danger)':'var(--success)'}; font-weight:700;">₹${r.backlog.toLocaleString('en-IN')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${isMgr ? `<div class="row mt-8" style="justify-content:flex-end;"><button class="btn-primary btn-sm" onclick="saveTodayTaskDivTargets('${dt}')">💾 Save Division Targets</button></div>` : ''}
+
+      <h4 style="margin:18px 0 8px;">📊 Store KPI Target & Achieve (From EOD — ${dt})</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>KPI Metric</th><th>Target</th><th>Achieve (Auto EOD)</th><th>Achieve %</th></tr></thead>
+          <tbody>
+            ${[
+              ['footfall', 'Store Footfall'],
+              ['bills', 'Cash Memos (Bills)'],
+              ['units', 'Sold Quantity (Units)'],
+              ['conversion', 'Conversion %'],
+              ['abv', 'ABV (₹)'],
+              ['upt', 'UPT'],
+              ['asp', 'ASP (₹)']
+            ].map(([key, label]) => {
+              const tv = Number(kpiT[key] || 0);
+              const av = Number(kpiA[key] || 0);
+              const pct = tv > 0 ? ((av / tv) * 100).toFixed(1) : '0.0';
+              return `
+                <tr>
+                  <td><strong>${label}</strong></td>
+                  <td>${isMgr ? `<input type="number" step="0.01" id="ttKpiT_${key}" value="${tv || ''}" placeholder="0" style="width:115px;" />` : tv}</td>
+                  <td><strong>${av}</strong></td>
+                  <td><span class="badge ${Number(pct)>=100?'b-ok':'b-pend'}">${pct}%</span></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${isMgr ? `<div class="row mt-8" style="justify-content:flex-end;"><button class="btn-success btn-sm" onclick="saveTodayTaskKpiTargets('${dt}')">💾 Save KPI Targets</button></div>` : ''}
+    </div>
+  `;
+}
+
+window.submitStaffTodayTaskReport = function(staffId, dt) {
+  const u = currentUser();
+  if (!u) return;
+  const canDirectUpdate = ['manager', 'team_leader', 'head_cashier'].includes(u.role);
+  const existing = state.dailyStaffTaskSubmissions?.[dt]?.[staffId];
+  if (!canDirectUpdate && u.id === staffId && existing?.locked) {
+    alert('Aap ek baar submit kar chuke hain. Dobara update ke liye Manager/Admin approval zaroori hai.');
+    return;
+  }
+
+  const sale = Number(document.getElementById('ttSaleInp_' + staffId)?.value || 0);
+  const googleReview = Number(document.getElementById('ttGrevInp_' + staffId)?.value || 0);
+  const grooming = Math.min(5, Math.max(0, Number(document.getElementById('ttGroomInp_' + staffId)?.value || 0)));
+
+  if (!state.dailyStaffTaskSubmissions) state.dailyStaffTaskSubmissions = {};
+  if (!state.dailyStaffTaskSubmissions[dt]) state.dailyStaffTaskSubmissions[dt] = {};
+  state.dailyStaffTaskSubmissions[dt][staffId] = {
+    sale,
+    googleReview,
+    grooming,
+    locked: !canDirectUpdate,
+    updatedBy: u.name
+  };
+
+  state.salesEntries = (state.salesEntries || []).filter(e => !(e.staffId === staffId && e.date === dt));
+  state.salesEntries.push({ id: 'SAL-' + Date.now(), date: dt, staffId, amount: sale, status: 'verified', updatedBy: u.name });
+
+  if (!state.leaderboardMetrics) state.leaderboardMetrics = {};
+  if (!state.leaderboardMetrics[dt]) state.leaderboardMetrics[dt] = {};
+  state.leaderboardMetrics[dt][staffId] = { googleReview, grooming };
+
+  const st = state.staff.find(x => x.id === staffId);
+  addSystemNotification(`🎯 ${st?.name || staffId} task report submitted (${dt}): Sale ₹${sale.toLocaleString('en-IN')}, Reviews ${googleReview}, Grooming ${grooming}/5.`, 'all');
+  saveState();
+  renderApp();
+};
+
+window.requestStaffTaskReedit = function(staffId, dt) {
+  const u = currentUser();
+  if (!u) return;
+  if (!Array.isArray(state.pendingStaffTaskUpdates)) state.pendingStaffTaskUpdates = [];
+  const exists = state.pendingStaffTaskUpdates.some(x => x.staffId === staffId && x.date === dt);
+  if (exists) { alert('Aapki re-edit approval request pehle se Manager ko bheji ja chuki hai.'); return; }
+  const reqId = 'TRQ-' + Date.now();
+  state.pendingStaffTaskUpdates.push({ id: reqId, staffId, staffName: u.name, date: dt });
+  addSystemNotification(`🔓 Re-Edit Approval Request: ${u.name} wants to update Today's Task report for ${dt}.`, 'MGR-01');
+  saveState();
+  alert('Manager/Admin approval ke liye request bhej di gayi hai (Notifications me show hogi).');
+  renderApp();
+};
+
+window.approveStaffTaskReedit = function(reqId) {
+  if (currentUser()?.role !== 'manager') return;
+  const req = (state.pendingStaffTaskUpdates || []).find(x => x.id === reqId);
+  if (!req) return;
+  if (state.dailyStaffTaskSubmissions?.[req.date]?.[req.staffId]) {
+    state.dailyStaffTaskSubmissions[req.date][req.staffId].locked = false;
+  }
+  state.pendingStaffTaskUpdates = state.pendingStaffTaskUpdates.filter(x => x.id !== reqId);
+  addSystemNotification(`✅ Manager unlocked Today's Task re-edit for ${req.staffName} (${req.date}).`, req.staffId);
+  saveState();
+  renderApp();
+};
+
+window.saveTodayTaskDivTargets = function(dt) {
+  if (currentUser()?.role !== 'manager') return;
+  if (!state.dailyDivisionOverrides) state.dailyDivisionOverrides = {};
+  if (!state.dailyDivisionOverrides[dt]) state.dailyDivisionOverrides[dt] = {};
+  document.querySelectorAll('.tt-div-t').forEach(inp => {
+    const div = inp.getAttribute('data-div');
+    if (!state.dailyDivisionOverrides[dt][div]) state.dailyDivisionOverrides[dt][div] = {};
+    state.dailyDivisionOverrides[dt][div].target = Number(inp.value || 0);
+  });
+  saveState();
+  alert('Division targets saved!');
+  renderApp();
+};
+
+window.saveTodayTaskKpiTargets = function(dt) {
+  if (currentUser()?.role !== 'manager') return;
+  if (!state.dailyKpiTargets) state.dailyKpiTargets = {};
+  const keys = ['footfall', 'bills', 'units', 'conversion', 'abv', 'upt', 'asp'];
+  const tObj = {};
+  keys.forEach(k => { tObj[k] = Number(document.getElementById('ttKpiT_' + k)?.value || 0); });
+  state.dailyKpiTargets[dt] = tObj;
+  saveState();
+  alert('Store KPI targets saved!');
+  renderApp();
+};
+
+/* ================= DIVISION SALE REPORT (ONLY DIVISIONAL TARGET VS ACHIEVE — STAFF & KPI REMOVED) ================= */
+let divReportDate = todayStr();
+window.setDivReportDate = v => { divReportDate = v; renderApp(); };
+
+function renderDivisionSaleReportTab(u) {
+  const dt = divReportDate || todayStr();
+  const canEditAchieve = u.role === 'manager' || u.role === 'head_cashier';
+  const canExport = canSaveReportFiles(u);
+  const divRows = getDivisionDailyData(dt);
+
+  return `
+    <div class="card" id="divisionReportExportWrap">
+      <div class="card-title">
+        <span>🏬 Division Sale Report (${dt})</span>
+        <div class="row no-print">
+          <input type="date" value="${dt}" onchange="setDivReportDate(this.value)" style="width:auto;" />
+          ${canExport ? `
+            <button class="btn-primary btn-sm" onclick="exportReportCombined('divisionReportExportWrap', 'jpg', 'Division-Sale-Report-${dt}')">🖼️ Save JPG</button>
+            <button class="btn-success btn-sm" onclick="exportReportCombined('divisionReportExportWrap', 'pdf', 'Division-Sale-Report-${dt}')">📄 Save PDF</button>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Division</th><th>Target (₹)</th><th>Achieve (₹)</th><th>Achieve %</th><th>Cont. %</th><th>Backlog (₹)</th></tr></thead>
+          <tbody>
+            ${divRows.map(r => `
+              <tr>
+                <td><strong>${r.div}</strong></td>
+                <td>₹${r.target.toLocaleString('en-IN')}</td>
+                <td>${canEditAchieve ? `<input type="number" class="dsr-div-ach" data-div="${r.div}" value="${r.achieve}" style="width:120px;" />` : `<strong>₹${r.achieve.toLocaleString('en-IN')}</strong>`}</td>
+                <td><span class="badge ${Number(r.achPct)>=100?'b-ok':'b-info'}">${r.achPct}%</span></td>
+                <td>${r.contPct}%</td>
+                <td>₹${r.backlog.toLocaleString('en-IN')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      ${canEditAchieve ? `
+        <div class="row mt-12 no-print" style="justify-content:flex-end;">
+          <button class="btn-success" onclick="saveDivisionSaleReportAchieve('${dt}')">💾 Update Division Achieve</button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.saveDivisionSaleReportAchieve = function(dt) {
+  const u = currentUser();
+  if (!u || !['manager', 'head_cashier'].includes(u.role)) return;
+  if (!state.dailyDivisionOverrides) state.dailyDivisionOverrides = {};
+  if (!state.dailyDivisionOverrides[dt]) state.dailyDivisionOverrides[dt] = {};
+  document.querySelectorAll('.dsr-div-ach').forEach(inp => {
+    const div = inp.getAttribute('data-div');
+    if (!state.dailyDivisionOverrides[dt][div]) state.dailyDivisionOverrides[dt][div] = {};
+    state.dailyDivisionOverrides[dt][div].achieve = Number(inp.value || 0);
+  });
+  addSystemNotification(`🏬 ${u.name} updated Division Sale Achieve for ${dt}.`, 'all');
+  saveState();
+  alert('Division Achieve updated!');
+  renderApp();
+};
+
+/* ================= STAFF LEADERBOARD (READ-ONLY RANKING FROM TODAY'S TASK — CUSTOMER & MANUAL INPUTS REMOVED) ================= */
+let leaderboardMode = 'daily';
+window.setLeaderboardMode = m => { leaderboardMode = m; renderApp(); };
+
+function renderLeaderboardTab() {
+  const today = todayStr();
+  const ym = today.slice(0, 7);
+
+  const ranked = state.staff
+    .filter(s => s.status === 'active' && s.role !== 'manager')
+    .map(s => {
+      const att = computeMonthlyAttendanceForStaff(s, ym);
+      const totalTrackedDays = Math.max(1, att.presentDays + att.absentDays);
+      const attPct = Number(((att.presentDays / totalTrackedDays) * 100).toFixed(1));
+
+      let saleVal = 0, targetVal = 0, gRev = 0, groom = 0;
+      if (leaderboardMode === 'daily') {
+        targetVal = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, today);
+        const sub = getApprovedStaffTaskMetrics(s.id, today);
+        saleVal = Number(sub.sale || 0);
+        gRev = Number(sub.googleReview || 0);
+        groom = Number(sub.grooming || 0);
+      } else {
+        targetVal = Number(s.monthlyTarget || 0);
+        saleVal = (state.salesEntries || []).filter(e => e.staffId === s.id && String(e.date || '').startsWith(ym)).reduce((a, b) => a + Number(b.amount || 0), 0);
+        const monthDates = Object.keys(state.dailyStaffTaskSubmissions || {}).filter(d => d.startsWith(ym));
+        let groomSum = 0, groomDays = 0;
+        monthDates.forEach(d => {
+          const rec = state.dailyStaffTaskSubmissions[d]?.[s.id];
+          if (rec) {
+            gRev += Number(rec.googleReview || 0);
+            if (Number(rec.grooming || 0) > 0) { groomSum += Number(rec.grooming); groomDays++; }
+          }
+        });
+        groom = groomDays > 0 ? Number((groomSum / groomDays).toFixed(1)) : 0;
+      }
+
+      const achievePct = targetVal > 0 ? Number(((saleVal / targetVal) * 100).toFixed(1)) : 0;
+      const overallScore = Number((
+        (achievePct * 0.45) +
+        (attPct * 0.25) +
+        (Math.min(100, gRev * 10) * 0.15) +
+        (Math.min(100, groom * 20) * 0.15)
+      ).toFixed(1));
+
+      return { ...s, presentDays: att.presentDays, attPct, saleVal, targetVal, achievePct, gRev, groom, overallScore };
+    })
+    .sort((a, b) => b.overallScore - a.overallScore || b.achievePct - a.achievePct || b.saleVal - a.saleVal);
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Staff Leaderboard (${leaderboardMode === 'daily' ? 'Daily Basis: ' + today : 'Monthly Basis: ' + ym})</span>
+        <div class="row">
+          <button class="${leaderboardMode==='daily'?'btn-primary':'btn-ghost'} btn-sm" onclick="setLeaderboardMode('daily')">📅 Daily Basis</button>
+          <button class="${leaderboardMode==='monthly'?'btn-primary':'btn-ghost'} btn-sm" onclick="setLeaderboardMode('monthly')">🗓️ Monthly Basis</button>
+        </div>
+      </div>
+      <p class="kpi-sub" style="margin-bottom:10px;">Sale, Google Review aur Grooming points (1–5) sirf Today's Task tab se update hokar yahan daily aur monthly tally hote hain.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Staff</th>
+              <th>Sale (₹) & Achieve%</th>
+              <th>Attendance</th>
+              <th>Google Review (Qty)</th>
+              <th>Grooming (1–5)</th>
+              <th>Overall Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ranked.map((s, i) => `
+              <tr class="${i < 3 ? 'top-row-' + (i + 1) : ''}">
+                <td><strong>${i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : '#' + (i + 1)}</strong></td>
+                <td><strong>${s.name}</strong><div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div></td>
+                <td>₹${s.saleVal.toLocaleString('en-IN')} <span class="badge ${s.achievePct>=100?'b-ok':'b-info'}">${s.achievePct}%</span></td>
+                <td>${s.presentDays}d (${s.attPct}%)</td>
+                <td><strong>${s.gRev}</strong></td>
+                <td><strong>${s.groom} / 5</strong></td>
+                <td><strong>${s.overallScore}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ================= CUSTOMIZE ASSIGN + REMINDERS (48H AUTO-DELETE) ================= */
 function getAllowedAssignTargetsForUser(assigner) {
   const active = state.staff.filter(s => s.status === 'active');
-  if (assigner.role === 'manager') {
-    return active.filter(s => s.id !== assigner.id);
-  }
-  if (assigner.role === 'team_leader') {
-    return active.filter(s => s.role === 'sales_associate' || s.role === 'cashier');
-  }
-  if (assigner.role === 'head_cashier') {
-    return active.filter(s => s.role !== 'manager' && s.id !== assigner.id);
-  }
-  // Staff (sales_associate / cashier) can assign to peers
+  if (assigner.role === 'manager') return active.filter(s => s.id !== assigner.id);
+  if (assigner.role === 'team_leader') return active.filter(s => s.role === 'sales_associate' || s.role === 'cashier');
+  if (assigner.role === 'head_cashier') return active.filter(s => s.role !== 'manager' && s.id !== assigner.id);
   return active.filter(s => s.id !== assigner.id && s.role !== 'manager');
 }
 
@@ -1401,14 +2249,14 @@ function renderCustomizeAssignTab(u) {
     <div class="card">
       <div class="card-title">
         <span>📌 Customize Task Assign & Reminders</span>
-        <button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign New Task</button>
+        <div class="row">
+          <span class="badge b-info">Auto-deletes after 48 hours</span>
+          <button class="btn-primary btn-sm" onclick="openAssignTaskModal()">➕ Assign New Task</button>
+        </div>
       </div>
-      <p class="kpi-sub">
-        • Manager/Admin kisi bhi Staff, TL ya HC ko assign kar sakta hai &nbsp;• TL sirf Sales Associate ya Cashier ko &nbsp;• HC Manager/Admin ko chhod kar sabko &nbsp;• Staff ek-doosre ko assign kar sakte hain.
-      </p>
 
       <div class="mt-12">
-        ${tasks.length === 0 ? `<p class="kpi-sub">Abhi koi customize task assign nahi hua hai. Upar "Assign New Task" par click karein.</p>` :
+        ${tasks.length === 0 ? `<p class="kpi-sub">Abhi koi active task nahi hai (48h se purane tasks auto-clean ho chuke hain).</p>` :
           tasks.map(t => {
             const targetStaff = state.staff.find(s => s.id === t.targetId);
             const targetName = t.targetType === 'all' ? 'All Staff' : (targetStaff ? `${targetStaff.name} (${ROLE_LABELS[targetStaff.role]})` : t.targetId);
@@ -1452,148 +2300,13 @@ window.inspectTaskProof = function(taskId) {
   document.getElementById('inspectModal').classList.add('open');
 };
 
-/* ================= DATE-WISE REPORT SECTION (DIVISIONAL SALE REPORT & STORE KPI REPORT) ================= */
+/* ================= DATE-WISE REPORTS (NON-EDITABLE STORE KPI + DIVISIONAL + STAFF SALE REPORT + JPG/PDF) ================= */
 let selectedReportDate = todayStr();
 window.setReportDate = v => { selectedReportDate = v; renderApp(); };
 
-/* ================= DIVISIONAL SALE & STORE KPI ENTRY TAB (ACCESS-CONTROLLED) ================= */
-let kpiEntryDate = todayStr();
-window.setKpiEntryDate = v => { kpiEntryDate = v; renderApp(); };
-
-function renderDivisionalKpiEntryTab(u) {
-  if (!userHasAccess(u, 'kpi_entry')) {
-    return `<div class="card"><h3>🔒 Access Restricted</h3><p class="kpi-sub">Sirf Manager ya jisko Manager ne Custom Access Control se permission di hai wahi Divisional & Store KPI Report fill up kar sakte hain.</p></div>`;
-  }
-  const dt = kpiEntryDate || todayStr();
-  const existing = (state.eodReports || []).find(r => r.date === dt) || {};
-  const existingDivs = existing.divisions || {};
-  const calc = computeTargetBreakdown();
-
-  return `
-    <div class="card">
-      <div class="card-title">
-        <span>📝 Daily Divisional Sale & Store KPI Entry</span>
-        <div class="row">
-          <input type="date" value="${dt}" onchange="setKpiEntryDate(this.value)" style="width:auto;" />
-          <button class="btn-ghost btn-sm" onclick="selectedReportDate='${dt}'; switchTab('reports');">📑 View Full Report</button>
-        </div>
-      </div>
-      <p class="kpi-sub">Yahan date select karke Store Footfall, Bills (Cash Memos), Units Sold aur har Division ka sale fill karein. Save karte hi Date-Wise Reports aur Dashboard automatically update ho jayenge.</p>
-
-      <div class="grid grid-3 mt-12">
-        <div class="form-group">
-          <label>Store Footfall (Walk-ins) *</label>
-          <input type="number" id="kpiInpFootfall" value="${existing.footfall || ''}" placeholder="e.g. 450" oninput="previewDivisionalKpiEntry()" />
-        </div>
-        <div class="form-group">
-          <label>Total Cash Memos (Bills) *</label>
-          <input type="number" id="kpiInpMemos" value="${existing.memos || ''}" placeholder="e.g. 140" oninput="previewDivisionalKpiEntry()" />
-        </div>
-        <div class="form-group">
-          <label>Total Sold Quantity (Units) *</label>
-          <input type="number" id="kpiInpUnits" value="${existing.units || ''}" placeholder="e.g. 310" oninput="previewDivisionalKpiEntry()" />
-        </div>
-      </div>
-
-      <h4 style="margin:12px 0 8px;">🏬 Division-Wise Daily Sale Entry (₹)</h4>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Division</th>
-              <th>Daily Target (₹)</th>
-              <th>Enter Division Sale (₹)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${DIVISIONS_10.map(div => {
-              const dailyT = Math.round((calc.divTargets[div] || 0) / 30);
-              const val = existingDivs[div] !== undefined ? existingDivs[div] : '';
-              return `
-                <tr>
-                  <td><strong>${div}</strong></td>
-                  <td>₹${dailyT.toLocaleString('en-IN')}</td>
-                  <td style="max-width:180px;">
-                    <input type="number" class="kpi-entry-div-inp" data-div="${div}" value="${val}" placeholder="0" oninput="previewDivisionalKpiEntry()" />
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card mt-12" style="background:var(--surface-2);" id="kpiEntryLivePreview">
-        Total Store Sale: <strong>₹0</strong> | Conversion %: <strong>0.0%</strong> | ABV: <strong>₹0</strong> | UPT: <strong>0.00</strong> | ASP: <strong>₹0</strong>
-      </div>
-
-      <div class="row mt-12" style="justify-content:flex-end;">
-        <button class="btn-success" onclick="saveDivisionalKpiEntry()">💾 Save & Update Store KPI & Divisional Report</button>
-      </div>
-    </div>
-  `;
-}
-
-window.previewDivisionalKpiEntry = function() {
-  let totalSale = 0;
-  document.querySelectorAll('.kpi-entry-div-inp').forEach(inp => {
-    totalSale += Number(inp.value || 0);
-  });
-  const ff = Number(document.getElementById('kpiInpFootfall')?.value || 0);
-  const bills = Number(document.getElementById('kpiInpMemos')?.value || 0);
-  const units = Number(document.getElementById('kpiInpUnits')?.value || 0);
-
-  const conv = ff > 0 ? ((bills / ff) * 100).toFixed(1) : '0.0';
-  const abv = bills > 0 ? Math.round(totalSale / bills) : 0;
-  const upt = bills > 0 ? (units / bills).toFixed(2) : '0.00';
-  const asp = units > 0 ? Math.round(totalSale / units) : 0;
-
-  const box = document.getElementById('kpiEntryLivePreview');
-  if (box) {
-    box.innerHTML = `Total Store Sale: <strong>₹${totalSale.toLocaleString('en-IN')}</strong> | Conversion %: <strong>${conv}%</strong> | ABV: <strong>₹${abv}</strong> | UPT: <strong>${upt}</strong> | ASP: <strong>₹${asp}</strong>`;
-  }
-};
-
-window.saveDivisionalKpiEntry = function() {
-  const u = currentUser();
-  if (!userHasAccess(u, 'kpi_entry')) return;
-  const dt = kpiEntryDate || todayStr();
-  const footfall = Number(document.getElementById('kpiInpFootfall')?.value || 0);
-  const memos = Number(document.getElementById('kpiInpMemos')?.value || 0);
-  const units = Number(document.getElementById('kpiInpUnits')?.value || 0);
-
-  const divisions = {};
-  let totalSale = 0;
-  document.querySelectorAll('.kpi-entry-div-inp').forEach(inp => {
-    const val = Number(inp.value || 0);
-    divisions[inp.getAttribute('data-div')] = val;
-    totalSale += val;
-  });
-
-  if (!Array.isArray(state.eodReports)) state.eodReports = [];
-  const idx = state.eodReports.findIndex(r => r.date === dt);
-  const record = {
-    id: idx > -1 ? state.eodReports[idx].id : 'EOD-' + Date.now(),
-    date: dt,
-    memos,
-    footfall,
-    units,
-    divisions,
-    winterSubDepts: idx > -1 ? (state.eodReports[idx].winterSubDepts || {}) : {},
-    submittedBy: u.name
-  };
-  if (idx > -1) state.eodReports[idx] = record;
-  else state.eodReports.push(record);
-
-  addSystemNotification(`📑 ${u.name} updated Divisional Sale & Store KPI Report for ${dt} (Total Sale: ₹${totalSale.toLocaleString('en-IN')}).`, 'all');
-  saveState();
-  selectedReportDate = dt;
-  alert(`Divisional Sale & Store KPI Report saved for ${dt}!`);
-  switchTab('reports');
-};
-
 function renderDateReportsTab(u) {
   const dt = selectedReportDate || todayStr();
+  const canExport = canSaveReportFiles(u);
   const eod = (state.eodReports || []).find(r => r.date === dt);
   const divs = eod?.divisions || {};
   const totalStoreSale = Object.values(divs).reduce((a, b) => a + Number(b || 0), 0);
@@ -1606,23 +2319,38 @@ function renderDateReportsTab(u) {
   const convPct = footfall > 0 ? ((memos / footfall) * 100).toFixed(1) : '0.0';
   const asp = units > 0 ? Math.round(totalStoreSale / units) : 0;
   const calc = computeTargetBreakdown();
+  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
 
   return `
-    <div class="card">
+    <div class="card" id="dateWiseReportExportWrap">
       <div class="card-title">
-        <span>📑 Date-Wise Store & Divisional Report</span>
-        <div class="row">
-          ${userHasAccess(u, 'kpi_entry') ? `<button class="btn-primary btn-sm" onclick="kpiEntryDate='${dt}'; switchTab('kpi_entry');">📝 Fill / Edit Sale & KPI</button>` : ''}
+        <span>📑 Date-Wise Store KPI, Divisional & Staff Sale Report (${dt})</span>
+        <div class="row no-print">
           <input type="date" value="${dt}" onchange="setReportDate(this.value)" style="width:auto;" />
+          ${canExport ? `
+            <button class="btn-primary btn-sm" onclick="exportReportCombined('dateWiseReportExportWrap', 'jpg', 'Date-Wise-Report-${dt}')">🖼️ Save JPG</button>
+            <button class="btn-success btn-sm" onclick="exportReportCombined('dateWiseReportExportWrap', 'pdf', 'Date-Wise-Report-${dt}')">📄 Save PDF</button>
+          ` : ''}
         </div>
       </div>
 
-      <h4 style="margin:10px 0 8px;">📊 Store KPI Report (${dt})</h4>
-      <div class="grid grid-4">
-        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">Total Store Sale</div><div class="kpi-val" style="color:var(--success);">₹${totalStoreSale.toLocaleString('en-IN')}</div></div>
-        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">ABV / ASP</div><div class="kpi-val">₹${abv} / ₹${asp}</div></div>
-        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">UPT / Conversion %</div><div class="kpi-val">${upt} / ${convPct}%</div></div>
-        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">Bills / Footfall / Units</div><div class="kpi-val" style="font-size:17px;">${memos} / ${footfall} / ${units}</div></div>
+      <h4 style="margin:10px 0 8px;">📊 Store KPI Report (View Only — ${dt})</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Total Store Sale</th><th>Footfall</th><th>Bills (CM)</th><th>Units</th><th>Conversion %</th><th>ABV</th><th>UPT</th><th>ASP</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong style="color:var(--success);">₹${totalStoreSale.toLocaleString('en-IN')}</strong></td>
+              <td>${footfall}</td>
+              <td>${memos}</td>
+              <td>${units}</td>
+              <td><strong>${convPct}%</strong></td>
+              <td><strong>₹${abv}</strong></td>
+              <td><strong>${upt}</strong></td>
+              <td><strong>₹${asp}</strong></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <h4 style="margin:16px 0 8px;">🏬 Divisional Sale Report (${dt})</h4>
@@ -1656,11 +2384,336 @@ function renderDateReportsTab(u) {
           </tbody>
         </table>
       </div>
+
+      <h4 style="margin:16px 0 8px;">👥 Staff Sale Report (${dt})</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff</th>
+              <th>Dept & Role</th>
+              <th>Target (Incl. Backlog)</th>
+              <th>Actual Sale (₹)</th>
+              <th>Achieve %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${staffList.map(s => {
+              const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, dt);
+              const sale = getStaffSaleOnDate(s.id, dt);
+              const ach = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
+              return `
+                <tr>
+                  <td><strong>${s.name}</strong> <span class="kpi-sub">(${s.id})</span></td>
+                  <td>${s.division} • ${ROLE_LABELS[s.role] || s.role}</td>
+                  <td>₹${totalT.toLocaleString('en-IN')}</td>
+                  <td><strong>₹${sale.toLocaleString('en-IN')}</strong></td>
+                  <td><span class="badge ${Number(ach) >= 100 ? 'b-ok' : 'b-pend'}">${ach}%</span></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
 
-/* ================= GYAN BANDHU SECTION (FORMULAS, KRA BY ROLE, FULL FORMS & TRICKS) ================= */
+/* ================= MTD TAB (REFERENCE IMAGE 110785.jpg TARGET & ACHIEVEMENT + WINTER REPORT + GROWTH/DE-GROWTH 110776.jpg + MTD KPI) ================= */
+let selectedMtdMonth = todayStr().slice(0, 7);
+window.setMtdMonth = v => { selectedMtdMonth = v; renderApp(); };
+
+function renderMtdTab(u) {
+  const ym = selectedMtdMonth || todayStr().slice(0, 7);
+  const isMgr = u.role === 'manager';
+  const canEditMtd = u.role === 'manager' || u.role === 'head_cashier';
+  const calc = computeTargetBreakdown();
+
+  const [yStr, mStr] = ym.split('-');
+  const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate();
+  const today = todayStr();
+  const passedDays = ym === today.slice(0, 7) ? Math.max(1, Number(today.slice(8, 10))) : daysInMonth;
+  const remainingDays = Math.max(1, daysInMonth - passedDays);
+
+  // Day 1 to Till Date EOD reports for selected month
+  const monthEods = (state.eodReports || []).filter(r => String(r.date || '').startsWith(ym) && r.date <= today);
+
+  let mensComb = 0, ladiesComb = 0, boysComb = 0, girlsComb = 0, infantComb = 0, sareeComb = 0, acc1Comb = 0, acc2Comb = 0, ntComb = 0;
+  let mwTotal = 0, lwTotal = 0, bwTotal = 0, gwTotal = 0, iwTotal = 0;
+  let mtdBills = 0, mtdFootfall = 0, mtdUnits = 0;
+
+  monthEods.forEach(r => {
+    const divs = r.divisions || {};
+    const wSubs = r.winterSubDepts || {};
+    mtdBills += Number(r.memos || 0);
+    mtdFootfall += Number(r.footfall || 0);
+    mtdUnits += Number(r.units || 0);
+
+    const mw = Number(wSubs['1 Mens winter'] || 0);
+    const lw = Number(wSubs['2 Ladies winter'] || 0);
+    const bw = Number(wSubs['3 Boys Winter'] || 0);
+    const gw = Number(wSubs['4 Girls winter'] || 0);
+    const iw = Number(wSubs['5 Infants winter'] || 0);
+
+    mwTotal += mw; lwTotal += lw; bwTotal += bw; gwTotal += gw; iwTotal += iw;
+
+    mensComb += Number(divs['1 Mens'] || 0) + mw;
+    ladiesComb += Number(divs['2 Ladies'] || 0) + lw;
+    boysComb += Number(divs['3 Boys'] || 0) + bw;
+    girlsComb += Number(divs['4 Girls'] || 0) + gw;
+    infantComb += Number(divs['5 Infant'] || 0) + iw;
+    sareeComb += Number(divs['6 Saree'] || 0) + Number(wSubs['6 Saree winter'] || 0);
+    acc1Comb += Number(divs['7 Acce. 1'] || 0) + Number(wSubs['7 Acce. Winter'] || 0);
+    acc2Comb += Number(divs['8 Acce. 2'] || 0);
+    ntComb += Number(divs['10 Non Trading'] || 0);
+  });
+
+  const kidsComb = boysComb + girlsComb + infantComb;
+  const kidsTarget = (calc.divTargets['3 Boys'] || 0) + (calc.divTargets['4 Girls'] || 0) + (calc.divTargets['5 Infant'] || 0);
+  const kidsPct = Number(calc.contribs['3 Boys'] || 0) + Number(calc.contribs['4 Girls'] || 0) + Number(calc.contribs['5 Infant'] || 0);
+
+  const taRows = [
+    { label: `Mens (${calc.contribs['1 Mens'] || 0}%)`, target: calc.divTargets['1 Mens'] || 0, achieve: mensComb },
+    { label: `Ladies (${calc.contribs['2 Ladies'] || 0}%)`, target: calc.divTargets['2 Ladies'] || 0, achieve: ladiesComb },
+    { label: `Kids (${kidsPct}%)`, target: kidsTarget, achieve: kidsComb },
+    { label: `Sarees (${calc.contribs['6 Saree'] || 0}%)`, target: calc.divTargets['6 Saree'] || 0, achieve: sareeComb },
+    { label: `Acces.1 (${calc.contribs['7 Acce. 1'] || 0}%)`, target: calc.divTargets['7 Acce. 1'] || 0, achieve: acc1Comb },
+    { label: `Acces.2 (${calc.contribs['8 Acce. 2'] || 0}%)`, target: calc.divTargets['8 Acce. 2'] || 0, achieve: acc2Comb },
+    { label: `NT`, target: calc.divTargets['10 Non Trading'] || 0, achieve: ntComb }
+  ];
+
+  const totTarget = taRows.reduce((a, b) => a + b.target, 0);
+  const totAchieve = taRows.reduce((a, b) => a + b.achieve, 0);
+  const totPending = totAchieve - totTarget;
+  const totAchPct = totTarget > 0 ? ((totAchieve / totTarget) * 100).toFixed(1) : 'N/A';
+  const totDayReq = Math.round(totPending / remainingDays);
+  const totAvgSale = Math.round(totAchieve / passedDays);
+
+  // Winter Sale Report (Mens Winter, Ladies Winter, Kids Winter incl. Boys/Girls/Infants)
+  const kidsWinterTotal = bwTotal + gwTotal + iwTotal;
+  const totalWinterWear = mwTotal + lwTotal + kidsWinterTotal;
+  const winterRows = [
+    { name: 'Mens Winter', sale: mwTotal },
+    { name: 'Ladies Winter', sale: lwTotal },
+    { name: 'Kids Winter (Boys, Girls & Infants incl.)', sale: kidsWinterTotal }
+  ].map(w => ({
+    ...w,
+    contPct: totalWinterWear > 0 ? ((w.sale / totalWinterWear) * 100).toFixed(2) : '0.00',
+    asp: mtdUnits > 0 ? Math.round(w.sale / mtdUnits) : 0
+  }));
+
+  // MTD KPI Report (Day 1 to Till Date from EOD)
+  const mtdConv = mtdFootfall > 0 ? ((mtdBills / mtdFootfall) * 100).toFixed(1) : '0.0';
+  const mtdAbv = mtdBills > 0 ? Math.round(totAchieve / mtdBills) : 0;
+  const mtdUpt = mtdBills > 0 ? (mtdUnits / mtdBills).toFixed(2) : '0.00';
+  const mtdAsp = mtdUnits > 0 ? Math.round(totAchieve / mtdUnits) : 0;
+
+  // Growth / De-growth matching reference image 110776.jpg
+  const gStore = state.mtdGrowthData?.[ym] || {};
+  const growthDivs = [
+    { key: '1 Mens', label: 'Mens', autoTy: mensComb },
+    { key: '2 Ladies', label: 'Ladies', autoTy: ladiesComb },
+    { key: '3 Boys', label: 'Boys', autoTy: boysComb },
+    { key: '4 Girls', label: 'Girls', autoTy: girlsComb },
+    { key: '5 Infant', label: 'Infant', autoTy: infantComb },
+    { key: '6 Saree', label: 'Saree', autoTy: sareeComb },
+    { key: '7 Acce. 1', label: 'Acc. 1', autoTy: acc1Comb },
+    { key: '8 Acce. 2', label: 'Acc. 2', autoTy: acc2Comb },
+    { key: '10 Non Trading', label: 'Non-Trading', autoTy: ntComb }
+  ];
+
+  let sumLy = 0, sumLyTd = 0, sumTyTd = 0;
+  const growthComputed = growthDivs.map(gd => {
+    const rec = gStore[gd.key] || {};
+    const lyTotal = Number(rec.lyTotal || 0);
+    const lyTillDate = Number(rec.lyTillDate !== undefined ? rec.lyTillDate : (rec.td25 || 0));
+    const tyTillDate = rec.tyTillDate !== undefined ? Number(rec.tyTillDate) : gd.autoTy;
+    sumLy += lyTotal;
+    sumLyTd += lyTillDate;
+    sumTyTd += tyTillDate;
+    const growthPct = lyTillDate > 0 ? (((tyTillDate - lyTillDate) / lyTillDate) * 100).toFixed(2) : null;
+    return { ...gd, lyTotal, lyTillDate, tyTillDate, growthPct };
+  });
+  const totalGrowthPct = sumLyTd > 0 ? (((sumTyTd - sumLyTd) / sumLyTd) * 100).toFixed(2) : null;
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>📅 MTD (${ym}) — Day 1 to Till Date</span>
+        <input type="month" value="${ym}" onchange="setMtdMonth(this.value)" style="width:auto;" />
+      </div>
+
+      <!-- 1. Target & Achievement Table (Matching Reference Image 110785.jpg) -->
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr><th colspan="8" style="font-size:16px;">Target &amp; Achievement</th></tr>
+            <tr class="ref-subhead">
+              <th colspan="4">Passed Day: ${passedDays}</th>
+              <th colspan="4">Remaining Day: ${remainingDays}</th>
+            </tr>
+            <tr>
+              <th>Division</th>
+              <th>Target</th>
+              <th>Achieve.</th>
+              <th>Pending</th>
+              <th>Achie.Per%</th>
+              <th>Day Req.</th>
+              <th>Avg. Sale</th>
+              <th>Cont%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${taRows.map(r => {
+              const pending = r.achieve - r.target;
+              const achPer = r.target > 0 ? ((r.achieve / r.target) * 100).toFixed(1) + '%' : 'N/A';
+              const dayReq = Math.round(pending / remainingDays);
+              const avgSale = Math.round(r.achieve / passedDays);
+              const contPct = totAchieve > 0 ? ((r.achieve / totAchieve) * 100).toFixed(2) + '%' : '0.00%';
+              const achNum = r.target > 0 ? (r.achieve / r.target) * 100 : -1;
+              const achBg = achNum < 0 ? '' : (achNum >= 11 ? '#86efac' : achNum >= 10 ? '#fef08a' : achNum >= 8 ? '#fed7aa' : '#fca5a5');
+              return `
+                <tr>
+                  <td style="text-align:left; background:#f8fafc;">${r.label}</td>
+                  <td>${r.target.toLocaleString('en-IN')}</td>
+                  <td>${r.achieve.toLocaleString('en-IN')}</td>
+                  <td style="color:${pending < 0 ? '#dc2626' : '#16a34a'};">${pending.toLocaleString('en-IN')}</td>
+                  <td style="background:${achBg};">${achPer}</td>
+                  <td>${dayReq.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${avgSale.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${contPct}</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr class="ref-total-row">
+              <td style="text-align:left;">Total</td>
+              <td>${totTarget.toLocaleString('en-IN')}</td>
+              <td>${totAchieve.toLocaleString('en-IN')}</td>
+              <td style="color:${totPending < 0 ? '#dc2626' : '#16a34a'};">${totPending.toLocaleString('en-IN')}</td>
+              <td>${totAchPct === 'N/A' ? 'N/A' : totAchPct + '%'}</td>
+              <td>${totDayReq.toLocaleString('en-IN')}</td>
+              <td style="color:#dc2626;">${totAvgSale.toLocaleString('en-IN')}</td>
+              <td style="color:#dc2626;">100%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2. MTD KPI Report (Day 1 to Till Date from EOD) -->
+      <h4 style="margin:18px 0 8px;">📊 MTD KPI Report (Day 1 to Till Date)</h4>
+      <div class="grid grid-4">
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD Net Sale</div><div class="kpi-val" style="color:var(--success);">₹${totAchieve.toLocaleString('en-IN')}</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD ABV / ASP</div><div class="kpi-val">₹${mtdAbv} / ₹${mtdAsp}</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD UPT / Conversion %</div><div class="kpi-val">${mtdUpt} / ${mtdConv}%</div></div>
+        <div class="card" style="background:var(--surface-2); padding:12px;"><div class="kpi-sub">MTD Bills / Footfall / Units</div><div class="kpi-val" style="font-size:17px;">${mtdBills} / ${mtdFootfall} / ${mtdUnits}</div></div>
+      </div>
+
+      <!-- 3. Winter Sale Report (Mens Winter, Ladies Winter, Kids Winter) -->
+      <h4 style="margin:18px 0 8px;">❄️ Winter Sale Report (Day 1 to Till Date)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Winter Category</th><th>MTD Winter Sale (₹)</th><th>Contribution %</th><th>ASP (₹)</th></tr></thead>
+          <tbody>
+            ${winterRows.map(w => `
+              <tr>
+                <td><strong>${w.name}</strong></td>
+                <td><strong>₹${w.sale.toLocaleString('en-IN')}</strong></td>
+                <td><span class="badge b-info">${w.contPct}%</span></td>
+                <td>₹${w.asp.toLocaleString('en-IN')}</td>
+              </tr>
+            `).join('')}
+            <tr style="background:var(--surface-2); font-weight:800;">
+              <td>Total Winter Wear</td>
+              <td>₹${totalWinterWear.toLocaleString('en-IN')}</td>
+              <td>100.00%</td>
+              <td>₹${mtdUnits > 0 ? Math.round(totalWinterWear / mtdUnits).toLocaleString('en-IN') : 0}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 4. Divisional Growth/De-growth Report (Matching Reference Image 110776.jpg + Editable Header for Manager) -->
+      <div class="row" style="justify-content:space-between; margin:18px 0 8px;">
+        <h4>📈 Divisional Growth/De-growth</h4>
+        ${isMgr ? `<button class="btn-ghost btn-sm" onclick="editMtdGrowthHeader()">✏️ Edit Report Header</button>` : ''}
+      </div>
+      <div class="table-wrap">
+        <table class="growth-table">
+          <thead>
+            <tr><th colspan="5" style="font-size:15px;">${state.mtdGrowthHeader || 'Divisional Growth/De-growth Report'}</th></tr>
+            <tr>
+              <th>Division</th>
+              <th>LY Total</th>
+              <th>LY Till Date</th>
+              <th>TY Till Date</th>
+              <th>Growth%</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${growthComputed.map(r => {
+              const gNum = r.growthPct !== null ? Number(r.growthPct) : null;
+              const cls = gNum === null ? '' : (gNum >= 0 ? 'growth-pos' : 'growth-neg');
+              return `
+                <tr>
+                  <td class="growth-div-cell">${r.label}</td>
+                  <td>${canEditMtd ? `<input type="number" class="mtd-ly-inp" data-key="${r.key}" value="${r.lyTotal}" style="width:105px; text-align:center;" />` : r.lyTotal.toLocaleString('en-IN')}</td>
+                  <td>${canEditMtd ? `<input type="number" class="mtd-lytd-inp" data-key="${r.key}" value="${r.lyTillDate}" style="width:105px; text-align:center;" />` : r.lyTillDate.toLocaleString('en-IN')}</td>
+                  <td>${canEditMtd ? `<input type="number" class="mtd-tytd-inp" data-key="${r.key}" value="${r.tyTillDate}" style="width:105px; text-align:center;" />` : r.tyTillDate.toLocaleString('en-IN')}</td>
+                  <td class="${cls}">${r.growthPct !== null ? `${r.growthPct}%` : '#DIV/0!'}</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr class="growth-total-row">
+              <td>Total</td>
+              <td>${sumLy.toLocaleString('en-IN')}</td>
+              <td>${sumLyTd.toLocaleString('en-IN')}</td>
+              <td>${sumTyTd.toLocaleString('en-IN')}</td>
+              <td class="${totalGrowthPct !== null ? (Number(totalGrowthPct) >= 0 ? 'growth-pos' : 'growth-neg') : ''}">${totalGrowthPct !== null ? `${totalGrowthPct}%` : '#DIV/0!'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      ${canEditMtd ? `
+        <div class="row" style="justify-content:flex-end; margin-top:10px;">
+          <button class="btn-success btn-sm" onclick="saveMtdGrowthData('${ym}')">💾 Save Growth/De-growth Data</button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.editMtdGrowthHeader = function() {
+  if (currentUser()?.role !== 'manager') return;
+  const h = prompt('Report Header:', state.mtdGrowthHeader || 'Divisional Growth/De-growth Report');
+  if (h) { state.mtdGrowthHeader = h.trim(); saveState(); renderApp(); }
+};
+
+window.saveMtdGrowthData = function(ym) {
+  const u = currentUser();
+  if (!u || !['manager', 'head_cashier'].includes(u.role)) return;
+  if (!state.mtdGrowthData) state.mtdGrowthData = {};
+  if (!state.mtdGrowthData[ym]) state.mtdGrowthData[ym] = {};
+  document.querySelectorAll('.mtd-ly-inp').forEach(inp => {
+    const k = inp.getAttribute('data-key');
+    if (!state.mtdGrowthData[ym][k]) state.mtdGrowthData[ym][k] = {};
+    state.mtdGrowthData[ym][k].lyTotal = Number(inp.value || 0);
+  });
+  document.querySelectorAll('.mtd-lytd-inp').forEach(inp => {
+    const k = inp.getAttribute('data-key');
+    if (!state.mtdGrowthData[ym][k]) state.mtdGrowthData[ym][k] = {};
+    state.mtdGrowthData[ym][k].lyTillDate = Number(inp.value || 0);
+  });
+  document.querySelectorAll('.mtd-tytd-inp').forEach(inp => {
+    const k = inp.getAttribute('data-key');
+    if (!state.mtdGrowthData[ym][k]) state.mtdGrowthData[ym][k] = {};
+    state.mtdGrowthData[ym][k].tyTillDate = Number(inp.value || 0);
+  });
+  saveState();
+  alert('MTD Growth/De-growth figures updated!');
+  renderApp();
+};
+
+/* ================= GYAN BANDHU (ALL v5.0 CONTENT PRESERVED + SHORT FORM APPROVAL) ================= */
 let activeGyanSubTab = 'formulas';
 window.setGyanSubTab = m => { activeGyanSubTab = m; renderApp(); };
 
@@ -1719,17 +2772,29 @@ function renderGyanBandhuTab() {
       </div>
     `;
   } else {
+    const allShortForms = [...GYAN_SHORT_FORMS, ...(state.customShortForms || [])];
     contentHtml = `
+      <div class="card" style="background:var(--surface-2); margin-bottom:12px;">
+        <strong>➕ Add New Retail Short Form & Full Form</strong>
+        <p class="kpi-sub" style="margin-bottom:8px;">Staff dwara add kiya gaya short form Manager approval (Notifications tab) ke baad sabhi ke paas update hoga.</p>
+        <div class="row">
+          <input type="text" id="newShortFormInp" placeholder="Short Form (e.g. BOGO)" style="max-width:180px;" />
+          <input type="text" id="newFullFormInp" placeholder="Full Form (e.g. Buy One Get One)" style="flex:1;" />
+          <button class="btn-primary btn-sm" onclick="submitNewShortForm()">Submit</button>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Sl. No.</th><th>Short Form</th><th>Full Form</th></tr></thead>
           <tbody>
-            ${GYAN_SHORT_FORMS.map((r, i) => `<tr><td>${i + 1}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`).join('')}
+            ${allShortForms.map((r, i) => `<tr><td>${i + 1}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
     `;
   }
+
+  const totalSfCount = GYAN_SHORT_FORMS.length + (state.customShortForms?.length || 0);
 
   return `
     <div class="card">
@@ -1741,14 +2806,48 @@ function renderGyanBandhuTab() {
         <button class="${activeGyanSubTab==='kra_all'?'btn-primary':'btn-ghost'} btn-sm" onclick="setGyanSubTab('kra_all')">👥 KRA: All Team (15)</button>
         <button class="${activeGyanSubTab==='kra_cashier'?'btn-primary':'btn-ghost'} btn-sm" onclick="setGyanSubTab('kra_cashier')">🧾 KRA: Cashier (10)</button>
         <button class="${activeGyanSubTab==='tricks'?'btn-primary':'btn-ghost'} btn-sm" onclick="setGyanSubTab('tricks')">💡 GUEST / GROOMING / TEAM</button>
-        <button class="${activeGyanSubTab==='shortforms'?'btn-primary':'btn-ghost'} btn-sm" onclick="setGyanSubTab('shortforms')">🔤 Retail Short Forms (33)</button>
+        <button class="${activeGyanSubTab==='shortforms'?'btn-primary':'btn-ghost'} btn-sm" onclick="setGyanSubTab('shortforms')">🔤 Retail Short Forms (${totalSfCount})</button>
       </div>
       ${contentHtml}
     </div>
   `;
 }
 
-/* ================= AI BUDDY (CHATGPT + GEMINI + GOOGLE SEARCH + AUTO-CORRECT FUZZY MATCH) ================= */
+window.submitNewShortForm = function() {
+  const u = currentUser();
+  if (!u) return;
+  const sf = (document.getElementById('newShortFormInp')?.value || '').trim();
+  const ff = (document.getElementById('newFullFormInp')?.value || '').trim();
+  if (!sf || !ff) { alert('Short Form aur Full Form dono likhein.'); return; }
+
+  if (u.role === 'manager') {
+    if (!Array.isArray(state.customShortForms)) state.customShortForms = [];
+    state.customShortForms.push([sf, ff]);
+    addSystemNotification(`🔤 Manager added new Short Form: ${sf} = ${ff}`, 'all');
+  } else {
+    if (!Array.isArray(state.pendingShortForms)) state.pendingShortForms = [];
+    const reqId = 'SF-' + Date.now();
+    state.pendingShortForms.push({ id: reqId, shortForm: sf, fullForm: ff, byName: u.name, date: todayStr() });
+    addSystemNotification(`🔤 Short Form Approval Request by ${u.name}: ${sf} = ${ff}`, 'MGR-01');
+    alert('Manager approval ke liye bhej diya gaya hai (Notifications me show hoga).');
+  }
+  saveState();
+  renderApp();
+};
+
+window.approveShortFormRequest = function(reqId) {
+  if (currentUser()?.role !== 'manager') return;
+  const item = (state.pendingShortForms || []).find(x => x.id === reqId);
+  if (!item) return;
+  if (!Array.isArray(state.customShortForms)) state.customShortForms = [];
+  state.customShortForms.push([item.shortForm, item.fullForm]);
+  state.pendingShortForms = state.pendingShortForms.filter(x => x.id !== reqId);
+  addSystemNotification(`✅ Approved Short Form: ${item.shortForm} = ${item.fullForm}`, 'all');
+  saveState();
+  renderApp();
+};
+
+/* ================= AI DOST (NO SAVED SEARCH HISTORY, CLEAN FRESH VIEW) ================= */
 function levenshteinDist(a, b) {
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -1794,32 +2893,25 @@ const AI_KNOWLEDGE_BASE = [
     explanation: 'Per piece average selling price batata hai.'
   },
   {
+    keywords: ['growth', 'degrowth', 'de-growth', 'ly', 'last year', 'yoy'],
+    title: 'Sales Growth / De-growth %',
+    formula: 'Growth % = ((Current Period Sale − Last Year Sale) ÷ Last Year Sale) × 100',
+    example: 'Agar pichhle saal ₹2,00,000 sale thi aur is saal ₹2,30,000 hai, toh Growth % = +15.00%.',
+    explanation: 'Positive % growth dikhata hai aur negative % de-growth dikhata hai.'
+  },
+  {
     keywords: ['attrition', 'turnover', 'hr', 'retention', 'staff leaving', 'atrition'],
     title: 'HR Attrition / Employee Turnover Rate %',
     formula: 'Attrition % = (Employees Left ÷ Average Active Staff) × 100',
     example: 'Agar 20 staff mein se 2 staff chhod gaye, toh Attrition % = (2 ÷ 20) × 100 = 10%.',
-    explanation: 'HR mein staff retention track karne ka mukhya KPI hai. Clear KRA, timely week-off aur recognition se attrition kam hota hai.'
+    explanation: 'HR mein staff retention track karne ka mukhya KPI hai.'
   },
   {
-    keywords: ['attendance', 'payable days', 'absent', 'present', 'leave', 'atendance'],
-    title: 'HR Attendance & Payable Days Formula',
-    formula: 'Payable Days = Present Days (P) + Approved Week Offs (WO)',
-    example: 'Agar 30 din ke mahine mein 26 Present aur 4 Week Off hain, toh Payable Days = 26 + 4 = 30 Days.',
-    explanation: 'Monthly payroll aur attendance compliance calculate karne ke liye use hota hai.'
-  },
-  {
-    keywords: ['fifo', 'lifo', 'ageing', 'stock', 'inventory', 'grt', 'ntg'],
+    keywords: ['fifo', 'lifo', 'ageing', 'stock', 'inventory', 'grt', 'ntg', 'gmroi'],
     title: 'Inventory Rotation (FIFO / LIFO) & Stock Management',
     formula: 'Stock Turnover Ratio = Cost of Goods Sold ÷ Average Inventory',
     example: 'Purane stock ko pehle display mein aage rakhna FIFO (First In First Out) kehlata hai.',
     explanation: 'Godown (DC) mein ageing stock rokne ke liye daily replenishment aur size/colour-wise display zaroori hai.'
-  },
-  {
-    keywords: ['kra', 'cashier', 'sales associate', 'team leader', 'guest', 'grooming'],
-    title: 'Retail Job Roles KRA & GUEST Service Standard',
-    formula: 'Performance Score = (Attendance % × 0.40) + (Target Achievement % × 0.60)',
-    example: 'Cashier ke liye 100% POS scanning accuracy aur zero cash-to-till discrepancy top KRA hai.',
-    explanation: 'GUEST (Greet, Understand, Explain, Suggest trial, Thank you) aur GROOMING standards har store staff ke liye mandatory hain.'
   }
 ];
 
@@ -1828,6 +2920,7 @@ function matchAiTopicWithAutoCorrect(rawQuery) {
   const words = q.split(/\s+/);
   let bestEntry = null;
   let bestScore = -1;
+  let correctedTerm = '';
 
   AI_KNOWLEDGE_BASE.forEach(entry => {
     let score = 0;
@@ -1839,106 +2932,153 @@ function matchAiTopicWithAutoCorrect(rawQuery) {
           if (w.length >= 3 && kww.length >= 3) {
             const dist = levenshteinDist(w, kww);
             if (dist === 0) score += 6;
-            else if (dist <= 2) score += 4; // Auto-correct 1-2 letter typos!
+            else if (dist <= 2) {
+              score += 4;
+              if (w !== kww) correctedTerm = kww.toUpperCase();
+            }
           }
         });
       });
     });
-    if (score > bestScore) {
-      bestScore = score;
-      bestEntry = entry;
-    }
+    if (score > bestScore) { bestScore = score; bestEntry = entry; }
   });
 
-  if (bestScore >= 4 && bestEntry) return bestEntry;
+  if (bestScore >= 4 && bestEntry) return { ...bestEntry, correctedTerm };
   return {
-    title: 'Retail & HR Smart Analysis',
-    formula: 'KPI Achievement % = (Actual Performance ÷ Target / Base) × 100',
-    example: 'Agar store ka target ₹1,00,000 hai aur sale ₹92,000 hui, toh Achievement % = 92%.',
-    explanation: 'Aapke sawal ke exact result ke liye niche ChatGPT, Gemini aur Google Search ke direct buttons bhi diye gaye hain.'
+    title: 'AI Dost Smart Analysis',
+    correctedTerm: '',
+    formula: 'KPI Achievement % = (Actual Value ÷ Target Value) × 100',
+    example: 'Agar target ₹1,00,000 hai aur actual ₹95,000 hai, toh Achievement % = 95%.',
+    explanation: 'Aapke sawal ke detailed jawab ke liye niche ChatGPT, Gemini ya Google Search par direct click karein.'
   };
 }
 
-function renderAiBuddyTab() {
+let currentAiResult = null;
+
+function renderAiDostTab() {
+  const x = currentAiResult;
   return `
     <div class="card">
       <div class="card-title">
-        <span>🤖 AI Buddy — ChatGPT, Gemini & Google Search Integrated</span>
-        <span class="badge b-ok">Auto-Correct Enabled</span>
+        <span>🤖 AI Dost</span>
+        <span class="badge b-ok">Spell Auto-Correct • Formula • Example</span>
       </div>
-      <p class="kpi-sub">Retail ya HR se juda koi bhi sawal poochein (1–2 spelling mistakes auto-correct ho jayengi) — Formula, Example aur Explanation ke saath exact jawab milega.</p>
       <div class="row mt-8">
-        <input type="text" id="aiQueryInput" placeholder="e.g. ABV, UPT, Conversion %, Attrition rate, KRA..." style="flex:1;" onkeydown="if(event.key==='Enter') runAiBuddy()" />
-        <button class="btn-primary" onclick="runAiBuddy()">✨ Ask AI Buddy</button>
+        <input type="text" id="aiQueryInput" placeholder="Apna sawal likhein..." style="flex:1;" onkeydown="if(event.key==='Enter') runAiDost()" />
+        <button class="btn-primary" onclick="runAiDost()">✨ Ask AI Dost</button>
       </div>
       <div class="row mt-8" style="gap:8px;">
-        <button class="btn-ghost btn-sm" onclick="openAiEngine('chatgpt')">🟢 Ask on ChatGPT</button>
-        <button class="btn-ghost btn-sm" onclick="openAiEngine('gemini')">🔵 Ask on Gemini</button>
+        <button class="btn-ghost btn-sm" onclick="openAiEngine('chatgpt')">🟢 ChatGPT</button>
+        <button class="btn-ghost btn-sm" onclick="openAiEngine('gemini')">🔵 Gemini</button>
         <button class="btn-ghost btn-sm" onclick="openAiEngine('google')">🔍 Google Search</button>
       </div>
-      <div class="mt-12">
-        ${(state.aiHistory || []).slice().reverse().map(x => `
-          <div class="ai-clean-card">
-            <div class="row" style="justify-content:space-between;">
-              <strong>❓ ${x.q}</strong>
-              <span class="badge b-info">${x.title || 'Verified Answer'}</span>
-            </div>
-            <div class="ai-answer-box">
-              <div><strong>📐 Formula:</strong> <code>${x.formula || '-'}</code></div>
-              <div style="margin-top:6px;"><strong>💡 Example:</strong> ${x.example || '-'}</div>
-              <div style="margin-top:6px;"><strong>📘 Explanation:</strong> ${x.explanation || x.reply || '-'}</div>
-              <div class="row mt-8" style="gap:6px;">
-                <a href="https://chatgpt.com/?q=${encodeURIComponent(x.q + ' explain with formula and example in retail/HR')}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">ChatGPT ↗</a>
-                <a href="https://gemini.google.com/app?q=${encodeURIComponent(x.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">Gemini ↗</a>
-                <a href="https://www.google.com/search?q=${encodeURIComponent(x.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">Google ↗</a>
-              </div>
+      ${x ? `
+        <div class="ai-clean-card mt-12">
+          <div class="row" style="justify-content:space-between;">
+            <strong>❓ ${x.q} ${x.correctedTerm ? `<span class="badge b-pend">Auto-corrected: ${x.correctedTerm}</span>` : ''}</strong>
+            <span class="badge b-info">${x.title}</span>
+          </div>
+          <div class="ai-answer-box">
+            <div><strong>📐 Formula:</strong> <code>${x.formula}</code></div>
+            <div style="margin-top:6px;"><strong>💡 Example:</strong> ${x.example}</div>
+            <div style="margin-top:6px;"><strong>📘 Explanation:</strong> ${x.explanation}</div>
+            <div class="row mt-8" style="gap:6px;">
+              <a href="https://chatgpt.com/?q=${encodeURIComponent(x.q + ' explain with formula, example and explanation')}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">ChatGPT ↗</a>
+              <a href="https://gemini.google.com/app?q=${encodeURIComponent(x.q + ' explain with formula, example and explanation')}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">Gemini ↗</a>
+              <a href="https://www.google.com/search?q=${encodeURIComponent(x.q)}" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">Google ↗</a>
             </div>
           </div>
-        `).join('')}
-      </div>
+        </div>
+      ` : ''}
     </div>
   `;
 }
 
-window.runAiBuddy = function() {
+window.runAiDost = function() {
   const q = (document.getElementById('aiQueryInput')?.value || '').trim();
   if (!q) return;
   const matched = matchAiTopicWithAutoCorrect(q);
-  if (!Array.isArray(state.aiHistory)) state.aiHistory = [];
-  state.aiHistory.push({
-    q,
-    title: matched.title,
-    formula: matched.formula,
-    example: matched.example,
-    explanation: matched.explanation
-  });
-  saveState();
+  currentAiResult = { q, ...matched };
   renderApp();
 };
 
 window.openAiEngine = function(engine) {
-  const q = (document.getElementById('aiQueryInput')?.value || '').trim() || 'Retail KPI formulas ABV UPT Conversion and HR metrics';
+  const q = (document.getElementById('aiQueryInput')?.value || '').trim();
+  if (!q) { alert('Pehle apna sawal type karein.'); return; }
   const promptText = `${q} (give exact answer with formula, example, and explanation)`;
   if (engine === 'chatgpt') window.open('https://chatgpt.com/?q=' + encodeURIComponent(promptText), '_blank');
   else if (engine === 'gemini') window.open('https://gemini.google.com/app?q=' + encodeURIComponent(promptText), '_blank');
   else window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank');
 };
 
-/* ================= NOTIFICATIONS TAB ================= */
-function renderNotificationsTab() {
-  const list = state.notifications || [];
+/* ================= NOTIFICATIONS TAB (APPROVALS FOR PHOTOS, SHORT FORMS & TASK RE-EDITS) ================= */
+function renderNotificationsTab(u) {
+  const isMgr = u.role === 'manager';
+  const list = getVisibleNotifications(u);
+  const pendingPhotos = isMgr ? (state.pendingSpotlightPosts || []) : [];
+  const pendingSfs = isMgr ? (state.pendingShortForms || []) : [];
+  const pendingTaskReedits = isMgr ? (state.pendingStaffTaskUpdates || []) : [];
+
   return `
     <div class="card">
       <div class="card-title">
-        <span>🔔 Notifications & Reminders (${list.length})</span>
+        <span>🔔 Notifications & Approvals (${list.length})</span>
       </div>
-      ${list.length === 0 ? `<p class="kpi-sub">No notifications yet.</p>` :
-        list.map(n => `
+
+      ${isMgr && pendingTaskReedits.length ? `
+        <h4 style="margin:10px 0 8px; color:var(--primary);">🔓 Pending Today's Task Re-Edit Approvals (${pendingTaskReedits.length})</h4>
+        ${pendingTaskReedits.map(req => `
           <div class="sop-item">
-            <div><strong>${n.text}</strong></div>
-            <span class="kpi-sub">${n.date || ''} ${n.time || ''}</span>
+            <div>
+              <strong>${req.staffName} (${req.staffId})</strong>
+              <div class="kpi-sub">Requested to re-edit Today's Task report for <strong>${req.date}</strong></div>
+            </div>
+            <button class="btn-success btn-sm" onclick="approveStaffTaskReedit('${req.id}')">✅ Allow Re-Edit</button>
           </div>
         `).join('')}
+      ` : ''}
+
+      ${isMgr && pendingPhotos.length ? `
+        <h4 style="margin:10px 0 8px; color:var(--primary);">📸 Pending Best Photo Approvals (${pendingPhotos.length})</h4>
+        ${pendingPhotos.map(p => `
+          <div class="sop-item">
+            <div class="row" style="gap:12px;">
+              <img src="${p.photo}" class="proof-thumb" />
+              <div>
+                <strong>${p.period} — Uploaded by ${p.authorName}</strong>
+                <div class="kpi-sub">${p.remark} (${p.date})</div>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn-success btn-sm" onclick="approveSpotlightPost('${p.id}')">✅ Approve</button>
+              <button class="btn-danger btn-sm" onclick="rejectSpotlightPost('${p.id}')">✕ Reject</button>
+            </div>
+          </div>
+        `).join('')}
+      ` : ''}
+
+      ${isMgr && pendingSfs.length ? `
+        <h4 style="margin:10px 0 8px; color:var(--primary);">🔤 Pending Retail Short Form Approvals (${pendingSfs.length})</h4>
+        ${pendingSfs.map(sf => `
+          <div class="sop-item">
+            <div>
+              <strong>${sf.shortForm} = ${sf.fullForm}</strong>
+              <div class="kpi-sub">Proposed by ${sf.byName} (${sf.date})</div>
+            </div>
+            <button class="btn-success btn-sm" onclick="approveShortFormRequest('${sf.id}')">✅ Approve & Publish</button>
+          </div>
+        `).join('')}
+      ` : ''}
+
+      <div class="mt-12">
+        ${list.length === 0 ? `<p class="kpi-sub">No notifications yet.</p>` :
+          list.map(n => `
+            <div class="sop-item">
+              <div><strong>${n.text}</strong></div>
+              <span class="kpi-sub">${n.date || ''} ${n.time || ''}</span>
+            </div>
+          `).join('')}
+      </div>
     </div>
   `;
 }
@@ -2010,9 +3150,7 @@ window.openStaffModal = function(editId) {
 window.onRoleOrDesigChange = function() {
   const role = document.getElementById('stRole').value;
   const defs = getDefaultPermissionsForUser({ role });
-  document.querySelectorAll('.perm-chk').forEach(chk => {
-    chk.checked = defs.includes(chk.value);
-  });
+  document.querySelectorAll('.perm-chk').forEach(chk => { chk.checked = defs.includes(chk.value); });
 };
 
 window.saveStaffMember = function() {
@@ -2024,7 +3162,7 @@ window.saveStaffMember = function() {
 
   const customPermissions = [];
   document.querySelectorAll('.perm-chk:checked').forEach(chk => customPermissions.push(chk.value));
-  if (!customPermissions.includes('dash')) customPermissions.unshift('dash');
+  if (!customPermissions.includes('home')) customPermissions.unshift('home');
 
   const record = {
     id,
@@ -2063,14 +3201,14 @@ window.deleteStaff = function(id) {
   renderApp();
 };
 
-/* ================= TARGET DISTRIBUTION ENGINE ================= */
+/* ================= MONTHLY STORE TARGET (9. WINTER & ACCE.2 WINTER FULLY REMOVED) ================= */
 function computeTargetBreakdown() {
   const plan = state.targetPlan || defaultState().targetPlan;
   const storeTarget = Number(plan.storeMonthlyTarget || 0);
   const contribs = plan.contributions || {};
   const divTargets = {};
   DIVISIONS_10.forEach(d => {
-    const pct = Number(contribs[d] || 0);
+    const pct = d === '9 Winter' ? 0 : Number(contribs[d] || 0);
     divTargets[d] = Math.round((storeTarget * pct) / 100);
   });
   const kidsCombinedTarget = (divTargets['3 Boys'] || 0) + (divTargets['4 Girls'] || 0) + (divTargets['5 Infant'] || 0);
@@ -2094,7 +3232,6 @@ function computeTargetBreakdown() {
     { label: '6 Saree', target: divTargets['6 Saree'], matchKey: '6 Saree' },
     { label: '7 Acce. 1', target: divTargets['7 Acce. 1'], matchKey: '7 Acce. 1' },
     { label: '8 Acce. 2', target: divTargets['8 Acce. 2'], matchKey: '8 Acce. 2' },
-    { label: '9 Winter', target: divTargets['9 Winter'], matchKey: '9 Winter' },
     { label: '10 Non Trading', target: divTargets['10 Non Trading'], matchKey: '10 Non Trading' }
   ];
 
@@ -2114,12 +3251,12 @@ function computeTargetBreakdown() {
 function renderTargetPlannerTab(u) {
   const isMgr = u.role === 'manager';
   const calc = computeTargetBreakdown();
-  const totalPct = DIVISIONS_10.reduce((sum, d) => sum + Number(calc.contribs[d] || 0), 0);
+  const totalPct = TARGET_DIVISIONS_9.reduce((sum, d) => sum + Number(calc.contribs[d] || 0), 0);
 
   return `
     <div class="card">
       <div class="card-title">
-        <span>🎯 Monthly Store Target & Division Auto-Distribution</span>
+        <span>🎯 Monthly Store Target</span>
         <span class="badge ${totalPct === 100 ? 'b-ok' : 'b-pend'}">Total Contribution: ${totalPct}%</span>
       </div>
       <div class="grid grid-3">
@@ -2141,7 +3278,7 @@ function renderTargetPlannerTab(u) {
         <table>
           <thead><tr><th>Division</th><th>Contribution %</th><th>Auto Monthly Target (₹)</th><th>Daily Target (÷30)</th></tr></thead>
           <tbody>
-            ${DIVISIONS_10.map(d => {
+            ${TARGET_DIVISIONS_9.map(d => {
               const pct = Number(calc.contribs[d] || 0);
               const tVal = calc.divTargets[d] || 0;
               return `
@@ -2159,7 +3296,7 @@ function renderTargetPlannerTab(u) {
     </div>
 
     <div class="card mt-16">
-      <div class="card-title"><span>👥 Department Staff & Team Leader (TL) Target Split</span></div>
+      <div class="card-title"><span>👥 Team Individual Target</span></div>
       <div class="table-wrap mt-12">
         <table>
           <thead><tr><th>Department / Group</th><th>Group Target (₹)</th><th>Staff Count & Per-Staff Target</th><th>Team Leader (TL) & TL Target</th></tr></thead>
@@ -2185,6 +3322,7 @@ window.previewTargetPlan = function() {
   document.querySelectorAll('.tp-pct-inp').forEach(inp => {
     state.targetPlan.contributions[inp.getAttribute('data-div')] = Number(inp.value || 0);
   });
+  state.targetPlan.contributions['9 Winter'] = 0;
   renderApp();
 };
 
@@ -2213,7 +3351,7 @@ window.applyTargetsToAllStaff = function() {
   renderApp();
 };
 
-/* ================= EOD 10-DIVISION + WINTER BREAKUP REPORT ================= */
+/* ================= EOD SALE REPORT (FEEDS MTD TARGET & ACHIEVEMENT + MTD KPI + WINTER REPORT) ================= */
 function renderEodTab(u) {
   const canSubmit = u.role === 'manager' || u.role === 'head_cashier' || userHasAccess(u, 'eod');
   const isMgr = u.role === 'manager';
@@ -2222,8 +3360,8 @@ function renderEodTab(u) {
     html += `
       <div class="card">
         <div class="card-title">
-          <span>🧾 10-Division EOD Sale & Winter Sale Report</span>
-          <span class="badge b-info">Store Sale = Sum of 10 Divisions</span>
+          <span>🧾 EOD Sale Report</span>
+          <span class="badge b-info">Auto-syncs to MTD & Winter Report</span>
         </div>
         <div class="grid grid-4">
           <div class="form-group"><label>Report Date</label><input type="date" id="eodDate" value="${todayStr()}" /></div>
@@ -2248,7 +3386,7 @@ function renderEodTab(u) {
           Total Store Sale: <strong>₹0</strong> | Kids Sale (Boys+Girls+Infant): <strong>₹0</strong> | Winter Sale Sum: <strong>₹0</strong> | Winter Contribution %: <strong>0.00%</strong>
         </div>
         <div class="row mt-12" style="justify-content:flex-end;">
-          <button class="btn-primary" onclick="submitEodReport()">💾 Save & Sync EOD + Winter Report</button>
+          <button class="btn-primary" onclick="submitEodReport()">💾 Save & Sync EOD Sale Report</button>
         </div>
       </div>
     `;
@@ -2256,7 +3394,7 @@ function renderEodTab(u) {
 
   html += `
     <div class="card mt-16">
-      <div class="card-title"><span>📊 Submitted Store EOD & Winter Sale Reports</span></div>
+      <div class="card-title"><span>📊 Submitted EOD Sale Reports</span></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -2309,6 +3447,7 @@ window.calcEodAndWinterPreview = function() {
 };
 
 window.submitEodReport = function() {
+  const dt = document.getElementById('eodDate').value || todayStr();
   const divisions = {};
   document.querySelectorAll('.eod-div-inp').forEach(inp => { divisions[inp.getAttribute('data-div')] = Number(inp.value || 0); });
   const winterSubDepts = {};
@@ -2319,14 +3458,20 @@ window.submitEodReport = function() {
     winterSum += v;
   });
   if (winterSum > 0 && !divisions['9 Winter']) divisions['9 Winter'] = winterSum;
-  state.eodReports.push({
-    id: 'EOD-' + Date.now(),
-    date: document.getElementById('eodDate').value || todayStr(),
+
+  const idx = (state.eodReports || []).findIndex(r => r.date === dt);
+  const rec = {
+    id: idx > -1 ? state.eodReports[idx].id : 'EOD-' + Date.now(),
+    date: dt,
     memos: Number(document.getElementById('eodMemos').value || 0),
     footfall: Number(document.getElementById('eodFootfall').value || 0),
     units: Number(document.getElementById('eodUnits').value || 0),
     divisions, winterSubDepts, submittedBy: currentUser().name
-  });
+  };
+  if (idx > -1) state.eodReports[idx] = rec;
+  else state.eodReports.push(rec);
+
+  addSystemNotification(`🧾 ${currentUser().name} submitted EOD Sale Report for ${dt}; Today's Task, MTD & Date-Wise Reports updated.`, 'all');
   saveState(); renderApp();
 };
 
@@ -2336,14 +3481,205 @@ window.deleteEod = function(id) {
   saveState(); renderApp();
 };
 
-/* ================= MONTHLY ATTENDANCE WITH MANAGER OVERRIDE ================= */
+/* ================= HOURLY SALE REPORT (REFERENCE IMAGE 109861.jpg TABLE + MANAGER/ALLOWED ACHIEVE EDIT, SLOT LOG REMOVED) ================= */
+let selectedHourlyDate = todayStr();
+window.setHourlyDate = v => { selectedHourlyDate = v; renderApp(); };
+
+function canEditHourlyAchieve(u) {
+  if (!u) return false;
+  if (u.role === 'manager') return true;
+  return Array.isArray(state.hourlyAllowedEditors) && state.hourlyAllowedEditors.includes(u.id);
+}
+
+window.toggleHourlyEditorAccess = function(staffId, allowed) {
+  if (currentUser()?.role !== 'manager') return;
+  if (!Array.isArray(state.hourlyAllowedEditors)) state.hourlyAllowedEditors = [];
+  if (allowed && !state.hourlyAllowedEditors.includes(staffId)) state.hourlyAllowedEditors.push(staffId);
+  if (!allowed) state.hourlyAllowedEditors = state.hourlyAllowedEditors.filter(id => id !== staffId);
+  saveState();
+  renderApp();
+};
+
+function renderHourlySalesTab(u) {
+  const dt = selectedHourlyDate || todayStr();
+  const isMgr = u.role === 'manager';
+  const canEditAch = canEditHourlyAchieve(u);
+  const calc = computeTargetBreakdown();
+  const eod = (state.eodReports || []).find(r => r.date === dt) || {};
+  const ov = state.hourlyAchieveOverrides?.[dt] || {};
+  const ym = dt.slice(0, 7);
+  const gStore = state.mtdGrowthData?.[ym] || {};
+
+  const hrDivs = [
+    { key: '1 Mens', label: 'Mens', winterKey: '1 Mens winter' },
+    { key: '2 Ladies', label: 'Ladies', winterKey: '2 Ladies winter' },
+    { key: '3 Boys', label: 'Boys', winterKey: '3 Boys Winter' },
+    { key: '4 Girls', label: 'Girls', winterKey: '4 Girls winter' },
+    { key: '5 Infant', label: 'Infant', winterKey: '5 Infants winter' },
+    { key: '6 Saree', label: 'Saree', winterKey: '6 Saree winter' },
+    { key: '7 Acce. 1', label: 'Acc.-1', winterKey: '7 Acce. Winter' },
+    { key: '8 Acce. 2', label: 'Acc.-2', winterKey: null },
+    { key: '10 Non Trading', label: 'Non-Trading', winterKey: null }
+  ];
+
+  const rows = hrDivs.map(d => {
+    const pct = Number(calc.contribs[d.key] || 0);
+    const regTarget = Math.round((calc.divTargets[d.key] || 0) / 30);
+    const lySale = ov[d.key]?.lySale !== undefined ? Number(ov[d.key].lySale) : Math.round(Number(gStore[d.key]?.lyTillDate || 0) / 30);
+    const winterTarget = ov[d.key]?.winterTarget !== undefined ? Number(ov[d.key].winterTarget) : (d.winterKey ? Math.round(regTarget * 0.6) : 0);
+    const defaultAch = Number(eod.divisions?.[d.key] || 0) + (d.winterKey ? Number(eod.winterSubDepts?.[d.winterKey] || 0) : 0);
+    const achieve = ov[d.key]?.achieve !== undefined ? Number(ov[d.key].achieve) : defaultAch;
+    return { ...d, pct, lySale, regTarget, winterTarget, achieve };
+  });
+
+  const totLy = rows.reduce((a, b) => a + b.lySale, 0);
+  const totReg = rows.reduce((a, b) => a + b.regTarget, 0);
+  const totWin = rows.reduce((a, b) => a + b.winterTarget, 0);
+  const totAch = rows.reduce((a, b) => a + b.achieve, 0);
+  const totBacklog = totAch - totReg;
+  const totAchPct = totReg > 0 ? Math.round((totAch / totReg) * 100) + '%' : '#DIV/0!';
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>⏱️ Hourly Sale Report (${dt})</span>
+        <div class="row">
+          <span class="badge b-info">30-Day Auto-Retention</span>
+          <input type="date" value="${dt}" onchange="setHourlyDate(this.value)" style="width:auto;" />
+        </div>
+      </div>
+
+      ${isMgr ? `
+        <div class="card" style="background:var(--surface-2); margin-bottom:12px; padding:10px;">
+          <strong style="font-size:12px;">🔐 Allow Achieve Edit Access (Manager Override):</strong>
+          <div class="row mt-8" style="gap:10px;">
+            ${state.staff.filter(s => s.status === 'active' && s.role !== 'manager').map(s => `
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
+                <input type="checkbox" style="width:auto;" ${(state.hourlyAllowedEditors || []).includes(s.id) ? 'checked' : ''} onchange="toggleHourlyEditorAccess('${s.id}', this.checked)" />
+                <span>${s.name}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr><th colspan="8" style="font-size:16px;">Today's Target &amp; Hourly Sale</th></tr>
+            <tr class="ref-subhead">
+              <th colspan="2">Store Target:</th>
+              <th colspan="2" style="color:#dc2626;">${totReg.toLocaleString('en-IN')}</th>
+              <th colspan="2">Date:</th>
+              <th colspan="2" style="color:#dc2626;">${dt}</th>
+            </tr>
+            <tr>
+              <th rowspan="2">LY SALE</th>
+              <th rowspan="2">DIVISION &amp; %</th>
+              <th colspan="2">Target</th>
+              <th rowspan="2">Achieve</th>
+              <th rowspan="2">Cont.%</th>
+              <th rowspan="2">Backlog</th>
+              <th rowspan="2">Achieve%</th>
+            </tr>
+            <tr class="ref-subhead">
+              <th>Regular</th>
+              <th style="color:#dc2626;">Winter</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const contPct = totAch > 0 ? ((r.achieve / totAch) * 100).toFixed(1) + '%' : '0.0%';
+              const backlog = r.achieve - r.regTarget;
+              const achPct = r.regTarget > 0 ? Math.round((r.achieve / r.regTarget) * 100) + '%' : '#DIV/0!';
+              const achNum = r.regTarget > 0 ? (r.achieve / r.regTarget) * 100 : -1;
+              const bg = achNum < 0 ? '' : (achNum >= 100 ? '#86efac' : achNum >= 80 ? '#bef264' : achNum >= 65 ? '#fef08a' : '#fca5a5');
+              return `
+                <tr>
+                  <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
+                  <td style="text-align:left;">${r.label} ${r.pct > 0 ? r.pct + '%' : ''}</td>
+                  <td>${r.regTarget.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
+                  <td style="color:#16a34a;">${canEditAch ? `<input type="number" class="hr-ach-inp" data-key="${r.key}" value="${r.achieve}" style="width:95px; text-align:center;" />` : r.achieve.toLocaleString('en-IN')}</td>
+                  <td>${contPct}</td>
+                  <td style="color:${backlog < 0 ? '#dc2626' : '#16a34a'};">${backlog.toLocaleString('en-IN')}</td>
+                  <td style="background:${bg};">${achPct}</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr class="ref-total-row">
+              <td style="color:#dc2626;">${totLy.toLocaleString('en-IN')}</td>
+              <td>Total</td>
+              <td>${totReg.toLocaleString('en-IN')}</td>
+              <td style="color:#dc2626;">${totWin.toLocaleString('en-IN')}</td>
+              <td style="color:#16a34a;">${totAch.toLocaleString('en-IN')}</td>
+              <td>100.0%</td>
+              <td style="color:${totBacklog < 0 ? '#dc2626' : '#16a34a'};">${totBacklog.toLocaleString('en-IN')}</td>
+              <td style="background:#fed7aa;">${totAchPct}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      ${canEditAch ? `
+        <div class="row mt-12" style="justify-content:flex-end;">
+          <button class="btn-success" onclick="saveHourlySaleReportTable('${dt}')">💾 Save & Sync Hourly Report</button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+window.saveHourlySaleReportTable = function(dt) {
+  const u = currentUser();
+  if (!canEditHourlyAchieve(u)) return;
+  if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
+  if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
+
+  document.querySelectorAll('.hr-ach-inp').forEach(inp => {
+    const k = inp.getAttribute('data-key');
+    if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+    state.hourlyAchieveOverrides[dt][k].achieve = Number(inp.value || 0);
+  });
+  if (u.role === 'manager') {
+    document.querySelectorAll('.hr-ly-inp').forEach(inp => {
+      const k = inp.getAttribute('data-key');
+      if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+      state.hourlyAchieveOverrides[dt][k].lySale = Number(inp.value || 0);
+    });
+    document.querySelectorAll('.hr-win-inp').forEach(inp => {
+      const k = inp.getAttribute('data-key');
+      if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+      state.hourlyAchieveOverrides[dt][k].winterTarget = Number(inp.value || 0);
+    });
+  }
+  saveState();
+  alert('Hourly Sale Report updated!');
+  renderApp();
+};
+
+/* ================= MONTHLY ATTENDANCE ================= */
 let selectedAttendMonth = todayStr().slice(0, 7);
 window.setAttendMonth = v => { selectedAttendMonth = v; renderApp(); };
 
-window.managerSetAttendance = function(staffId, dateStr, statusCode) {
+window.toggleAttendanceEditPermission = function(targetType, allowed) {
   if (currentUser()?.role !== 'manager') return;
+  if (targetType === 'staff') state.attendanceEditAllowed = Boolean(allowed);
+  if (targetType === 'hc') state.hcAttendanceEditAllowed = Boolean(allowed);
+  saveState();
+  renderApp();
+};
+
+window.setAttendanceCode = function(staffId, dateStr, statusCode) {
+  const u = currentUser();
+  if (!u) return;
+  const isMgr = u.role === 'manager';
+  const canHcEdit = u.role === 'head_cashier' && Boolean(state.hcAttendanceEditAllowed);
+  const canSelfEdit = u.id === staffId && Boolean(state.attendanceEditAllowed);
+  if (!isMgr && !canHcEdit && !canSelfEdit) return;
+
   if (!state.attendanceLog[dateStr]) state.attendanceLog[dateStr] = {};
-  state.attendanceLog[dateStr][staffId] = { status: statusCode, time: 'Mgr-Set', byManager: true };
+  state.attendanceLog[dateStr][staffId] = { status: statusCode, time: u.name, byManager: isMgr };
   saveState(); renderApp();
 };
 
@@ -2381,28 +3717,80 @@ function computeMonthlyAttendanceForStaff(s, ym) {
 
 function renderMonthlyAttendanceTab(u) {
   const isMgr = u.role === 'manager';
-  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const isHc = u.role === 'head_cashier';
+  const isTl = u.role === 'team_leader';
+
+  let visibleStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  if (isTl) {
+    visibleStaff = visibleStaff.filter(s => String(s.division || '').toLowerCase() === String(u.division || '').toLowerCase());
+  } else if (!isMgr && !isHc) {
+    visibleStaff = visibleStaff.filter(s => s.id === u.id);
+  }
+
   const today = todayStr();
+
   return `
-    <div class="card">
+    <div class="card" id="attendanceExportWrap">
       <div class="card-title">
         <span>📅 Monthly Attendance (${selectedAttendMonth})</span>
-        <input type="month" value="${selectedAttendMonth}" onchange="setAttendMonth(this.value)" style="width:auto;" />
+        <div class="row no-print">
+          <input type="month" value="${selectedAttendMonth}" onchange="setAttendMonth(this.value)" style="width:auto;" />
+          ${isMgr ? `
+            <button class="btn-primary btn-sm" onclick="exportReportCombined('attendanceExportWrap', 'jpg', 'Monthly-Attendance-${selectedAttendMonth}')">🖼️ Save JPG</button>
+            <button class="btn-success btn-sm" onclick="exportReportCombined('attendanceExportWrap', 'pdf', 'Monthly-Attendance-${selectedAttendMonth}')">📄 Save PDF</button>
+          ` : ''}
+        </div>
       </div>
-      <p class="kpi-sub">${isMgr ? 'Manager Override Enabled: Mark any staff member Present (P), Week Off (WO), or Absent (A).' : 'Auto-tracked from login & tasks.'}</p>
+
+      ${isMgr ? `
+        <div class="row no-print" style="margin-bottom:10px; background:var(--surface-2); padding:10px; border-radius:10px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:700;">
+            <input type="checkbox" style="width:auto;" ${state.attendanceEditAllowed ? 'checked' : ''} onchange="toggleAttendanceEditPermission('staff', this.checked)" />
+            Allow Users to Edit Own Attendance
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:700;">
+            <input type="checkbox" style="width:auto;" ${state.hcAttendanceEditAllowed ? 'checked' : ''} onchange="toggleAttendanceEditPermission('hc', this.checked)" />
+            Allow Head Cashier to Edit All Attendance
+          </label>
+        </div>
+      ` : ''}
+
       <div class="table-wrap mt-12">
         <table>
-          <thead><tr><th>Staff</th><th>P / WO / A</th><th>Payable</th>${isMgr ? `<th>Today (${today}) Override</th>` : ''}<th>Daily Strip</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Staff</th>
+              <th>P / WO / A</th>
+              <th>Payable</th>
+              <th>Today (${today}) Action</th>
+              <th>Daily Strip</th>
+              <th>Signature</th>
+            </tr>
+          </thead>
           <tbody>
-            ${staffList.map(s => {
+            ${visibleStaff.map(s => {
               const att = computeMonthlyAttendanceForStaff(s, selectedAttendMonth);
+              const canEditRow = isMgr || (isHc && Boolean(state.hcAttendanceEditAllowed)) || (u.id === s.id && Boolean(state.attendanceEditAllowed));
               return `
                 <tr>
                   <td><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${s.division}</div></td>
                   <td><strong style="color:var(--success);">${att.presentDays}</strong> / <strong style="color:#0284c7;">${att.weekOffDays}</strong> / <strong style="color:var(--danger);">${att.absentDays}</strong></td>
                   <td><span class="badge b-ok">${att.payableDays} Days</span></td>
-                  ${isMgr ? `<td><div class="row" style="gap:4px;"><button class="btn-success btn-sm" onclick="managerSetAttendance('${s.id}','${today}','P')">P</button><button class="btn-ghost btn-sm" onclick="managerSetAttendance('${s.id}','${today}','WO')">WO</button><button class="btn-danger btn-sm" onclick="managerSetAttendance('${s.id}','${today}','A')">A</button></div></td>` : ''}
-                  <td><div style="display:flex; gap:2px; flex-wrap:wrap; max-width:320px;">${att.dayCells.map(c => `<span title="${c.dateStr}: ${c.code}" ${isMgr && c.code !== '-' ? `onclick="managerSetAttendance('${s.id}','${c.dateStr}','${c.code==='P'?'A':'P'}')"` : ''} style="cursor:${isMgr?'pointer':'default'}; display:inline-block; width:18px; text-align:center; font-size:10px; font-weight:700; border-radius:4px; background:var(--surface-2); color:${c.color}; border:1px solid var(--border);">${c.code}</span>`).join('')}</div></td>
+                  <td>
+                    ${canEditRow ? `
+                      <div class="row" style="gap:4px;">
+                        <button class="btn-success btn-sm" onclick="setAttendanceCode('${s.id}','${today}','P')">P</button>
+                        <button class="btn-ghost btn-sm" onclick="setAttendanceCode('${s.id}','${today}','WO')">WO</button>
+                        <button class="btn-danger btn-sm" onclick="setAttendanceCode('${s.id}','${today}','A')">A</button>
+                      </div>
+                    ` : '<span class="kpi-sub">Locked</span>'}
+                  </td>
+                  <td>
+                    <div style="display:flex; gap:2px; flex-wrap:wrap; max-width:320px;">
+                      ${att.dayCells.map(c => `<span title="${c.dateStr}: ${c.code}" ${canEditRow && c.code !== '-' ? `onclick="setAttendanceCode('${s.id}','${c.dateStr}','${c.code==='P'?'WO':c.code==='WO'?'A':'P'}')"` : ''} style="cursor:${canEditRow?'pointer':'default'}; display:inline-block; width:18px; text-align:center; font-size:10px; font-weight:700; border-radius:4px; background:var(--surface-2); color:${c.color}; border:1px solid var(--border);">${c.code}</span>`).join('')}
+                    </div>
+                  </td>
+                  <td style="min-width:110px; border-bottom:1px solid var(--text);"></td>
                 </tr>
               `;
             }).join('')}
@@ -2413,87 +3801,7 @@ function renderMonthlyAttendanceTab(u) {
   `;
 }
 
-/* ================= DASHBOARD, HOURLY, WEEK-OFF, SALES, CHAT ================= */
-function renderDashboardTab(u) {
-  const tracked = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  const calc = computeTargetBreakdown();
-  const todayEod = state.eodReports.find(r => r.date === todayStr());
-  const todaySale = todayEod ? Object.values(todayEod.divisions || {}).reduce((a, b) => a + Number(b || 0), 0) : 0;
-
-  return `
-    <div class="grid grid-4">
-      <div class="card"><div class="kpi-sub">Store Monthly Target</div><div class="kpi-val" style="color:var(--primary);">₹${calc.storeTarget.toLocaleString('en-IN')}</div><div class="kpi-sub">Open ⋮ Menu for Target Planner</div></div>
-      <div class="card"><div class="kpi-sub">Today's Store Sale</div><div class="kpi-val" style="color:var(--success);">₹${todaySale.toLocaleString('en-IN')}</div><div class="kpi-sub">${todayStr()}</div></div>
-      <div class="card"><div class="kpi-sub">Active Team Members</div><div class="kpi-val">${tracked.length}</div><div class="kpi-sub">Direct Cloud Synced</div></div>
-      <div class="card"><div class="kpi-sub">My Monthly Target</div><div class="kpi-val">₹${Number(u.monthlyTarget || 0).toLocaleString('en-IN')}</div><div class="kpi-sub">${u.division} • ${ROLE_LABELS[u.role] || u.role}</div></div>
-    </div>
-
-    <div class="card mt-16">
-      <div class="card-title">
-        <span>📋 Live Store Overview</span>
-        <div class="row">
-          <button class="btn-ghost btn-sm" onclick="switchTab('today_task')">🎯 Today's Task</button>
-          <button class="btn-primary btn-sm" onclick="toggleDotsMenu(true)">⋮ Open All Modules</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Staff</th><th>Dept & Role</th><th>Total Daily Target (Incl. Backlog)</th><th>Day Sale</th><th>Achieve %</th></tr></thead>
-          <tbody>
-            ${tracked.map(s => {
-              const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id);
-              const sale = getStaffTodaySale(s.id);
-              const ach = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
-              return `
-                <tr>
-                  <td><strong>${s.name}</strong> <span class="kpi-sub">(${s.id})</span></td>
-                  <td>${s.division} • ${ROLE_LABELS[s.role] || s.role}</td>
-                  <td>₹${totalT.toLocaleString('en-IN')}</td>
-                  <td>₹${sale.toLocaleString('en-IN')}</td>
-                  <td><span class="badge ${Number(ach)>=100?'b-ok':'b-pend'}">${ach}%</span></td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-}
-
-function renderHourlySalesTab() {
-  const today = todayStr();
-  const list = (state.hourlySalesReports || []).filter(r => r.date === today);
-  const tot = list.reduce((a, b) => a + Number(b.sales || 0), 0);
-  return `
-    <div class="card">
-      <div class="card-title"><span>⏱️ Hourly Sale Report (${today}) — Total: ₹${tot.toLocaleString('en-IN')}</span></div>
-      <div class="grid grid-3">
-        <div class="form-group"><label>Time Slot</label><input type="text" id="hrSlot" value="10:00 AM - 11:00 AM" /></div>
-        <div class="form-group"><label>Hour Sale (₹)</label><input type="number" id="hrSales" placeholder="15000" /></div>
-        <div class="form-group"><label>Bills</label><input type="number" id="hrBills" placeholder="10" /></div>
-      </div>
-      <button class="btn-primary" onclick="submitHourlySaleReport()">🚀 Submit Hourly Sale</button>
-      <div class="table-wrap mt-12">
-        <table><thead><tr><th>Slot</th><th>Sale (₹)</th><th>Bills</th><th>By</th></tr></thead>
-        <tbody>${list.map(r => `<tr><td>${r.slot}</td><td>₹${Number(r.sales).toLocaleString('en-IN')}</td><td>${r.bills}</td><td>${r.submittedBy}</td></tr>`).join('')}</tbody></table>
-      </div>
-    </div>
-  `;
-}
-
-window.submitHourlySaleReport = function() {
-  const sales = Number(document.getElementById('hrSales').value || 0);
-  if (sales <= 0) return;
-  state.hourlySalesReports.push({
-    id: 'HR-' + Date.now(), date: todayStr(),
-    slot: document.getElementById('hrSlot').value, sales,
-    bills: Number(document.getElementById('hrBills').value || 0),
-    submittedBy: currentUser().name
-  });
-  saveState(); renderApp();
-};
-
+/* ================= WEEK OFF ROSTER ================= */
 function renderWeekOffTab(u) {
   const isMgr = u.role === 'manager' || u.role === 'team_leader' || u.role === 'head_cashier';
   const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
@@ -2521,34 +3829,61 @@ window.saveWeekOffAssignment = function() {
   if (id && day) { state.weekOffSchedule[id] = { day }; saveState(); renderApp(); }
 };
 
-function renderSalesTab() {
-  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
-  return `<div class="card"><div class="card-title"><span>💰 Daily Sales Entry</span></div>
-    <div class="row"><select id="saleStaffId" style="width:auto;">${list.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>
-    <input type="number" id="saleAmt" placeholder="Amount ₹" style="width:140px;" />
-    <button class="btn-primary btn-sm" onclick="submitDailySale()">Save Sale</button></div></div>`;
-}
-
-window.submitDailySale = function() {
-  const staffId = document.getElementById('saleStaffId')?.value;
-  const amount = Number(document.getElementById('saleAmt')?.value || 0);
-  if (staffId && amount > 0) {
-    state.salesEntries.push({ id: 'SAL-' + Date.now(), date: todayStr(), staffId, amount, status: 'verified' });
-    saveState(); alert('Sale saved!'); renderApp();
-  }
-};
+/* ================= TEAM CHAT (BROADCAST + INDIVIDUAL 1-ON-1 CHAT) ================= */
+let selectedChatChannel = 'all';
+window.setChatChannel = ch => { selectedChatChannel = ch; renderApp(); };
 
 function renderChatTab(u) {
-  return `<div class="card"><div class="card-title"><span>💬 Team Chat</span></div>
-    <div class="chat-box">${state.chatMessages.map(m => `<div class="msg ${m.senderId===u.id?'msg-me':'msg-other'}"><strong>${m.senderName}:</strong> ${m.text}</div>`).join('')}</div>
-    <div class="row mt-8"><input type="text" id="chatInput" placeholder="Message..." style="flex:1;" /><button class="btn-primary" onclick="sendChatMsg()">Send</button></div></div>`;
+  const others = state.staff.filter(s => s.status === 'active' && s.id !== u.id);
+  const isBroadcast = selectedChatChannel === 'all';
+  const targetUser = !isBroadcast ? others.find(s => s.id === selectedChatChannel) : null;
+
+  const msgs = (state.chatMessages || []).filter(m => {
+    if (isBroadcast) return !m.channel || m.channel === 'all';
+    return m.channel === 'direct' && (
+      (m.senderId === u.id && m.recipientId === selectedChatChannel) ||
+      (m.senderId === selectedChatChannel && m.recipientId === u.id)
+    );
+  });
+
+  return `
+    <div class="card">
+      <div class="card-title">
+        <span>💬 Team Chat — ${isBroadcast ? '📢 Group Broadcast (All Team)' : `👤 Private Chat with ${targetUser?.name || ''}`}</span>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="${isBroadcast ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setChatChannel('all')">📢 Group Chat (All)</button>
+        <select onchange="setChatChannel(this.value)" style="width:auto; min-width:220px;">
+          <option value="all" ${isBroadcast ? 'selected' : ''}>-- Select Member for 1-to-1 Chat --</option>
+          ${others.map(s => `<option value="${s.id}" ${selectedChatChannel === s.id ? 'selected' : ''}>👤 ${s.name} (${ROLE_LABELS[s.role] || s.role})</option>`).join('')}
+        </select>
+      </div>
+      <div class="chat-box">
+        ${msgs.length === 0 ? `<p class="kpi-sub">No messages in this conversation yet.</p>` :
+          msgs.map(m => `<div class="msg ${m.senderId===u.id?'msg-me':'msg-other'}"><strong>${m.senderName}</strong> <span style="font-size:10px; opacity:0.75;">(${m.time || ''})</span><br/>${m.text}</div>`).join('')}
+      </div>
+      <div class="row mt-8">
+        <input type="text" id="chatInput" placeholder="${isBroadcast ? 'Group message to all...' : 'Private message to ' + (targetUser?.name || '') + '...'}" style="flex:1;" onkeydown="if(event.key==='Enter') sendChatMsg()" />
+        <button class="btn-primary" onclick="sendChatMsg()">Send</button>
+      </div>
+    </div>
+  `;
 }
 
 window.sendChatMsg = function() {
   const txt = document.getElementById('chatInput').value.trim();
   if (!txt) return;
   const u = currentUser();
-  state.chatMessages.push({ id: 'm' + Date.now(), channel: 'all', senderId: u.id, senderName: u.name, text: txt, time: new Date().toTimeString().slice(0,5) });
+  const isBroadcast = selectedChatChannel === 'all';
+  state.chatMessages.push({
+    id: 'm' + Date.now(),
+    channel: isBroadcast ? 'all' : 'direct',
+    recipientId: isBroadcast ? 'all' : selectedChatChannel,
+    senderId: u.id,
+    senderName: u.name,
+    text: txt,
+    time: new Date().toTimeString().slice(0, 5)
+  });
   saveState(); renderApp();
 };
 
@@ -2577,14 +3912,9 @@ window.handleProofFile = function(e) {
   const errEl = document.getElementById('proofFileError');
   errEl.textContent = '';
   const files = Array.from(e.target.files || []);
-  if (tempProofPhotos.length + files.length > 6) {
-    errEl.textContent = 'Maximum 6 photos allowed per task.';
-  }
+  if (tempProofPhotos.length + files.length > 6) errEl.textContent = 'Maximum 6 photos allowed per task.';
   files.slice(0, 6 - tempProofPhotos.length).forEach(f => {
-    if (f.size > 5 * 1024 * 1024) {
-      errEl.textContent = `"${f.name}" is larger than 5MB. Each photo must be up to 5MB.`;
-      return;
-    }
+    if (f.size > 5 * 1024 * 1024) { errEl.textContent = `"${f.name}" is larger than 5MB. Each photo must be up to 5MB.`; return; }
     const r = new FileReader();
     r.onload = ev => {
       tempProofPhotos.push(ev.target.result);
@@ -2600,10 +3930,7 @@ window.confirmProofSubmission = function() {
   const itemId = document.getElementById('proofItemId').value;
   const choice = document.querySelector('input[name="taskChoice"]:checked')?.value || 'Yes';
   const note = document.getElementById('proofNote').value.trim();
-  if (choice === 'Customize' && !note) {
-    alert('Please enter customize details.');
-    return;
-  }
+  if (choice === 'Customize' && !note) { alert('Please enter customize details.'); return; }
   const payload = { choice, photos: tempProofPhotos, photo: tempProofPhotos[0] || '', note, time: new Date().toTimeString().slice(0, 5) };
   const t = state.assignedTasks.find(x => x.id === itemId);
   if (t) {
@@ -2636,17 +3963,7 @@ window.submitAssignedTask = function() {
   const titleEn = document.getElementById('taskTitleEn').value.trim();
   if (!titleEn) return;
   const dueTime = document.getElementById('taskDueTime').value || '14:00';
-  state.assignedTasks.push({
-    id: 'TSK-' + Date.now(),
-    targetType,
-    targetId,
-    titleEn,
-    dueTime,
-    assignedById: u.id,
-    assignedByName: u.name,
-    date: todayStr(),
-    completions: {}
-  });
+  state.assignedTasks.push({ id: 'TSK-' + Date.now(), targetType, targetId, titleEn, dueTime, assignedById: u.id, assignedByName: u.name, date: todayStr(), createdAt: Date.now(), completions: {} });
   const targetObj = state.staff.find(s => s.id === targetId);
   addSystemNotification(`📌 New Task assigned to ${targetType === 'all' ? 'All Staff' : (targetObj?.name || targetId)} by ${u.name}: "${titleEn}" (Due: ${dueTime})`, targetId);
   saveState(); closeModal('assignTaskModal'); renderApp();
@@ -2691,13 +4008,21 @@ window.saveCustomDesignationPreset = () => {
 window.handleStaffPhotoUpload = () => {};
 window.setTheme = t => { state.theme = t; document.documentElement.setAttribute('data-theme', t); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); };
 window.setLang = l => { state.lang = l; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); if (currentUserId) renderApp(); };
-window.editStoreName = () => { const n = prompt('Store Name:', state.storeName); if (n) { state.storeName = n.trim(); saveState(); bootApp(false); } };
+window.editStoreName = () => {
+  if (currentUser()?.role !== 'manager') return;
+  const n = prompt('Store Name:', state.storeName);
+  if (n) { state.storeName = n.trim(); saveState(); bootApp(false); }
+};
 window.testAlarmModal = () => { triggerToneAndVibrate(); document.getElementById('alarmBody').textContent = 'Reminder Vibrate + Tone test active.'; document.getElementById('alarmModal').classList.add('open'); };
 window.closeModal = id => document.getElementById(id)?.classList.remove('open');
 
 setInterval(() => {
   const el = document.getElementById('liveClock');
-  if (el) el.textContent = new Date().toLocaleDateString() + ' • ' + new Date().toLocaleTimeString();
+  if (el) {
+    const now = new Date();
+    const dayName = now.toLocaleDateString('en-US', { weekday: 'short' });
+    el.textContent = `${now.toLocaleDateString()} (${dayName}) • ${now.toLocaleTimeString()}`;
+  }
 }, 1000);
 
 setTheme(state.theme || 'default');
