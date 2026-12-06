@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v.5.1.1 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
+<title>PRO MANAGER v.5.2.2 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -359,7 +359,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.1.1</strong> • Direct Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.2.2</strong> • Direct Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -410,7 +410,7 @@
       </div>
 
       <div class="hdr-col-center">
-        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.1.1</span></div>
+        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.2.2</span></div>
         <div class="hdr-store-row">
           <span id="headerStoreName">STORE NAME</span>
           <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()" style="padding:2px 6px; font-size:11px;" title="Edit Store Name">✏️</button>
@@ -437,7 +437,7 @@
   <div id="dotsDrawerBackdrop" class="dots-drawer-backdrop" onclick="if(event.target===this) toggleDotsMenu(false)">
     <div class="dots-drawer">
       <div class="row" style="justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px;">
-        <strong>☰ PRO MANAGER v.5.1.1</strong>
+        <strong>☰ PRO MANAGER v.5.2.2</strong>
         <button class="btn-ghost btn-sm" onclick="toggleDotsMenu(false)">✕</button>
       </div>
       <div id="dotsMenuList" style="display:flex; flex-direction:column; gap:6px;"></div>
@@ -707,6 +707,7 @@
   <div class="modal" style="max-width:420px;">
     <div class="card-title"><span>🔑 Reset Password</span><button class="btn-ghost btn-sm" onclick="closeModal('forgotPassModal')">✕</button></div>
     <div class="form-group"><label>Staff ID or Phone *</label><input type="text" id="fpIdentifier" placeholder="e.g. EMP-01 or MGR-01" /></div>
+    <div class="form-group"><label>Old Password *</label><input type="password" id="fpOldPass" placeholder="Enter current/old password" /></div>
     <div class="form-group"><label>New Password *</label><input type="password" id="fpNewPass" placeholder="Min 4 chars" /></div>
     <div class="form-group"><label>Confirm Password *</label><input type="password" id="fpConfirmPass" /></div>
     <div id="fpMsg" style="font-size:12px; margin-bottom:10px; display:none;"></div>
@@ -990,7 +991,7 @@ function defaultState() {
     winterReports: [],
     salesEntries: [],
     ratings: [],
-    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.1.1 Cloud Sync Active!', time: '09:30' }],
+    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.2.2 Cloud Sync Active!', time: '09:30' }],
     aiHistory: [],
     wishedToday: {},
     updatedAt: 0
@@ -3983,12 +3984,15 @@ window.processBulkStaff = function() {
 
 window.openForgotPasswordModal = () => document.getElementById('forgotPassModal').classList.add('open');
 window.submitSelfPasswordReset = function() {
-  const idVal = document.getElementById('fpIdentifier').value.trim();
-  const np = document.getElementById('fpNewPass').value.trim();
-  const cp = document.getElementById('fpConfirmPass').value.trim();
-  if (!idVal || np.length < 4 || np !== cp) { alert('Check ID and matching password (min 4 chars).'); return; }
-  const st = state.staff.find(s => s.id.toLowerCase() === idVal.toLowerCase() || s.phone === idVal);
-  if (!st) { alert('Staff ID not found.'); return; }
+  const idVal = (document.getElementById('fpIdentifier')?.value || '').trim();
+  const oldP = (document.getElementById('fpOldPass')?.value || '').trim();
+  const np = (document.getElementById('fpNewPass')?.value || '').trim();
+  const cp = (document.getElementById('fpConfirmPass')?.value || '').trim();
+  if (!idVal || !oldP) { alert('Staff ID/Phone aur Old Password dono zaroori hain.'); return; }
+  const st = state.staff.find(s => s.id.toLowerCase() === idVal.toLowerCase() || String(s.phone || '') === idVal);
+  if (!st) { alert('Staff ID / Phone nahi mila.'); return; }
+  if (String(st.password || '') !== oldP) { alert('Old Password galat hai! Sahi old password enter karein.'); return; }
+  if (np.length < 4 || np !== cp) { alert('New password kam se kam 4 characters ka ho aur Confirm Password se match kare.'); return; }
   st.password = np; saveState(); closeModal('forgotPassModal'); alert('Password updated!');
 };
 
