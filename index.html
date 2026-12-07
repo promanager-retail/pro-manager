@@ -313,7 +313,7 @@
       <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
     </div>
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
-    <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
+    <button type="button" id="loginSubmitBtn" class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
   </div>
 </div>
@@ -594,7 +594,6 @@
   </div>
 </div>
 
-<!-- 10. FORGOT PASSWORD MODAL (OLD PASSWORD REQUIRED) -->
 <div id="forgotPassModal" class="modal-backdrop">
   <div class="modal" style="max-width:420px;">
     <div class="card-title"><span>🔑 Reset Password</span><button class="btn-ghost btn-sm" onclick="closeModal('forgotPassModal')">✕</button></div>
@@ -610,7 +609,6 @@
   </div>
 </div>
 
-<!-- 11. BEST OF THE WEEK STYLISH TEXT MODAL (PHOTO UPLOAD REMOVED) -->
 <div id="spotlightModal" class="modal-backdrop">
   <div class="modal" style="max-width:460px;">
     <div class="card-title">
@@ -804,7 +802,7 @@ function getDefaultPermissionsForUser(u) {
   if (u.role === 'manager') return ALL_MODULES.map(m => m.id);
   if (u.role === 'head_cashier') return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'eod', 'gyan', 'ai', 'chat'];
   if (u.role === 'team_leader') return ['home', 'dash', 'today_task', 'assign', 'targets', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
-  if (u.role === 'cashier') return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
+  if (u.role === 'cashier') return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'eod', 'gyan', 'ai', 'chat'];
   return ['home', 'dash', 'today_task', 'assign', 'hourly', 'div_report', 'attend', 'leader', 'wo', 'reports', 'mtd', 'gyan', 'ai', 'chat'];
 }
 
@@ -853,6 +851,9 @@ function defaultState() {
     hcGroomingAllowed: false,
     hourlySalesReports: [],
     hourlyAchieveOverrides: {},
+    hourlyManualStoreTarget: {},
+    hourlyKpiInputs: {},
+    hourlyKpiHistory: {},
     hourlyAllowedEditors: [],
     dailyDivisionOverrides: {},
     dailyKpiTargets: {},
@@ -900,19 +901,22 @@ function mergePreservingStaff(baseObj, incomingObj) {
   if (!merged.dailyKpiAchieve) merged.dailyKpiAchieve = {};
   if (!merged.dailyStaffTaskSubmissions) merged.dailyStaffTaskSubmissions = {};
   if (!merged.hourlyAchieveOverrides) merged.hourlyAchieveOverrides = {};
+  if (!merged.hourlyManualStoreTarget) merged.hourlyManualStoreTarget = {};
+  if (!merged.hourlyKpiInputs) merged.hourlyKpiInputs = {};
+  if (!merged.hourlyKpiHistory) merged.hourlyKpiHistory = {};
   if (!merged.leaderboardMetrics) merged.leaderboardMetrics = {};
   if (!merged.mtdGrowthData) merged.mtdGrowthData = {};
   if (!merged.mtdGrowthHeader) merged.mtdGrowthHeader = 'Divisional Growth/De-growth Report';
   if (!merged.targetCongratsShown) merged.targetCongratsShown = {};
 
   const byKey = new Map();
-  (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s }); });
+  (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).trim().toLowerCase(), { ...s }); });
   (Array.isArray(inc.staff) ? inc.staff : []).forEach(s => {
     if (!s || !s.id) return;
-    const key = String(s.id).toLowerCase();
+    const key = String(s.id).trim().toLowerCase();
     const prev = byKey.get(key);
-    const safePass = (s.password && String(s.password).trim() !== '') ? s.password : (prev?.password || 'store123');
-    byKey.set(key, { ...(prev || {}), ...s, password: safePass });
+    const safePass = (s.password && String(s.password).trim() !== '') ? String(s.password).trim() : (prev?.password || 'store123');
+    byKey.set(key, { ...(prev || {}), ...s, status: s.status || prev?.status || 'active', password: safePass });
   });
   merged.staff = Array.from(byKey.values());
   if (!merged.staff.length) merged.staff = defaultState().staff;
@@ -934,6 +938,7 @@ function pruneExpiredData(mutate = false) {
   const now = Date.now();
   const TASK_TTL = 48 * 60 * 60 * 1000;
   const HOURLY_TTL = 30 * 24 * 60 * 60 * 1000;
+  const HOURLY_KPI_7D_TTL = 7 * 24 * 60 * 60 * 1000;
   const SPOTLIGHT_TTL = 72 * 60 * 60 * 1000;
   const NOTIF_TTL = 24 * 60 * 60 * 1000;
   let changed = false;
@@ -951,6 +956,21 @@ function pruneExpiredData(mutate = false) {
       return (now - ts) < HOURLY_TTL;
     });
     if (kept.length !== state.hourlySalesReports.length) { state.hourlySalesReports = kept; changed = true; }
+  }
+  if (state.hourlyKpiHistory && typeof state.hourlyKpiHistory === 'object') {
+    Object.keys(state.hourlyKpiHistory).forEach(dtKey => {
+      const arr = state.hourlyKpiHistory[dtKey];
+      if (Array.isArray(arr)) {
+        const keptRows = arr.filter(row => {
+          const ts = row.savedAt || Date.parse(`${dtKey}T00:00:00`) || now;
+          return (now - ts) < HOURLY_KPI_7D_TTL;
+        });
+        if (keptRows.length !== arr.length) {
+          state.hourlyKpiHistory[dtKey] = keptRows;
+          changed = true;
+        }
+      }
+    });
   }
   if (Array.isArray(state.spotlightPosts)) {
     const kept = state.spotlightPosts.filter(p => (now - (p.createdAt || now)) < SPOTLIGHT_TTL);
@@ -1186,59 +1206,92 @@ function checkAndShowTargetAchievedPopup(staffId, dt = todayStr()) {
   }
 }
 
+function findMatchingStaffUser(idInput, passInput) {
+  const cleanId = idInput.trim().toLowerCase();
+  const cleanPass = passInput.trim();
+  const digitsOnly = cleanId.replace(/\D+/g, '');
+  return (state.staff || []).find(s => {
+    if (!s || s.status === 'inactive') return false;
+    const sId = String(s.id || '').trim().toLowerCase();
+    const sName = String(s.name || '').trim().toLowerCase();
+    const sPhone = String(s.phone || '').trim();
+    const sPhoneDigits = sPhone.replace(/\D+/g, '');
+    const sEmail = String(s.email || '').trim().toLowerCase();
+    const sPass = String(s.password || '').trim();
+    const idMatches =
+      sId === cleanId ||
+      sName === cleanId ||
+      sPhone === idInput.trim() ||
+      (digitsOnly.length >= 6 && sPhoneDigits.endsWith(digitsOnly)) ||
+      (sEmail && sEmail === cleanId);
+    return idMatches && sPass === cleanPass;
+  }) || null;
+}
+
 window.handleLogin = async function() {
   const idInput = (document.getElementById('loginIdentifier')?.value || '').trim();
   const passInput = (document.getElementById('loginPassword')?.value || '').trim();
   const errEl = document.getElementById('loginError');
+  const btnEl = document.getElementById('loginSubmitBtn');
   if (!idInput || !passInput) {
     errEl.textContent = 'Please enter Staff ID / Phone / Email and Password.';
     errEl.style.display = 'block';
     return;
   }
 
-  if (idInput.includes('@') && auth) {
-    try { await signInWithEmailAndPassword(auth, idInput, passInput); } catch (e) {}
-  }
-
-  if (stateDocRef) {
-    try {
-      const snap = await getDoc(stateDocRef);
-      if (snap.exists()) {
-        state = mergePreservingStaff(state, snap.data());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      }
-    } catch (e) {}
-  }
-
-  const digitsOnly = idInput.replace(/\D+/g, '');
-  let user = state.staff.find(s =>
-    s.status === 'active' &&
-    (
-      s.id.toLowerCase() === idInput.toLowerCase() ||
-      s.name.toLowerCase() === idInput.toLowerCase() ||
-      String(s.phone || '').trim() === idInput ||
-      (digitsOnly && String(s.phone || '').replace(/\D+/g, '').endsWith(digitsOnly)) ||
-      (s.email && s.email.toLowerCase() === idInput.toLowerCase())
-    ) &&
-    s.password === passInput
-  );
-
-  if (!user && idInput.includes('@') && auth?.currentUser) {
-    user = state.staff.find(s => s.role === 'manager' && s.status === 'active') || null;
-  }
-
-  if (!user) {
-    errEl.textContent = 'Invalid ID / Phone / Email or Password.';
-    errEl.style.display = 'block';
-    return;
-  }
   errEl.style.display = 'none';
-  currentUserId = user.id;
-  localStorage.setItem(PERSISTENT_UID_KEY, user.id);
-  sessionStorage.setItem('pm_v4_2_uid', user.id);
-  activeTab = 'home';
-  triggerToneAndVibrate();
-  bootApp(true);
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Signing In...'; }
+
+  try {
+    let user = findMatchingStaffUser(idInput, passInput);
+
+    if (!user && stateDocRef) {
+      try {
+        if (auth && !auth.currentUser) {
+          await Promise.race([
+            signInAnonymously(auth),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000))
+          ]);
+        }
+        const snap = await Promise.race([
+          getDoc(stateDocRef),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (snap && snap.exists()) {
+          state = mergePreservingStaff(state, snap.data());
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          user = findMatchingStaffUser(idInput, passInput);
+        }
+      } catch (e) {}
+    }
+
+    if (!user && idInput.includes('@') && auth) {
+      try {
+        await Promise.race([
+          signInWithEmailAndPassword(auth, idInput, passInput),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (auth.currentUser) {
+          user = (state.staff || []).find(s => s.role === 'manager' && s.status !== 'inactive') || null;
+        }
+      } catch (e) {}
+    }
+
+    if (!user) {
+      errEl.textContent = 'Invalid ID / Phone / Email or Password.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    currentUserId = user.id;
+    localStorage.setItem(PERSISTENT_UID_KEY, user.id);
+    sessionStorage.setItem('pm_v4_2_uid', user.id);
+    activeTab = 'home';
+    triggerToneAndVibrate();
+    bootApp(true);
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🔐 Sign In to PRO MANAGER'; }
+  }
 };
 
 window.logout = function() {
@@ -1311,7 +1364,7 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   if (!u) return;
   const mmdd = mmddToday();
   const wishes = [];
-  state.staff.filter(s => s.status === 'active').forEach(s => {
+  state.staff.filter(s => s.status !== 'inactive').forEach(s => {
     if (s.dob && String(s.dob).endsWith(mmdd)) wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
     if (s.anniv && String(s.anniv).endsWith(mmdd)) wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
   });
@@ -1538,7 +1591,7 @@ window.exportReportCombined = function(containerId, format, filenameBase) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
-/* ================= BEST OF THE WEEK (STYLISH TEXT ONLY, PHOTO OPTION REMOVED) ================= */
+/* ================= BEST OF THE WEEK ================= */
 let spotlightSlideIdx = 0;
 
 window.openSpotlightModal = function() {
@@ -1659,7 +1712,7 @@ function renderBestOfWeekHomeTab() {
   `;
 }
 
-/* ================= LIVE DASHBOARD (TL & HEAD CASHIER SEPARATE FROM SALES ASSOCIATE & CASHIER) ================= */
+/* ================= LIVE DASHBOARD ================= */
 function getStaffBacklog(staffId, refDate = todayStr()) {
   let backlog = 0;
   const pastDates = new Set();
@@ -1720,7 +1773,7 @@ function renderAchieveSerialTable(rows) {
 }
 
 function renderDashboardTab(u) {
-  const activeNonMgr = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const activeNonMgr = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   const tlAndHcRows = buildSerialAchieveRows(activeNonMgr.filter(s => s.role === 'team_leader' || s.role === 'head_cashier'));
   const saAndCashierRows = buildSerialAchieveRows(activeNonMgr.filter(s => s.role !== 'team_leader' && s.role !== 'head_cashier'));
 
@@ -1757,7 +1810,7 @@ function renderDashboardTab(u) {
   `;
 }
 
-/* ================= TODAY'S TASK (GROOMING MGR/ADMIN + OPTIONAL HC; INDIVIDUAL FIELD LOCK AFTER SUBMIT UNTIL APPROVAL) ================= */
+/* ================= TODAY'S TASK ================= */
 let todayTaskDate = todayStr();
 window.setTodayTaskDate = v => { todayTaskDate = v; renderApp(); };
 
@@ -1815,7 +1868,7 @@ function renderTodayTaskTab(u) {
   const canDirectUpdate = ['manager', 'team_leader', 'head_cashier'].includes(u.role);
   const canPutGrooming = isMgr || (isHc && Boolean(state.hcGroomingAllowed));
 
-  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const list = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   const divRows = getDivisionDailyData(dt);
   const eod = (state.eodReports || []).find(r => r.date === dt) || {};
   const eodDivs = eod.divisions || {};
@@ -2175,7 +2228,7 @@ window.saveDivisionSaleReportAchieve = function(dt) {
   renderApp();
 };
 
-/* ================= STAFF LEADERBOARD (DAILY, WEEK & MONTHLY BASIS + TL/HC SEPARATE) ================= */
+/* ================= STAFF LEADERBOARD ================= */
 let leaderboardMode = 'daily';
 window.setLeaderboardMode = m => { leaderboardMode = m; renderApp(); };
 
@@ -2277,7 +2330,7 @@ function renderLeaderboardTable(rows) {
 function renderLeaderboardTab() {
   const today = todayStr();
   const ym = today.slice(0, 7);
-  const activeNonMgr = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const activeNonMgr = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
 
   const tlAndHcRanked = computeLeaderboardGroupRows(
     activeNonMgr.filter(s => s.role === 'team_leader' || s.role === 'head_cashier'),
@@ -2315,7 +2368,7 @@ function renderLeaderboardTab() {
 
 /* ================= CUSTOMIZE ASSIGN + REMINDERS ================= */
 function getAllowedAssignTargetsForUser(assigner) {
-  const active = state.staff.filter(s => s.status === 'active');
+  const active = state.staff.filter(s => s.status !== 'inactive');
   if (assigner.role === 'manager') return active.filter(s => s.id !== assigner.id);
   if (assigner.role === 'team_leader') return active.filter(s => s.role === 'sales_associate' || s.role === 'cashier');
   if (assigner.role === 'head_cashier') return active.filter(s => s.role !== 'manager' && s.id !== assigner.id);
@@ -2429,7 +2482,7 @@ function renderDateReportsTab(u) {
   const convPct = footfall > 0 ? ((memos / footfall) * 100).toFixed(1) : '0.0';
   const asp = units > 0 ? Math.round(totalStoreSale / units) : 0;
   const calc = computeTargetBreakdown();
-  const staffList = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const staffList = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
 
   return `
     <div class="card" id="dateWiseReportExportWrap">
@@ -3299,7 +3352,7 @@ function computeTargetBreakdown() {
     divTargets[d] = Math.round((storeTarget * pct) / 100);
   });
   const kidsCombinedTarget = (divTargets['3 Boys'] || 0) + (divTargets['4 Girls'] || 0) + (divTargets['5 Infant'] || 0);
-  const activeStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const activeStaff = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
 
   const matchDeptGroup = (s, groupName) => {
     const dept = String(s.division || '').toLowerCase();
@@ -3438,7 +3491,25 @@ window.applyTargetsToAllStaff = function() {
   renderApp();
 };
 
-/* ================= EOD SALE REPORT ================= */
+/* ================= EOD SALE REPORT (WITH DIVISION QTY -> AUTO SUM INTO TOTAL UNITS SOLD) ================= */
+function computeEodQtySumFromInputs() {
+  let sumQty = 0;
+  document.querySelectorAll('.eod-div-qty-inp').forEach(inp => {
+    sumQty += Number(inp.value || 0);
+  });
+  document.querySelectorAll('.winter-sub-qty-inp').forEach(inp => {
+    sumQty += Number(inp.value || 0);
+  });
+  return sumQty;
+}
+
+window.syncEodAutoUnitsAndPreview = function() {
+  const sumQty = computeEodQtySumFromInputs();
+  const unitsEl = document.getElementById('eodUnits');
+  if (unitsEl) unitsEl.value = sumQty;
+  calcEodAndWinterPreview();
+};
+
 function renderEodTab(u) {
   const canSubmit = u.role === 'manager' || u.role === 'head_cashier' || userHasAccess(u, 'eod');
   const isMgr = u.role === 'manager';
@@ -3454,23 +3525,35 @@ function renderEodTab(u) {
           <div class="form-group"><label>Report Date</label><input type="date" id="eodDate" value="${todayStr()}" /></div>
           <div class="form-group"><label>Cash Memos (Bills)</label><input type="number" id="eodMemos" placeholder="0" oninput="calcEodAndWinterPreview()" /></div>
           <div class="form-group"><label>Store Footfall</label><input type="number" id="eodFootfall" placeholder="0" oninput="calcEodAndWinterPreview()" /></div>
-          <div class="form-group"><label>Total Units Sold</label><input type="number" id="eodUnits" placeholder="0" oninput="calcEodAndWinterPreview()" /></div>
+          <div class="form-group"><label>Total Units Sold (Auto Sum of Qty)</label><input type="number" id="eodUnits" value="0" readonly /></div>
         </div>
-        <strong style="font-size:13px; display:block; margin:10px 0 6px;">10 Divisions Sale Entry (₹)</strong>
-        <div class="grid grid-4">
+        <strong style="font-size:13px; display:block; margin:10px 0 6px;">10 Divisions Sale Amount (₹) &amp; Qty</strong>
+        <div class="grid grid-2">
           ${DIVISIONS_10.map(div => `
-            <div class="form-group"><label>${div} (₹)</label><input type="number" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="calcEodAndWinterPreview()" /></div>
+            <div class="card" style="background:var(--surface-2); padding:10px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:6px;">${div}</div>
+              <div class="row" style="gap:8px;">
+                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" class="eod-div-qty-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+              </div>
+            </div>
           `).join('')}
         </div>
         <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
-        <strong style="font-size:13px; display:block; margin-bottom:6px;">❄️ Winter Sale Report Breakup (7 Sub-Departments)</strong>
-        <div class="grid grid-4">
+        <strong style="font-size:13px; display:block; margin-bottom:6px;">❄️ Winter Sale Report Breakup (7 Sub-Departments — Sale ₹ &amp; Qty)</strong>
+        <div class="grid grid-2">
           ${WINTER_SUB_DEPTS.map(wd => `
-            <div class="form-group"><label>${wd} (₹)</label><input type="number" class="winter-sub-inp" data-wdiv="${wd}" placeholder="0" oninput="calcEodAndWinterPreview()" /></div>
+            <div class="card" style="background:var(--surface-2); padding:10px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:6px;">${wd}</div>
+              <div class="row" style="gap:8px;">
+                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" class="winter-sub-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" class="winter-sub-qty-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+              </div>
+            </div>
           `).join('')}
         </div>
         <div class="card" style="background:var(--surface-2); margin-top:8px;" id="eodLiveCalc">
-          Total Store Sale: <strong>₹0</strong> | Kids Sale (Boys+Girls+Infant): <strong>₹0</strong> | Winter Sale Sum: <strong>₹0</strong> | Winter Contribution %: <strong>0.00%</strong>
+          Total Store Sale: <strong>₹0</strong> | Total Qty: <strong>0</strong> | Kids Sale (Boys+Girls+Infant): <strong>₹0</strong> | Winter Sale Sum: <strong>₹0</strong> | Winter Contribution %: <strong>0.00%</strong>
         </div>
         <div class="row mt-12" style="justify-content:flex-end;">
           <button class="btn-primary" onclick="submitEodReport()">💾 Save & Sync EOD Sale Report</button>
@@ -3485,13 +3568,14 @@ function renderEodTab(u) {
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Date</th><th>Total Store Sale</th><th>Kids Sale</th><th>Winter Sale Sum</th><th>Winter Cont. %</th><th>Bills / Footfall</th>${isMgr ? '<th>Action</th>' : ''}</tr>
+            <tr><th>Date</th><th>Total Store Sale</th><th>Total Qty</th><th>Kids Sale</th><th>Winter Sale Sum</th><th>Winter Cont. %</th><th>Bills / Footfall</th>${isMgr ? '<th>Action</th>' : ''}</tr>
           </thead>
           <tbody>
-            ${state.eodReports.length === 0 ? `<tr><td colspan="7" class="kpi-sub">No EOD reports submitted yet.</td></tr>` :
+            ${state.eodReports.length === 0 ? `<tr><td colspan="8" class="kpi-sub">No EOD reports submitted yet.</td></tr>` :
               state.eodReports.slice().reverse().map(r => {
                 const divs = r.divisions || {};
                 const storeTotal = Object.values(divs).reduce((a, b) => a + Number(b || 0), 0);
+                const totalQty = Number(r.units || 0);
                 const kidsTotal = Number(divs['3 Boys'] || 0) + Number(divs['4 Girls'] || 0) + Number(divs['5 Infant'] || 0);
                 const wSubs = r.winterSubDepts || {};
                 const winterSum = Object.values(wSubs).reduce((a, b) => a + Number(b || 0), 0) || Number(divs['9 Winter'] || 0);
@@ -3500,6 +3584,7 @@ function renderEodTab(u) {
                   <tr>
                     <td><strong>${r.date}</strong></td>
                     <td><strong>₹${storeTotal.toLocaleString('en-IN')}</strong></td>
+                    <td><strong>${totalQty.toLocaleString('en-IN')}</strong></td>
                     <td>₹${kidsTotal.toLocaleString('en-IN')}</td>
                     <td><strong>₹${winterSum.toLocaleString('en-IN')}</strong></td>
                     <td><span class="badge b-info">${winterContPct}%</span></td>
@@ -3527,24 +3612,35 @@ window.calcEodAndWinterPreview = function() {
   document.querySelectorAll('.winter-sub-inp').forEach(inp => { winterSum += Number(inp.value || 0); });
   const div9Inp = document.querySelector('.eod-div-inp[data-div="9 Winter"]');
   if (winterSum > 0 && div9Inp && !div9Inp.value) storeTotal += winterSum;
+  const totalQty = computeEodQtySumFromInputs();
   const winterContPct = storeTotal > 0 ? ((winterSum / storeTotal) * 100).toFixed(2) : '0.00';
-  document.getElementById('eodLiveCalc').innerHTML = `
-    Total Store Sale: <strong>₹${storeTotal.toLocaleString('en-IN')}</strong> | Kids Sale (Boys+Girls+Infant): <strong>₹${kidsTotal.toLocaleString('en-IN')}</strong> | Winter Sale Sum: <strong>₹${winterSum.toLocaleString('en-IN')}</strong> | Winter Contribution %: <strong>${winterContPct}%</strong>
-  `;
+  const calcEl = document.getElementById('eodLiveCalc');
+  if (calcEl) {
+    calcEl.innerHTML = `
+      Total Store Sale: <strong>₹${storeTotal.toLocaleString('en-IN')}</strong> | Total Qty: <strong>${totalQty.toLocaleString('en-IN')}</strong> | Kids Sale (Boys+Girls+Infant): <strong>₹${kidsTotal.toLocaleString('en-IN')}</strong> | Winter Sale Sum: <strong>₹${winterSum.toLocaleString('en-IN')}</strong> | Winter Contribution %: <strong>${winterContPct}%</strong>
+    `;
+  }
 };
 
 window.submitEodReport = function() {
   const dt = document.getElementById('eodDate').value || todayStr();
   const divisions = {};
+  const divisionQtys = {};
   document.querySelectorAll('.eod-div-inp').forEach(inp => { divisions[inp.getAttribute('data-div')] = Number(inp.value || 0); });
+  document.querySelectorAll('.eod-div-qty-inp').forEach(inp => { divisionQtys[inp.getAttribute('data-div')] = Number(inp.value || 0); });
   const winterSubDepts = {};
+  const winterSubQtys = {};
   let winterSum = 0;
   document.querySelectorAll('.winter-sub-inp').forEach(inp => {
     const v = Number(inp.value || 0);
     winterSubDepts[inp.getAttribute('data-wdiv')] = v;
     winterSum += v;
   });
+  document.querySelectorAll('.winter-sub-qty-inp').forEach(inp => {
+    winterSubQtys[inp.getAttribute('data-wdiv')] = Number(inp.value || 0);
+  });
   if (winterSum > 0 && !divisions['9 Winter']) divisions['9 Winter'] = winterSum;
+  const autoUnits = computeEodQtySumFromInputs();
 
   const idx = (state.eodReports || []).findIndex(r => r.date === dt);
   const rec = {
@@ -3552,13 +3648,13 @@ window.submitEodReport = function() {
     date: dt,
     memos: Number(document.getElementById('eodMemos').value || 0),
     footfall: Number(document.getElementById('eodFootfall').value || 0),
-    units: Number(document.getElementById('eodUnits').value || 0),
-    divisions, winterSubDepts, submittedBy: currentUser().name
+    units: autoUnits,
+    divisions, divisionQtys, winterSubDepts, winterSubQtys, submittedBy: currentUser().name
   };
   if (idx > -1) state.eodReports[idx] = rec;
   else state.eodReports.push(rec);
 
-  addSystemNotification(`🧾 ${currentUser().name} submitted EOD Sale Report for ${dt}; Today's Task, MTD & Date-Wise Reports updated.`, 'all');
+  addSystemNotification(`🧾 ${currentUser().name} submitted EOD Sale Report for ${dt} (Qty: ${autoUnits}); Today's Task, MTD & Date-Wise Reports updated.`, 'all');
   saveState(); renderApp();
 };
 
@@ -3568,7 +3664,7 @@ window.deleteEod = function(id) {
   saveState(); renderApp();
 };
 
-/* ================= HOURLY SALE REPORT ================= */
+/* ================= HOURLY SALE REPORT (MANUAL STORE TARGET + HOURLY KPI + ROW-WISE LOG + 7-DAY JPG/PDF FOR TL/HC/MANAGER) ================= */
 let selectedHourlyDate = todayStr();
 window.setHourlyDate = v => { selectedHourlyDate = v; renderApp(); };
 
@@ -3576,6 +3672,10 @@ function canEditHourlyAchieve(u) {
   if (!u) return false;
   if (u.role === 'manager') return true;
   return Array.isArray(state.hourlyAllowedEditors) && state.hourlyAllowedEditors.includes(u.id);
+}
+
+function canExportHourly7Day(u) {
+  return Boolean(u) && ['manager', 'team_leader', 'head_cashier'].includes(u.role);
 }
 
 window.toggleHourlyEditorAccess = function(staffId, allowed) {
@@ -3587,10 +3687,7 @@ window.toggleHourlyEditorAccess = function(staffId, allowed) {
   renderApp();
 };
 
-function renderHourlySalesTab(u) {
-  const dt = selectedHourlyDate || todayStr();
-  const isMgr = u.role === 'manager';
-  const canEditAch = canEditHourlyAchieve(u);
+function computeHourlyTableData(dt) {
   const calc = computeTargetBreakdown();
   const eod = (state.eodReports || []).find(r => r.date === dt) || {};
   const ov = state.hourlyAchieveOverrides?.[dt] || {};
@@ -3611,7 +3708,8 @@ function renderHourlySalesTab(u) {
 
   const rows = hrDivs.map(d => {
     const pct = Number(calc.contribs[d.key] || 0);
-    const regTarget = Math.round((calc.divTargets[d.key] || 0) / 30);
+    const defaultRegTarget = Math.round((calc.divTargets[d.key] || 0) / 30);
+    const regTarget = ov[d.key]?.regTarget !== undefined ? Number(ov[d.key].regTarget) : defaultRegTarget;
     const lySale = ov[d.key]?.lySale !== undefined ? Number(ov[d.key].lySale) : Math.round(Number(gStore[d.key]?.lyTillDate || 0) / 30);
     const winterTarget = ov[d.key]?.winterTarget !== undefined ? Number(ov[d.key].winterTarget) : (d.winterKey ? Math.round(regTarget * 0.6) : 0);
     const defaultAch = Number(eod.divisions?.[d.key] || 0) + (d.winterKey ? Number(eod.winterSubDepts?.[d.winterKey] || 0) : 0);
@@ -3620,27 +3718,55 @@ function renderHourlySalesTab(u) {
   });
 
   const totLy = rows.reduce((a, b) => a + b.lySale, 0);
-  const totReg = rows.reduce((a, b) => a + b.regTarget, 0);
+  const computedDefaultStoreTarget = rows.reduce((a, b) => a + b.regTarget, 0);
+  const manualStoreTarget = state.hourlyManualStoreTarget?.[dt];
+  const displayStoreTarget = manualStoreTarget !== undefined && manualStoreTarget !== '' ? Number(manualStoreTarget) : computedDefaultStoreTarget;
   const totWin = rows.reduce((a, b) => a + b.winterTarget, 0);
   const totAch = rows.reduce((a, b) => a + b.achieve, 0);
-  const totBacklog = totAch - totReg;
-  const totAchPct = totReg > 0 ? Math.round((totAch / totReg) * 100) + '%' : '#DIV/0!';
+  const totBacklog = totAch - displayStoreTarget;
+  const totAchPct = displayStoreTarget > 0 ? Math.round((totAch / displayStoreTarget) * 100) + '%' : '#DIV/0!';
+
+  return { rows, totLy, displayStoreTarget, totWin, totAch, totBacklog, totAchPct };
+}
+
+function renderHourlySalesTab(u) {
+  const dt = selectedHourlyDate || todayStr();
+  const isMgr = u.role === 'manager';
+  const canEditAch = canEditHourlyAchieve(u);
+  const canSave7Day = canExportHourly7Day(u);
+
+  const { rows, totLy, displayStoreTarget, totWin, totAch, totBacklog, totAchPct } = computeHourlyTableData(dt);
+
+  const kpiRec = state.hourlyKpiInputs?.[dt] || { bills: 0, footfall: 0, soldQty: 0, updatedAt: '' };
+  const bills = Number(kpiRec.bills || 0);
+  const footfall = Number(kpiRec.footfall || 0);
+  const soldQty = Number(kpiRec.soldQty || 0);
+  const convPct = footfall > 0 ? ((bills / footfall) * 100).toFixed(1) : '0.0';
+  const abv = bills > 0 ? Math.round(totAch / bills) : 0;
+  const upt = bills > 0 ? (soldQty / bills).toFixed(2) : '0.00';
+  const asp = soldQty > 0 ? Math.round(totAch / soldQty) : 0;
+
+  const historyRows = Array.isArray(state.hourlyKpiHistory?.[dt]) ? state.hourlyKpiHistory[dt] : [];
 
   return `
-    <div class="card">
+    <div class="card" id="hourlyReportExportWrap">
       <div class="card-title">
         <span>⏱️ Hourly Sale Report (${dt})</span>
-        <div class="row">
+        <div class="row no-print">
           <span class="badge b-info">30-Day Auto-Retention</span>
           <input type="date" value="${dt}" onchange="setHourlyDate(this.value)" style="width:auto;" />
+          ${canSave7Day ? `
+            <button class="btn-primary btn-sm" onclick="exportReportCombined('hourlyReportExportWrap', 'jpg', 'Hourly-Report-${dt}')">🖼️ Save JPG</button>
+            <button class="btn-success btn-sm" onclick="exportReportCombined('hourlyReportExportWrap', 'pdf', 'Hourly-Report-${dt}')">📄 Save PDF</button>
+          ` : ''}
         </div>
       </div>
 
       ${isMgr ? `
-        <div class="card" style="background:var(--surface-2); margin-bottom:12px; padding:10px;">
+        <div class="card no-print" style="background:var(--surface-2); margin-bottom:12px; padding:10px;">
           <strong style="font-size:12px;">🔐 Allow Achieve Edit Access (Manager Override):</strong>
           <div class="row mt-8" style="gap:10px;">
-            ${state.staff.filter(s => s.status === 'active' && s.role !== 'manager').map(s => `
+            ${state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager').map(s => `
               <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
                 <input type="checkbox" style="width:auto;" ${(state.hourlyAllowedEditors || []).includes(s.id) ? 'checked' : ''} onchange="toggleHourlyEditorAccess('${s.id}', this.checked)" />
                 <span>${s.name}</span>
@@ -3655,8 +3781,10 @@ function renderHourlySalesTab(u) {
           <thead>
             <tr><th colspan="8" style="font-size:16px;">Today's Target &amp; Hourly Sale</th></tr>
             <tr class="ref-subhead">
-              <th colspan="2">Store Target:</th>
-              <th colspan="2" style="color:#dc2626;">${totReg.toLocaleString('en-IN')}</th>
+              <th colspan="2">Store Target (Manual):</th>
+              <th colspan="2" style="color:#dc2626;">
+                <input type="number" id="hrManualStoreTargetInp" value="${displayStoreTarget}" style="width:130px; text-align:center; font-weight:800; color:#dc2626; background:#fff;" />
+              </th>
               <th colspan="2">Date:</th>
               <th colspan="2" style="color:#dc2626;">${dt}</th>
             </tr>
@@ -3697,7 +3825,7 @@ function renderHourlySalesTab(u) {
             <tr class="ref-total-row">
               <td style="color:#dc2626;">${totLy.toLocaleString('en-IN')}</td>
               <td>Total</td>
-              <td>${totReg.toLocaleString('en-IN')}</td>
+              <td>${displayStoreTarget.toLocaleString('en-IN')}</td>
               <td style="color:#dc2626;">${totWin.toLocaleString('en-IN')}</td>
               <td style="color:#16a34a;">${totAch.toLocaleString('en-IN')}</td>
               <td>100.0%</td>
@@ -3708,40 +3836,151 @@ function renderHourlySalesTab(u) {
         </table>
       </div>
 
-      ${canEditAch ? `
-        <div class="row mt-12" style="justify-content:flex-end;">
-          <button class="btn-success" onclick="saveHourlySaleReportTable('${dt}')">💾 Save & Sync Hourly Report</button>
-        </div>
-      ` : ''}
+      <!-- HOURLY KPI SECTION -->
+      <h4 style="margin:18px 0 8px;">📊 Hourly KPI Report (${dt})</h4>
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Hour / Time</th>
+              <th>Sale (Auto)</th>
+              <th>Bills</th>
+              <th>Footfall</th>
+              <th>Sold Qty</th>
+              <th>Conv. %</th>
+              <th>ABV</th>
+              <th>UPT</th>
+              <th>ASP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>${kpiRec.updatedAt || new Date().toTimeString().slice(0, 5)}</strong></td>
+              <td style="color:#16a34a;"><strong>₹${totAch.toLocaleString('en-IN')}</strong></td>
+              <td><input type="number" id="hrKpiBillsInp" value="${bills || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
+              <td><input type="number" id="hrKpiFootfallInp" value="${footfall || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
+              <td><input type="number" id="hrKpiSoldQtyInp" value="${soldQty || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
+              <td>${convPct}%</td>
+              <td>₹${abv}</td>
+              <td>${upt}</td>
+              <td>₹${asp}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row mt-12 no-print" style="justify-content:flex-end;">
+        <button class="btn-success" onclick="saveHourlySaleAndKpiReport('${dt}')">💾 Save &amp; Update Hourly + KPI Report</button>
+      </div>
+
+      <!-- ROW-WISE HOURLY HISTORY LOG (KEPT FOR 7 DAYS) -->
+      <h4 style="margin:18px 0 8px;">🕒 Hourly &amp; Full KPI Log (${dt} — 7-Day Retention)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Store Target</th>
+              <th>Sale</th>
+              <th>Bills</th>
+              <th>Footfall</th>
+              <th>Sold Qty</th>
+              <th>Conv. %</th>
+              <th>ABV</th>
+              <th>UPT</th>
+              <th>ASP</th>
+              <th>Updated By</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${historyRows.length === 0 ? `<tr><td colspan="11" class="kpi-sub">No hourly snapshots saved for ${dt} yet.</td></tr>` :
+              historyRows.map(h => `
+                <tr>
+                  <td><strong>${h.time}</strong></td>
+                  <td>₹${Number(h.storeTarget || 0).toLocaleString('en-IN')}</td>
+                  <td><strong style="color:var(--success);">₹${Number(h.sale || 0).toLocaleString('en-IN')}</strong></td>
+                  <td>${h.bills || 0}</td>
+                  <td>${h.footfall || 0}</td>
+                  <td>${h.soldQty || 0}</td>
+                  <td>${h.convPct || '0.0'}%</td>
+                  <td>₹${h.abv || 0}</td>
+                  <td>${h.upt || '0.00'}</td>
+                  <td>₹${h.asp || 0}</td>
+                  <td>${h.byName || '-'}</td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }
 
-window.saveHourlySaleReportTable = function(dt) {
+window.saveHourlySaleAndKpiReport = function(dt) {
   const u = currentUser();
-  if (!canEditHourlyAchieve(u)) return;
-  if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
-  if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
+  if (!u) return;
 
-  document.querySelectorAll('.hr-ach-inp').forEach(inp => {
-    const k = inp.getAttribute('data-key');
-    if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-    state.hourlyAchieveOverrides[dt][k].achieve = Number(inp.value || 0);
-  });
-  if (u.role === 'manager') {
-    document.querySelectorAll('.hr-ly-inp').forEach(inp => {
+  const manualTargetVal = Number(document.getElementById('hrManualStoreTargetInp')?.value || 0);
+  if (!state.hourlyManualStoreTarget) state.hourlyManualStoreTarget = {};
+  state.hourlyManualStoreTarget[dt] = manualTargetVal;
+
+  if (canEditHourlyAchieve(u)) {
+    if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
+    if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
+    document.querySelectorAll('.hr-ach-inp').forEach(inp => {
       const k = inp.getAttribute('data-key');
       if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-      state.hourlyAchieveOverrides[dt][k].lySale = Number(inp.value || 0);
+      state.hourlyAchieveOverrides[dt][k].achieve = Number(inp.value || 0);
     });
-    document.querySelectorAll('.hr-win-inp').forEach(inp => {
-      const k = inp.getAttribute('data-key');
-      if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-      state.hourlyAchieveOverrides[dt][k].winterTarget = Number(inp.value || 0);
-    });
+    if (u.role === 'manager') {
+      document.querySelectorAll('.hr-ly-inp').forEach(inp => {
+        const k = inp.getAttribute('data-key');
+        if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+        state.hourlyAchieveOverrides[dt][k].lySale = Number(inp.value || 0);
+      });
+      document.querySelectorAll('.hr-win-inp').forEach(inp => {
+        const k = inp.getAttribute('data-key');
+        if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+        state.hourlyAchieveOverrides[dt][k].winterTarget = Number(inp.value || 0);
+      });
+    }
   }
+
+  const bills = Number(document.getElementById('hrKpiBillsInp')?.value || 0);
+  const footfall = Number(document.getElementById('hrKpiFootfallInp')?.value || 0);
+  const soldQty = Number(document.getElementById('hrKpiSoldQtyInp')?.value || 0);
+  const nowTime = new Date().toTimeString().slice(0, 5);
+
+  if (!state.hourlyKpiInputs) state.hourlyKpiInputs = {};
+  state.hourlyKpiInputs[dt] = { bills, footfall, soldQty, updatedAt: nowTime };
+
+  const { totAch, displayStoreTarget } = computeHourlyTableData(dt);
+  const convPct = footfall > 0 ? ((bills / footfall) * 100).toFixed(1) : '0.0';
+  const abv = bills > 0 ? Math.round(totAch / bills) : 0;
+  const upt = bills > 0 ? (soldQty / bills).toFixed(2) : '0.00';
+  const asp = soldQty > 0 ? Math.round(totAch / soldQty) : 0;
+
+  if (!state.hourlyKpiHistory) state.hourlyKpiHistory = {};
+  if (!Array.isArray(state.hourlyKpiHistory[dt])) state.hourlyKpiHistory[dt] = [];
+  state.hourlyKpiHistory[dt].push({
+    id: 'HKH-' + Date.now(),
+    time: nowTime,
+    savedAt: Date.now(),
+    storeTarget: displayStoreTarget,
+    sale: totAch,
+    bills,
+    footfall,
+    soldQty,
+    convPct,
+    abv,
+    upt,
+    asp,
+    byName: u.name
+  });
+
+  addSystemNotification(`⏱️ ${u.name} updated Hourly Sale & KPI (${nowTime}) for ${dt}: Sale ₹${totAch.toLocaleString('en-IN')}, Bills ${bills}, FF ${footfall}, Qty ${soldQty}.`, 'all');
   saveState();
-  alert('Hourly Sale Report updated!');
+  alert('Hourly Sale & KPI Report updated and saved in log!');
   renderApp();
 };
 
@@ -3807,7 +4046,7 @@ function renderMonthlyAttendanceTab(u) {
   const isHc = u.role === 'head_cashier';
   const isTl = u.role === 'team_leader';
 
-  let visibleStaff = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  let visibleStaff = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   if (isTl) {
     visibleStaff = visibleStaff.filter(s => String(s.division || '').toLowerCase() === String(u.division || '').toLowerCase());
   } else if (!isMgr && !isHc) {
@@ -3891,7 +4130,7 @@ function renderMonthlyAttendanceTab(u) {
 /* ================= WEEK OFF ROSTER ================= */
 function renderWeekOffTab(u) {
   const isMgr = u.role === 'manager' || u.role === 'team_leader' || u.role === 'head_cashier';
-  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const list = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   const shifts = state.weekOffShifts || [];
   return `
     <div class="card">
@@ -3921,7 +4160,7 @@ let selectedChatChannel = 'all';
 window.setChatChannel = ch => { selectedChatChannel = ch; renderApp(); };
 
 function renderChatTab(u) {
-  const others = state.staff.filter(s => s.status === 'active' && s.id !== u.id);
+  const others = state.staff.filter(s => s.status !== 'inactive' && s.id !== u.id);
   const isBroadcast = selectedChatChannel === 'all';
   const targetUser = !isBroadcast ? others.find(s => s.id === selectedChatChannel) : null;
 
