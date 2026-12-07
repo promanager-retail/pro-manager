@@ -180,6 +180,7 @@
   .top-row-2 { background: linear-gradient(90deg, rgba(148,163,184,0.22), rgba(203,213,225,0.08)); font-weight: 700; }
   .top-row-3 { background: linear-gradient(90deg, rgba(180,83,9,0.18), rgba(217,119,6,0.06)); font-weight: 700; }
 
+  /* Stylish Text-Only Best of the Week Showcase */
   .best-week-hero {
     background: var(--surface);
     border: 2px solid var(--primary);
@@ -313,7 +314,7 @@
       <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLogin()" />
     </div>
     <div id="loginError" style="color:var(--danger); font-size:12px; margin-bottom:10px; display:none;"></div>
-    <button class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
+    <button type="button" id="loginSubmitBtn" class="btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="handleLogin()" data-i18n="login_btn">🔐 Sign In to PRO MANAGER</button>
     <button type="button" class="btn-ghost" style="width:100%; padding:9px; font-size:12px; margin-top:8px;" onclick="openForgotPasswordModal()">🔑 Forgot / Reset My Password</button>
   </div>
 </div>
@@ -851,8 +852,6 @@ function defaultState() {
     hcGroomingAllowed: false,
     hourlySalesReports: [],
     hourlyAchieveOverrides: {},
-    hourlyManualStoreTargets: {},
-    hourlyKpiLogs: [],
     hourlyAllowedEditors: [],
     dailyDivisionOverrides: {},
     dailyKpiTargets: {},
@@ -894,27 +893,25 @@ function mergePreservingStaff(baseObj, incomingObj) {
   if (!Array.isArray(merged.customShortForms)) merged.customShortForms = [];
   if (!Array.isArray(merged.pendingShortForms)) merged.pendingShortForms = [];
   if (!Array.isArray(merged.hourlyAllowedEditors)) merged.hourlyAllowedEditors = [];
-  if (!Array.isArray(merged.hourlyKpiLogs)) merged.hourlyKpiLogs = [];
   if (!Array.isArray(merged.pendingStaffTaskUpdates)) merged.pendingStaffTaskUpdates = [];
   if (!merged.dailyDivisionOverrides) merged.dailyDivisionOverrides = {};
   if (!merged.dailyKpiTargets) merged.dailyKpiTargets = {};
   if (!merged.dailyKpiAchieve) merged.dailyKpiAchieve = {};
   if (!merged.dailyStaffTaskSubmissions) merged.dailyStaffTaskSubmissions = {};
   if (!merged.hourlyAchieveOverrides) merged.hourlyAchieveOverrides = {};
-  if (!merged.hourlyManualStoreTargets) merged.hourlyManualStoreTargets = {};
   if (!merged.leaderboardMetrics) merged.leaderboardMetrics = {};
   if (!merged.mtdGrowthData) merged.mtdGrowthData = {};
   if (!merged.mtdGrowthHeader) merged.mtdGrowthHeader = 'Divisional Growth/De-growth Report';
   if (!merged.targetCongratsShown) merged.targetCongratsShown = {};
 
   const byKey = new Map();
-  (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).toLowerCase(), { ...s }); });
+  (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).trim().toLowerCase(), { ...s }); });
   (Array.isArray(inc.staff) ? inc.staff : []).forEach(s => {
     if (!s || !s.id) return;
-    const key = String(s.id).toLowerCase();
+    const key = String(s.id).trim().toLowerCase();
     const prev = byKey.get(key);
-    const safePass = (s.password && String(s.password).trim() !== '') ? s.password : (prev?.password || 'store123');
-    byKey.set(key, { ...(prev || {}), ...s, password: safePass });
+    const safePass = (s.password && String(s.password).trim() !== '') ? String(s.password).trim() : (prev?.password || 'store123');
+    byKey.set(key, { ...(prev || {}), ...s, status: s.status || prev?.status || 'active', password: safePass });
   });
   merged.staff = Array.from(byKey.values());
   if (!merged.staff.length) merged.staff = defaultState().staff;
@@ -932,7 +929,6 @@ let state = loadLocalState();
 let currentUserId = localStorage.getItem(PERSISTENT_UID_KEY) || sessionStorage.getItem('pm_v4_2_uid') || null;
 let activeTab = 'home';
 
-/* AUTO-CLEANUP: 48h tasks, 30-day hourly reports & KPI logs, 72h spotlight texts, 24h notifications (except uncompleted tasks) */
 function pruneExpiredData(mutate = false) {
   const now = Date.now();
   const TASK_TTL = 48 * 60 * 60 * 1000;
@@ -954,13 +950,6 @@ function pruneExpiredData(mutate = false) {
       return (now - ts) < HOURLY_TTL;
     });
     if (kept.length !== state.hourlySalesReports.length) { state.hourlySalesReports = kept; changed = true; }
-  }
-  if (Array.isArray(state.hourlyKpiLogs)) {
-    const kept = state.hourlyKpiLogs.filter(r => {
-      const ts = r.createdAt || Date.parse(`${r.date || todayStr()}T00:00:00`) || now;
-      return (now - ts) < HOURLY_TTL;
-    });
-    if (kept.length !== state.hourlyKpiLogs.length) { state.hourlyKpiLogs = kept; changed = true; }
   }
   if (Array.isArray(state.spotlightPosts)) {
     const kept = state.spotlightPosts.filter(p => (now - (p.createdAt || now)) < SPOTLIGHT_TTL);
@@ -1199,60 +1188,96 @@ function checkAndShowTargetAchievedPopup(staffId, dt = todayStr()) {
   }
 }
 
-/* ================= SINGLE UNIFIED LOGIN ================= */
+/* ================= FAST NON-BLOCKING UNIFIED LOGIN ================= */
+function findMatchingStaffUser(idInput, passInput) {
+  const cleanId = idInput.trim().toLowerCase();
+  const cleanPass = passInput.trim();
+  const digitsOnly = cleanId.replace(/\D+/g, '');
+  return (state.staff || []).find(s => {
+    if (!s || s.status === 'inactive') return false;
+    const sId = String(s.id || '').trim().toLowerCase();
+    const sName = String(s.name || '').trim().toLowerCase();
+    const sPhone = String(s.phone || '').trim();
+    const sPhoneDigits = sPhone.replace(/\D+/g, '');
+    const sEmail = String(s.email || '').trim().toLowerCase();
+    const sPass = String(s.password || '').trim();
+    const idMatches =
+      sId === cleanId ||
+      sName === cleanId ||
+      sPhone === idInput.trim() ||
+      (digitsOnly.length >= 6 && sPhoneDigits.endsWith(digitsOnly)) ||
+      (sEmail && sEmail === cleanId);
+    return idMatches && sPass === cleanPass;
+  }) || null;
+}
+
 window.handleLogin = async function() {
   const idInput = (document.getElementById('loginIdentifier')?.value || '').trim();
   const passInput = (document.getElementById('loginPassword')?.value || '').trim();
   const errEl = document.getElementById('loginError');
+  const btnEl = document.getElementById('loginSubmitBtn');
   if (!idInput || !passInput) {
     errEl.textContent = 'Please enter Staff ID / Phone / Email and Password.';
     errEl.style.display = 'block';
     return;
   }
 
-  if (idInput.includes('@') && auth) {
-    try { await signInWithEmailAndPassword(auth, idInput, passInput); } catch (e) {}
-  }
-
-  if (stateDocRef) {
-    try {
-      const snap = await getDoc(stateDocRef);
-      if (snap.exists()) {
-        state = mergePreservingStaff(state, snap.data());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      }
-    } catch (e) {}
-  }
-
-  const digitsOnly = idInput.replace(/\D+/g, '');
-  let user = state.staff.find(s =>
-    s.status === 'active' &&
-    (
-      s.id.toLowerCase() === idInput.toLowerCase() ||
-      s.name.toLowerCase() === idInput.toLowerCase() ||
-      String(s.phone || '').trim() === idInput ||
-      (digitsOnly && String(s.phone || '').replace(/\D+/g, '').endsWith(digitsOnly)) ||
-      (s.email && s.email.toLowerCase() === idInput.toLowerCase())
-    ) &&
-    s.password === passInput
-  );
-
-  if (!user && idInput.includes('@') && auth?.currentUser) {
-    user = state.staff.find(s => s.role === 'manager' && s.status === 'active') || null;
-  }
-
-  if (!user) {
-    errEl.textContent = 'Invalid ID / Phone / Email or Password.';
-    errEl.style.display = 'block';
-    return;
-  }
   errEl.style.display = 'none';
-  currentUserId = user.id;
-  localStorage.setItem(PERSISTENT_UID_KEY, user.id);
-  sessionStorage.setItem('pm_v4_2_uid', user.id);
-  activeTab = 'home';
-  triggerToneAndVibrate();
-  bootApp(true);
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Signing In...'; }
+
+  try {
+    // 1. Immediate match against local/default staff list (prevents cloud timeout lockouts)
+    let user = findMatchingStaffUser(idInput, passInput);
+
+    // 2. If not matched locally and cloud is available, try quick bounded cloud pull (max 2.5s)
+    if (!user && stateDocRef) {
+      try {
+        if (auth && !auth.currentUser) {
+          await Promise.race([
+            signInAnonymously(auth),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000))
+          ]);
+        }
+        const snap = await Promise.race([
+          getDoc(stateDocRef),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (snap && snap.exists()) {
+          state = mergePreservingStaff(state, snap.data());
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          user = findMatchingStaffUser(idInput, passInput);
+        }
+      } catch (e) {}
+    }
+
+    // 3. Firebase Email/Password fallback
+    if (!user && idInput.includes('@') && auth) {
+      try {
+        await Promise.race([
+          signInWithEmailAndPassword(auth, idInput, passInput),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500))
+        ]);
+        if (auth.currentUser) {
+          user = (state.staff || []).find(s => s.role === 'manager' && s.status !== 'inactive') || null;
+        }
+      } catch (e) {}
+    }
+
+    if (!user) {
+      errEl.textContent = 'Invalid ID / Phone / Email or Password.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    currentUserId = user.id;
+    localStorage.setItem(PERSISTENT_UID_KEY, user.id);
+    sessionStorage.setItem('pm_v4_2_uid', user.id);
+    activeTab = 'home';
+    triggerToneAndVibrate();
+    bootApp(true);
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🔐 Sign In to PRO MANAGER'; }
+  }
 };
 
 window.logout = function() {
@@ -1320,13 +1345,13 @@ function renderHeaderUserPill(u) {
   }
 }
 
-/* ================= WISHING BAR & WEEK-OFF POPUPS ================= */
+/* ================= WISHING BAR & WEEK-OFF POPUPS (WITH TONE + VIBRATION) ================= */
 function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const u = currentUser();
   if (!u) return;
   const mmdd = mmddToday();
   const wishes = [];
-  state.staff.filter(s => s.status === 'active').forEach(s => {
+  state.staff.filter(s => s.status !== 'inactive').forEach(s => {
     if (s.dob && String(s.dob).endsWith(mmdd)) wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
     if (s.anniv && String(s.anniv).endsWith(mmdd)) wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
   });
@@ -1556,7 +1581,7 @@ window.exportReportCombined = function(containerId, format, filenameBase) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
-/* ================= FRONT INTERFACE: BEST OF THE WEEK (STYLISH TEXT ONLY) ================= */
+/* ================= FRONT INTERFACE: BEST OF THE WEEK (STYLISH TEXT ONLY, PHOTO OPTION REMOVED) ================= */
 let spotlightSlideIdx = 0;
 
 window.openSpotlightModal = function() {
@@ -1677,7 +1702,7 @@ function renderBestOfWeekHomeTab() {
   `;
 }
 
-/* ================= LIVE DASHBOARD ================= */
+/* ================= LIVE DASHBOARD (TL & HEAD CASHIER SEPARATE FROM SALES ASSOCIATE & CASHIER) ================= */
 function getStaffBacklog(staffId, refDate = todayStr()) {
   let backlog = 0;
   const pastDates = new Set();
@@ -1738,7 +1763,7 @@ function renderAchieveSerialTable(rows) {
 }
 
 function renderDashboardTab(u) {
-  const activeNonMgr = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const activeNonMgr = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   const tlAndHcRows = buildSerialAchieveRows(activeNonMgr.filter(s => s.role === 'team_leader' || s.role === 'head_cashier'));
   const saAndCashierRows = buildSerialAchieveRows(activeNonMgr.filter(s => s.role !== 'team_leader' && s.role !== 'head_cashier'));
 
@@ -1833,7 +1858,7 @@ function renderTodayTaskTab(u) {
   const canDirectUpdate = ['manager', 'team_leader', 'head_cashier'].includes(u.role);
   const canPutGrooming = isMgr || (isHc && Boolean(state.hcGroomingAllowed));
 
-  const list = state.staff.filter(s => s.status === 'active' && s.role !== 'manager');
+  const list = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
   const divRows = getDivisionDailyData(dt);
   const eod = (state.eodReports || []).find(r => r.date === dt) || {};
   const eodDivs = eod.divisions || {};
@@ -2039,16 +2064,4 @@ window.submitStaffTodayTaskReport = function(staffId, dt) {
     }
   }
 
-  const groomInp = document.getElementById('ttGroomInp_' + staffId);
-  if (groomInp && canPutGrooming) {
-    const rawGroom = groomInp.value.trim();
-    if (rawGroom !== '') {
-      grooming = Math.min(5, Math.max(0, Number(rawGroom || 0)));
-    }
-  }
-
-  const allSelfLocked = isSaOrCashier && Boolean(prevLockedFields.sale) && Boolean(prevLockedFields.googleReview);
-
-  if (!state.dailyStaffTaskSubmissions) state.dailyStaffTaskSubmissions = {};
-  if (!state.dailyStaffTaskSubmissions[dt]) state.dailyStaffTaskSubmissions[dt] = {};
-  state
+  const groomInp
