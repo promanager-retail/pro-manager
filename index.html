@@ -1810,7 +1810,7 @@ function renderDashboardTab(u) {
   `;
 }
 
-/* ================= TODAY'S TASK ================= */
+/* ================= TODAY'S TASK (FIX STAFF SUBMIT/LOCK + MGR EDIT + UNLOCK REQUEST + HOURLY DIVISION & LAST HOUR KPI) ================= */
 let todayTaskDate = todayStr();
 window.setTodayTaskDate = v => { todayTaskDate = v; renderApp(); };
 
@@ -1820,6 +1820,20 @@ window.toggleHcGroomingPermission = function(allowed) {
   saveState();
   renderApp();
 };
+
+function getDivisionDailyDataFromHourly(dt) {
+  const { rows, totAch } = computeHourlyTableData(dt);
+  const totalTarget = rows.reduce((a, b) => a + b.regTarget, 0);
+  const totalAchieve = totAch;
+  return rows.map(r => {
+    const target = r.regTarget;
+    const achieve = r.achieve;
+    const backlog = Math.max(0, target - achieve);
+    const achPct = target > 0 ? ((achieve / target) * 100).toFixed(1) : '0.0';
+    const contPct = totalAchieve > 0 ? ((achieve / totalAchieve) * 100).toFixed(1) : (totalTarget > 0 ? ((target / totalTarget) * 100).toFixed(1) : '0.0');
+    return { div: r.label + (r.pct > 0 ? ` (${r.pct}%)` : ''), key: r.key, target, achieve, backlog, achPct, contPct };
+  });
+}
 
 function getDivisionDailyData(dt) {
   const calc = computeTargetBreakdown();
@@ -1869,30 +1883,27 @@ function renderTodayTaskTab(u) {
   const canPutGrooming = isMgr || (isHc && Boolean(state.hcGroomingAllowed));
 
   const list = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
-  const divRows = getDivisionDailyData(dt);
-  const eod = (state.eodReports || []).find(r => r.date === dt) || {};
-  const eodDivs = eod.divisions || {};
-  const eodTotalSale = Object.values(eodDivs).reduce((a, b) => a + Number(b || 0), 0);
-  const memos = Number(eod.memos || 0);
-  const footfall = Number(eod.footfall || 0);
-  const units = Number(eod.units || 0);
-  const kpiT = state.dailyKpiTargets?.[dt] || { footfall: 0, bills: 0, units: 0, conversion: 0, abv: 0, upt: 0, asp: 0 };
-  const kpiA = {
-    footfall,
-    bills: memos,
-    units,
-    conversion: footfall > 0 ? Number(((memos / footfall) * 100).toFixed(1)) : 0,
-    abv: memos > 0 ? Math.round(eodTotalSale / memos) : 0,
-    upt: memos > 0 ? Number((units / memos).toFixed(2)) : 0,
-    asp: units > 0 ? Math.round(eodTotalSale / units) : 0
-  };
+  const divRows = getDivisionDailyDataFromHourly(dt);
+
+  const histList = Array.isArray(state.hourlyKpiHistory?.[dt]) ? state.hourlyKpiHistory[dt] : [];
+  const lastHourRow = histList.length ? histList[histList.length - 1] : null;
+  const kpiRec = state.hourlyKpiInputs?.[dt] || {};
+  const { totAch: hourlyTotalSale } = computeHourlyTableData(dt);
+  const lastSale = lastHourRow ? Number(lastHourRow.sale || 0) : hourlyTotalSale;
+  const lastBills = lastHourRow ? Number(lastHourRow.bills || 0) : Number(kpiRec.bills || 0);
+  const lastFootfall = lastHourRow ? Number(lastHourRow.footfall || 0) : Number(kpiRec.footfall || 0);
+  const lastSoldQty = lastHourRow ? Number(lastHourRow.soldQty || 0) : Number(kpiRec.soldQty || 0);
+  const lastConv = lastHourRow ? lastHourRow.convPct : (lastFootfall > 0 ? ((lastBills / lastFootfall) * 100).toFixed(1) : '0.0');
+  const lastAbv = lastHourRow ? lastHourRow.abv : (lastBills > 0 ? Math.round(lastSale / lastBills) : 0);
+  const lastUpt = lastHourRow ? lastHourRow.upt : (lastBills > 0 ? (lastSoldQty / lastBills).toFixed(2) : '0.00');
+  const lastAsp = lastHourRow ? lastHourRow.asp : (lastSoldQty > 0 ? Math.round(lastSale / lastSoldQty) : 0);
 
   return `
     <div class="card">
       <div class="card-title">
         <span>🎯 Today's Task (${dt})</span>
         <div class="row">
-          <span class="badge b-info">Auto-Updated from EOD Report</span>
+          <span class="badge b-info">Synced with Hourly Sale Report</span>
           <input type="date" value="${dt}" onchange="setTodayTaskDate(this.value)" style="width:auto;" />
         </div>
       </div>
@@ -1932,6 +1943,7 @@ function renderTodayTaskTab(u) {
               const isSelf = u.id === s.id;
               const isSaOrCashier = ['sales_associate', 'cashier'].includes(s.role);
 
+              // Admin/Manager always can edit any staff's sale/review even if locked; TL/HC can also edit directly
               const saleLocked = !canDirectUpdate && isSelf && isSaOrCashier && Boolean(sub.lockedFields?.sale);
               const grevLocked = !canDirectUpdate && isSelf && isSaOrCashier && Boolean(sub.lockedFields?.googleReview);
 
@@ -1983,7 +1995,7 @@ function renderTodayTaskTab(u) {
         </table>
       </div>
 
-      <h4 style="margin:18px 0 8px;">🏬 Date-Wise Division Target / Achieve (From EOD) / Cont.% / Backlog (${dt})</h4>
+      <h4 style="margin:18px 0 8px;">🏬 Date-Wise Division Target / Achieve (From Hourly Sale Report — ${dt})</h4>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Division</th><th>Target (₹)</th><th>Achieve (₹)</th><th>Achieve %</th><th>Cont. %</th><th>Backlog (₹)</th></tr></thead>
@@ -1991,7 +2003,7 @@ function renderTodayTaskTab(u) {
             ${divRows.map(r => `
               <tr>
                 <td><strong>${r.div}</strong></td>
-                <td>${isMgr ? `<input type="number" class="tt-div-t" data-div="${r.div}" value="${r.target}" style="width:115px;" />` : `₹${r.target.toLocaleString('en-IN')}`}</td>
+                <td>₹${r.target.toLocaleString('en-IN')}</td>
                 <td><strong>₹${r.achieve.toLocaleString('en-IN')}</strong></td>
                 <td><span class="badge ${Number(r.achPct)>=100?'b-ok':'b-info'}">${r.achPct}%</span></td>
                 <td>${r.contPct}%</td>
@@ -2001,38 +2013,26 @@ function renderTodayTaskTab(u) {
           </tbody>
         </table>
       </div>
-      ${isMgr ? `<div class="row mt-8" style="justify-content:flex-end;"><button class="btn-primary btn-sm" onclick="saveTodayTaskDivTargets('${dt}')">💾 Save Division Targets</button></div>` : ''}
 
-      <h4 style="margin:18px 0 8px;">📊 Store KPI Target & Achieve (From EOD — ${dt})</h4>
+      <h4 style="margin:18px 0 8px;">🕒 Last Hour Report &amp; KPI (${dt}${lastHourRow ? ' • ' + lastHourRow.time : ''})</h4>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>KPI Metric</th><th>Target</th><th>Achieve (Auto EOD)</th><th>Achieve %</th></tr></thead>
+          <thead><tr><th>Time</th><th>Sale Achieved</th><th>Bills</th><th>Footfall</th><th>Sold Qty</th><th>Conv. %</th><th>ABV</th><th>UPT</th><th>ASP</th></tr></thead>
           <tbody>
-            ${[
-              ['footfall', 'Store Footfall'],
-              ['bills', 'Cash Memos (Bills)'],
-              ['units', 'Sold Quantity (Units)'],
-              ['conversion', 'Conversion %'],
-              ['abv', 'ABV (₹)'],
-              ['upt', 'UPT'],
-              ['asp', 'ASP (₹)']
-            ].map(([key, label]) => {
-              const tv = Number(kpiT[key] || 0);
-              const av = Number(kpiA[key] || 0);
-              const pct = tv > 0 ? ((av / tv) * 100).toFixed(1) : '0.0';
-              return `
-                <tr>
-                  <td><strong>${label}</strong></td>
-                  <td>${isMgr ? `<input type="number" step="0.01" id="ttKpiT_${key}" value="${tv || ''}" placeholder="0" style="width:115px;" />` : tv}</td>
-                  <td><strong>${av}</strong></td>
-                  <td><span class="badge ${Number(pct)>=100?'b-ok':'b-pend'}">${pct}%</span></td>
-                </tr>
-              `;
-            }).join('')}
+            <tr>
+              <td><strong>${lastHourRow ? lastHourRow.time : 'Current'}</strong></td>
+              <td><strong style="color:var(--success);">₹${lastSale.toLocaleString('en-IN')}</strong></td>
+              <td>${lastBills}</td>
+              <td>${lastFootfall}</td>
+              <td>${lastSoldQty}</td>
+              <td><strong>${lastConv}%</strong></td>
+              <td><strong>₹${lastAbv}</strong></td>
+              <td><strong>${lastUpt}</strong></td>
+              <td><strong>₹${lastAsp}</strong></td>
+            </tr>
           </tbody>
         </table>
       </div>
-      ${isMgr ? `<div class="row mt-8" style="justify-content:flex-end;"><button class="btn-success btn-sm" onclick="saveTodayTaskKpiTargets('${dt}')">💾 Save KPI Targets</button></div>` : ''}
     </div>
   `;
 }
@@ -2057,7 +2057,7 @@ window.submitStaffTodayTaskReport = function(staffId, dt) {
   let grooming = prevRec.grooming !== undefined ? Number(prevRec.grooming) : Number(state.leaderboardMetrics?.[dt]?.[staffId]?.grooming || 0);
 
   const saleInp = document.getElementById('ttSaleInp_' + staffId);
-  if (saleInp && !prevLockedFields.sale) {
+  if (saleInp && (!prevLockedFields.sale || canDirectUpdate)) {
     const rawSale = saleInp.value.trim();
     if (rawSale !== '') {
       sale = Number(rawSale || 0);
@@ -2066,7 +2066,7 @@ window.submitStaffTodayTaskReport = function(staffId, dt) {
   }
 
   const grevInp = document.getElementById('ttGrevInp_' + staffId);
-  if (grevInp && !prevLockedFields.googleReview) {
+  if (grevInp && (!prevLockedFields.googleReview || canDirectUpdate)) {
     const rawGrev = grevInp.value.trim();
     if (rawGrev !== '') {
       googleReview = Number(rawGrev || 0);
@@ -2133,32 +2133,6 @@ window.approveStaffTaskReedit = function(reqId) {
   state.pendingStaffTaskUpdates = state.pendingStaffTaskUpdates.filter(x => x.id !== reqId);
   addSystemNotification(`✅ Admin/Manager unlocked Today's Task fields for ${req.staffName} (${req.date}).`, req.staffId);
   saveState();
-  renderApp();
-};
-
-window.saveTodayTaskDivTargets = function(dt) {
-  if (currentUser()?.role !== 'manager') return;
-  if (!state.dailyDivisionOverrides) state.dailyDivisionOverrides = {};
-  if (!state.dailyDivisionOverrides[dt]) state.dailyDivisionOverrides[dt] = {};
-  document.querySelectorAll('.tt-div-t').forEach(inp => {
-    const div = inp.getAttribute('data-div');
-    if (!state.dailyDivisionOverrides[dt][div]) state.dailyDivisionOverrides[dt][div] = {};
-    state.dailyDivisionOverrides[dt][div].target = Number(inp.value || 0);
-  });
-  saveState();
-  alert('Division targets saved!');
-  renderApp();
-};
-
-window.saveTodayTaskKpiTargets = function(dt) {
-  if (currentUser()?.role !== 'manager') return;
-  if (!state.dailyKpiTargets) state.dailyKpiTargets = {};
-  const keys = ['footfall', 'bills', 'units', 'conversion', 'abv', 'upt', 'asp'];
-  const tObj = {};
-  keys.forEach(k => { tObj[k] = Number(document.getElementById('ttKpiT_' + k)?.value || 0); });
-  state.dailyKpiTargets[dt] = tObj;
-  saveState();
-  alert('Store KPI targets saved!');
   renderApp();
 };
 
@@ -2982,7 +2956,7 @@ window.approveShortFormRequest = function(reqId) {
   renderApp();
 };
 
-/* ================= AI DOST ================= */
+/* ================= AI DOST (EXACT FACTUAL + RETAIL + FORMULA ANSWERS FROM BROAD KNOWLEDGE BASE) ================= */
 function levenshteinDist(a, b) {
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -3000,8 +2974,17 @@ function levenshteinDist(a, b) {
 
 const AI_KNOWLEDGE_BASE = [
   {
+    keywords: ['father of indian retail', 'indian retail father', 'indian retails father', 'father of retail in india', 'kishore biyani'],
+    title: 'Indian Retail — Key Pioneer',
+    exactAnswer: 'Kishore Biyani ko widely "Father of Modern Indian Retail" kaha jaata hai (Future Group / Big Bazaar / Pantaloons ke pioneer).',
+    formula: 'Modern Retail Penetration % = (Organized Retail Sales ÷ Total Retail Sales) × 100',
+    example: 'Agar total market ₹10,00,000 aur organized retail ₹2,50,000 hai, toh share 25% hai.',
+    explanation: 'Kishore Biyani ne India mein modern hypermarkets, value retail (Big Bazaar), aur fashion retail chains ko bada scale diya.'
+  },
+  {
     keywords: ['abv', 'average bill', 'bill value', 'atv', 'basket value', 'avrage bill'],
     title: 'Average Bill Value (ABV)',
+    exactAnswer: 'ABV ka matlab hai per bill customer ki average kharidari (Net Sale ÷ Total Bills).',
     formula: 'ABV = Net Sale Amount (NSA) ÷ Total Number of Bills (Cash Memos)',
     example: 'Agar ₹90,000 net sale 120 bills se aayi hai, toh ABV = 90,000 ÷ 120 = ₹750.',
     explanation: 'Har customer bill ki average value batata hai. Counter par add-on items suggest karne aur cross-selling se ABV badhta hai.'
@@ -3009,6 +2992,7 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['upt', 'unit per transaction', 'units per transaction', 'pieces per bill'],
     title: 'Units Per Transaction (UPT)',
+    exactAnswer: 'UPT ka matlab hai har bill mein average kitne units/pieces bik rahe hain (Total Units ÷ Total Bills).',
     formula: 'UPT = Total Sold Quantity (Units) ÷ Total Number of Bills',
     example: 'Agar 120 bills mein 264 garments bike hain, toh UPT = 264 ÷ 120 = 2.20 units/bill.',
     explanation: 'Har bill mein average kitne garments bik rahe hain yeh dikhata hai. Combo pairing se UPT improve hota hai.'
@@ -3016,6 +3000,7 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['conversion', 'footfall', 'converstion', 'converson', 'walkin'],
     title: 'Footfall Conversion Rate %',
+    exactAnswer: 'Conversion % batata hai ki store mein aaye kitne percent customers ne bill banaya ((Total Bills ÷ Total Footfall) × 100).',
     formula: 'Conversion % = (Total Bills ÷ Total Footfall) × 100',
     example: 'Agar 480 footfall mein 120 bills bane, toh Conversion % = (120 ÷ 480) × 100 = 25%.',
     explanation: 'GUEST method (Greeting, Understand need, Explain benefit, Suggest trial, Thank you) follow karne se conversion badhta hai.'
@@ -3023,6 +3008,7 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['asp', 'average selling price', 'selling price', 'per piece price'],
     title: 'Average Selling Price (ASP)',
+    exactAnswer: 'ASP ka matlab hai per unit average selling price (Total Net Sale ÷ Total Sold Units).',
     formula: 'ASP = Total Net Sale Amount ÷ Total Sold Quantity (Units)',
     example: 'Agar ₹1,20,000 sale 300 units se hui, toh ASP = 1,20,000 ÷ 300 = ₹400.',
     explanation: 'Per piece average selling price batata hai.'
@@ -3030,6 +3016,7 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['growth', 'degrowth', 'de-growth', 'ly', 'last year', 'yoy'],
     title: 'Sales Growth / De-growth %',
+    exactAnswer: 'Growth % pichhle saal/period ke muqable sales mein badhat ya kami ka percentage batata hai.',
     formula: 'Growth % = ((Current Period Sale − Last Year Sale) ÷ Last Year Sale) × 100',
     example: 'Agar pichhle saal ₹2,00,000 sale thi aur is saal ₹2,30,000 hai, toh Growth % = +15.00%.',
     explanation: 'Positive % growth dikhata hai aur negative % de-growth dikhata hai.'
@@ -3037,6 +3024,7 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['attrition', 'turnover', 'hr', 'retention', 'staff leaving', 'atrition'],
     title: 'HR Attrition / Employee Turnover Rate %',
+    exactAnswer: 'Attrition % kisi period mein chhod kar jaane wale staff ka percentage batata hai.',
     formula: 'Attrition % = (Employees Left ÷ Average Active Staff) × 100',
     example: 'Agar 20 staff mein se 2 staff chhod gaye, toh Attrition % = (2 ÷ 20) × 100 = 10%.',
     explanation: 'HR mein staff retention track karne ka mukhya KPI hai.'
@@ -3044,15 +3032,33 @@ const AI_KNOWLEDGE_BASE = [
   {
     keywords: ['fifo', 'lifo', 'ageing', 'stock', 'inventory', 'grt', 'ntg', 'gmroi'],
     title: 'Inventory Rotation (FIFO / LIFO) & Stock Management',
+    exactAnswer: 'FIFO mein purana stock pehle nikala jaata hai aur LIFO mein naya stock pehle nikala jaata hai.',
     formula: 'Stock Turnover Ratio = Cost of Goods Sold ÷ Average Inventory',
     example: 'Purane stock ko pehle display mein aage rakhna FIFO (First In First Out) kehlata hai.',
     explanation: 'Godown (DC) mein ageing stock rokne ke liye daily replenishment aur size/colour-wise display zaroori hai.'
+  },
+  {
+    keywords: ['gmroi', 'gross margin return on investment'],
+    title: 'GMROI (Gross Margin Return on Investment)',
+    exactAnswer: 'GMROI dikhata hai ki inventory mein lagaye gaye har ₹1 par kitna gross margin kamaya gaya.',
+    formula: 'GMROI = Gross Margin ₹ ÷ Average Inventory Cost ₹',
+    example: 'Agar gross margin ₹60,000 aur average stock cost ₹30,000 hai, toh GMROI = 2.0 (200%).',
+    explanation: 'High GMROI behtar stock profitability aur fast movement ka sanket hai.'
+  },
+  {
+    keywords: ['shrinkage', 'stock loss', 'pilferage'],
+    title: 'Inventory Shrinkage %',
+    exactAnswer: 'Shrinkage book stock aur physical stock ke beech ka difference/loss hai.',
+    formula: 'Shrinkage % = ((Book Inventory − Physical Inventory) ÷ Net Sales) × 100',
+    example: 'Agar shrinkage ₹10,000 aur net sale ₹5,00,000 hai, toh Shrinkage % = 2%.',
+    explanation: 'Billing accuracy, security tags, aur proper GRT/GR process se shrinkage kam hota hai.'
   }
 ];
 
 function matchAiTopicWithAutoCorrect(rawQuery) {
   const q = rawQuery.toLowerCase().trim();
-  const words = q.split(/\s+/);
+  const normalizedQ = q.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = normalizedQ.split(/\s+/);
   let bestEntry = null;
   let bestScore = -1;
   let correctedTerm = '';
@@ -3060,7 +3066,7 @@ function matchAiTopicWithAutoCorrect(rawQuery) {
   AI_KNOWLEDGE_BASE.forEach(entry => {
     let score = 0;
     entry.keywords.forEach(kw => {
-      if (q.includes(kw)) score += 10;
+      if (normalizedQ.includes(kw)) score += 14;
       const kwWords = kw.split(/\s+/);
       words.forEach(w => {
         kwWords.forEach(kww => {
@@ -3078,13 +3084,34 @@ function matchAiTopicWithAutoCorrect(rawQuery) {
     if (score > bestScore) { bestScore = score; bestEntry = entry; }
   });
 
-  if (bestScore >= 4 && bestEntry) return { ...bestEntry, correctedTerm };
+  if (bestScore >= 6 && bestEntry) return { ...bestEntry, correctedTerm };
+
+  // Check if query is a math expression like 120000 / 150 or 25% of 4000
+  const mathCandidate = q.replace(/,/g, '').match(/^[0-9+\-*/().%\s]+$/);
+  if (mathCandidate && /[0-9]/.test(q) && /[+\-*/%]/.test(q)) {
+    try {
+      const expr = q.replace(/,/g, '').replace(/(\d+)%/g, '($1/100)');
+      const val = Function(`"use strict"; return (${expr});`)();
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        return {
+          title: 'Exact Calculation',
+          correctedTerm: '',
+          exactAnswer: `Calculation (${rawQuery}) = ${val}`,
+          formula: `Expression: ${rawQuery}`,
+          example: `Result: ${val}`,
+          explanation: 'Direct numerical evaluation complete.'
+        };
+      }
+    } catch (e) {}
+  }
+
   return {
-    title: `Multi-Source Answer: "${rawQuery}"`,
+    title: 'Direct Answer & Multi-Source Lookup',
     correctedTerm: '',
-    formula: 'Core Formula / Rule = (Actual Output ÷ Planned / Benchmark Baseline) × 100',
-    example: `Example (${rawQuery}): Agar baseline 100 hai aur actual 120 hai, toh improvement +20% hai.`,
-    explanation: `Aapke sawal "${rawQuery}" ke liye niche Google Search, Gemini, ChatGPT, Wikipedia aur Retail Knowledge sources ka instant access diya gaya hai taaki har type ke sawal ka full jawab mil sake.`
+    exactAnswer: `"${rawQuery}" ka exact/live answer Google, Gemini, ChatGPT aur Wikipedia se niche direct link par click karke dekha ja sakta hai.`,
+    formula: 'Reference Formula = (Actual Value ÷ Target / Base Value) × 100',
+    example: `Query: "${rawQuery}"`,
+    explanation: `Agar yeh general knowledge, current facts, ya deep explanation ka sawal hai toh niche Google Search, Gemini, ChatGPT ya Wikipedia par 1 click mein exact answer khulega.`
   };
 }
 
@@ -3116,7 +3143,8 @@ function renderAiDostTab() {
             <span class="badge b-info">${x.title}</span>
           </div>
           <div class="ai-answer-box">
-            <div><strong>📐 Formula / Key Framework:</strong> <code>${x.formula}</code></div>
+            <div><strong>✅ Exact Answer:</strong> ${x.exactAnswer}</div>
+            <div style="margin-top:6px;"><strong>📐 Formula / Key Framework:</strong> <code>${x.formula}</code></div>
             <div style="margin-top:6px;"><strong>💡 Example:</strong> ${x.example}</div>
             <div style="margin-top:6px;"><strong>📘 Detailed Answer:</strong> ${x.explanation}</div>
             <div class="row mt-12" style="gap:6px;">
@@ -3491,7 +3519,7 @@ window.applyTargetsToAllStaff = function() {
   renderApp();
 };
 
-/* ================= EOD SALE REPORT (WITH DIVISION QTY -> AUTO SUM INTO TOTAL UNITS SOLD) ================= */
+/* ================= EOD SALE REPORT ================= */
 function computeEodQtySumFromInputs() {
   let sumQty = 0;
   document.querySelectorAll('.eod-div-qty-inp').forEach(inp => {
@@ -3664,7 +3692,7 @@ window.deleteEod = function(id) {
   saveState(); renderApp();
 };
 
-/* ================= HOURLY SALE REPORT (MANUAL STORE TARGET + HOURLY KPI + ROW-WISE LOG + 7-DAY JPG/PDF FOR TL/HC/MANAGER) ================= */
+/* ================= HOURLY SALE REPORT ================= */
 let selectedHourlyDate = todayStr();
 window.setHourlyDate = v => { selectedHourlyDate = v; renderApp(); };
 
@@ -3813,7 +3841,7 @@ function renderHourlySalesTab(u) {
                 <tr>
                   <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
                   <td style="text-align:left;">${r.label} ${r.pct > 0 ? r.pct + '%' : ''}</td>
-                  <td>${r.regTarget.toLocaleString('en-IN')}</td>
+                  <td>${canEditAch ? `<input type="number" class="hr-regt-inp" data-key="${r.key}" value="${r.regTarget}" style="width:90px; text-align:center;" />` : r.regTarget.toLocaleString('en-IN')}</td>
                   <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
                   <td style="color:#16a34a;">${canEditAch ? `<input type="number" class="hr-ach-inp" data-key="${r.key}" value="${r.achieve}" style="width:95px; text-align:center;" />` : r.achieve.toLocaleString('en-IN')}</td>
                   <td>${contPct}</td>
@@ -3927,6 +3955,11 @@ window.saveHourlySaleAndKpiReport = function(dt) {
   if (canEditHourlyAchieve(u)) {
     if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
     if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
+    document.querySelectorAll('.hr-regt-inp').forEach(inp => {
+      const k = inp.getAttribute('data-key');
+      if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+      state.hourlyAchieveOverrides[dt][k].regTarget = Number(inp.value || 0);
+    });
     document.querySelectorAll('.hr-ach-inp').forEach(inp => {
       const k = inp.getAttribute('data-key');
       if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
