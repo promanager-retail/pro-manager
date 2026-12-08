@@ -822,13 +822,6 @@ function tomorrowStr() { return new Date(Date.now() + 86400000).toISOString().sl
 function todayWeekdayName() { return WEEKDAYS[new Date().getDay()]; }
 function mmddToday() { const d = new Date(); return String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
-function getRemainingDaysInMonth(refDateStr = todayStr()) {
-  const [yStr, mStr, dStr] = refDateStr.split('-');
-  const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate();
-  const dayNum = Math.max(1, Number(dStr || 1));
-  return Math.max(1, daysInMonth - dayNum + 1);
-}
-
 function defaultState() {
   return {
     storeName: 'RETAIL STORE',
@@ -885,7 +878,6 @@ function defaultState() {
     aiHistory: [],
     wishedToday: {},
     targetCongratsShown: {},
-    draftInputs: {},
     updatedAt: 0
   };
 }
@@ -916,7 +908,6 @@ function mergePreservingStaff(baseObj, incomingObj) {
   if (!merged.mtdGrowthData) merged.mtdGrowthData = {};
   if (!merged.mtdGrowthHeader) merged.mtdGrowthHeader = 'Divisional Growth/De-growth Report';
   if (!merged.targetCongratsShown) merged.targetCongratsShown = {};
-  if (!merged.draftInputs) merged.draftInputs = {};
 
   const byKey = new Map();
   (Array.isArray(base.staff) ? base.staff : []).forEach(s => { if (s && s.id) byKey.set(String(s.id).trim().toLowerCase(), { ...s }); });
@@ -942,46 +933,6 @@ function loadLocalState() {
 let state = loadLocalState();
 let currentUserId = localStorage.getItem(PERSISTENT_UID_KEY) || sessionStorage.getItem('pm_v4_2_uid') || null;
 let activeTab = 'home';
-
-/* ================= AUTO-SAVE DRAFTS ON INPUT SO REFRESH NEVER LOSES UNSAVED ENTRIES ================= */
-function saveDraftField(fieldKey, val) {
-  if (!state.draftInputs) state.draftInputs = {};
-  state.draftInputs[fieldKey] = val;
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-}
-
-function getDraftField(fieldKey, fallback = '') {
-  if (state.draftInputs && Object.prototype.hasOwnProperty.call(state.draftInputs, fieldKey)) {
-    return state.draftInputs[fieldKey];
-  }
-  return fallback;
-}
-
-function clearDraftFieldsByPrefix(prefix) {
-  if (!state.draftInputs) return;
-  Object.keys(state.draftInputs).forEach(k => {
-    if (k.startsWith(prefix)) delete state.draftInputs[k];
-  });
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-}
-
-document.addEventListener('input', (e) => {
-  const target = e.target;
-  if (!target || !target.id) return;
-  if (target.matches('input[type="number"], input[type="text"], textarea, select')) {
-    saveDraftField(target.id, target.value);
-  }
-});
-
-function restoreSavedDraftsInDom() {
-  if (!state.draftInputs) return;
-  Object.entries(state.draftInputs).forEach(([id, val]) => {
-    const el = document.getElementById(id);
-    if (el && !el.readOnly && !el.disabled && el.value !== String(val)) {
-      el.value = val;
-    }
-  });
-}
 
 function pruneExpiredData(mutate = false) {
   const now = Date.now();
@@ -1060,11 +1011,9 @@ function bindCloudDocStream() {
       if (!docSnap.exists()) return;
       const remoteData = docSnap.data();
       if (!remoteData) return;
-      const savedDrafts = { ...(state.draftInputs || {}) };
       if ((remoteData.updatedAt || 0) >= (state.updatedAt || 0)) {
         isApplyingRemote = true;
         state = mergePreservingStaff(state, remoteData);
-        state.draftInputs = { ...(remoteData.draftInputs || {}), ...savedDrafts };
         pruneExpiredData(false);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) {
@@ -1110,9 +1059,7 @@ async function initDirectCloudSync() {
       const snap = await getDoc(stateDocRef);
       initialCloudLoaded = true;
       if (snap.exists() && snap.data()) {
-        const savedDrafts = { ...(state.draftInputs || {}) };
         state = mergePreservingStaff(state, snap.data());
-        state.draftInputs = { ...(snap.data().draftInputs || {}), ...savedDrafts };
         pruneExpiredData(false);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         if (currentUserId) bootApp(false);
@@ -1153,9 +1100,7 @@ window.forceCloudPull = async function() {
   try {
     const snap = await getDoc(stateDocRef);
     if (snap.exists()) {
-      const savedDrafts = { ...(state.draftInputs || {}) };
       state = mergePreservingStaff(state, snap.data());
-      state.draftInputs = { ...(snap.data().draftInputs || {}), ...savedDrafts };
       pruneExpiredData(false);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       updateSyncBadge(true, 'Live Cloud Synced');
@@ -1233,7 +1178,7 @@ function triggerToneAndVibrate() {
 function checkAndShowTargetAchievedPopup(staffId, dt = todayStr()) {
   const s = state.staff.find(x => x.id === staffId);
   if (!s || s.role === 'manager') return;
-  const dailyT = getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt);
+  const dailyT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, dt);
   const daySale = getStaffSaleOnDate(s.id, dt);
   const ym = dt.slice(0, 7);
   const monthlyT = Number(s.monthlyTarget || 0);
@@ -1414,39 +1359,14 @@ function renderHeaderUserPill(u) {
   }
 }
 
-function isBirthdayTodayForStaff(s) {
-  if (!s || s.status === 'inactive' || !s.dob) return false;
-  const raw = String(s.dob).trim();
-  const now = new Date();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mmdd = `${mm}-${dd}`;
-  if (raw.endsWith(mmdd) || raw === mmdd) return true;
-  const parts = raw.split(/[-/.]/);
-  if (parts.length === 3) {
-    // Handle YYYY-MM-DD or DD-MM-YYYY
-    if (parts[0].length === 4 && parts[1].padStart(2, '0') === mm && parts[2].padStart(2, '0') === dd) return true;
-    if (parts[2].length === 4 && parts[1].padStart(2, '0') === mm && parts[0].padStart(2, '0') === dd) return true;
-  } else if (parts.length === 2) {
-    if (parts[0].padStart(2, '0') === mm && parts[1].padStart(2, '0') === dd) return true;
-  }
-  return false;
-}
-
 function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const u = currentUser();
   if (!u) return;
   const mmdd = mmddToday();
   const wishes = [];
-  const birthdayStaffList = [];
   state.staff.filter(s => s.status !== 'inactive').forEach(s => {
-    if (isBirthdayTodayForStaff(s)) {
-      birthdayStaffList.push(s);
-      wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
-    }
-    if (s.anniv && String(s.anniv).trim().endsWith(mmdd)) {
-      wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
-    }
+    if (s.dob && String(s.dob).endsWith(mmdd)) wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
+    if (s.anniv && String(s.anniv).endsWith(mmdd)) wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
   });
 
   const tickerWrap = document.getElementById('celebrationTickerWrap');
@@ -1459,13 +1379,14 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   }
 
   let popupTriggered = false;
-  if (showLoginPopups && birthdayStaffList.length) {
-    const isMyBday = birthdayStaffList.some(b => b.id === u.id);
-    const bdayMsgs = birthdayStaffList.map(b => `🎂 Happy Birthday ${b.name} (${b.division || ROLE_LABELS[b.role] || b.role})!`).join(' ');
-    document.getElementById('celebPopupTitle').textContent = isMyBday ? `🎉 Happy Birthday, ${u.name}!` : `🎂 Today's Birthday Celebration!`;
-    document.getElementById('celebPopupBody').textContent = bdayMsgs;
-    document.getElementById('celebrationPopupModal').classList.add('open');
-    popupTriggered = true;
+  if (showLoginPopups) {
+    const myWishes = wishes.filter(w => w.includes(u.name));
+    if (myWishes.length) {
+      document.getElementById('celebPopupTitle').textContent = `Congratulations, ${u.name}!`;
+      document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
+      document.getElementById('celebrationPopupModal').classList.add('open');
+      popupTriggered = true;
+    }
   }
 
   const today = todayStr();
@@ -1615,7 +1536,6 @@ function renderApp() {
   else if (activeTab === 'notif') container.innerHTML = renderNotificationsTab(u);
   else if (activeTab === 'staff') container.innerHTML = renderStaffTab(u);
   else if (activeTab === 'chat') container.innerHTML = renderChatTab(u);
-  restoreSavedDraftsInDom();
 }
 
 function canSaveReportFiles(u) {
@@ -1710,7 +1630,6 @@ window.submitSpotlightPhoto = function() {
     addSystemNotification(`✨ Best of the Week text approval requested by ${u.name}: "${remark}"`, 'MGR-01');
     alert('Stylish text Manager/Admin approval ke liye bhej diya gaya hai (Notification bar me show hoga).');
   }
-  clearDraftFieldsByPrefix('spotlight');
   saveState();
   closeModal('spotlightModal');
   renderApp();
@@ -1737,35 +1656,21 @@ window.rejectSpotlightPost = function(id) {
 };
 
 window.setSpotlightSlide = function(idx) {
-  const bdayCount = (state.staff || []).filter(s => isBirthdayTodayForStaff(s)).length;
-  const totalLen = bdayCount + (state.spotlightPosts || []).length;
-  if (!totalLen) return;
-  spotlightSlideIdx = (idx + totalLen) % totalLen;
+  const posts = state.spotlightPosts || [];
+  if (!posts.length) return;
+  spotlightSlideIdx = (idx + posts.length) % posts.length;
   renderApp();
 };
 
 setInterval(() => {
-  const bdayCount = (state.staff || []).filter(s => isBirthdayTodayForStaff(s)).length;
-  const totalHomeSlides = bdayCount + (state.spotlightPosts || []).length;
-  if (activeTab === 'home' && totalHomeSlides > 1) {
-    spotlightSlideIdx = (spotlightSlideIdx + 1) % totalHomeSlides;
+  if (activeTab === 'home' && (state.spotlightPosts || []).length > 1) {
+    spotlightSlideIdx = (spotlightSlideIdx + 1) % state.spotlightPosts.length;
     renderApp();
   }
 }, 4500);
 
 function renderBestOfWeekHomeTab() {
-  const today = todayStr();
-  const bdayHighlights = (state.staff || [])
-    .filter(s => isBirthdayTodayForStaff(s))
-    .map(s => ({
-      id: `BDAY-${today}-${s.id}`,
-      date: today,
-      period: '🎂 Happy Birthday (24 Hours Special)',
-      remark: `Wishing a very Happy Birthday to ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})! Wishing you continued success & happiness!`,
-      authorName: 'PRO MANAGER Team',
-      isAutoBirthday: true
-    }));
-  const posts = [...bdayHighlights, ...(state.spotlightPosts || [])];
+  const posts = state.spotlightPosts || [];
   const activePost = posts.length ? posts[spotlightSlideIdx % posts.length] : null;
 
   return `
@@ -1788,7 +1693,7 @@ function renderBestOfWeekHomeTab() {
         <div class="best-week-text-stage">
           <span class="badge b-ok">${activePost.period || 'Best of the Week'}</span>
           <div class="best-week-stylish-quote">"${activePost.remark}"</div>
-          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • ${activePost.isAutoBirthday ? 'Auto-updates for 24h on Birthday' : 'Auto-clears after 72h'}</div>
+          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • Auto-clears after 72h</div>
           ${posts.length > 1 ? `
             <div class="best-week-dots">
               ${posts.map((_, i) => `<span class="bw-dot ${(spotlightSlideIdx % posts.length) === i ? 'active' : ''}" onclick="setSpotlightSlide(${i})"></span>`).join('')}
@@ -1807,76 +1712,7 @@ function renderBestOfWeekHomeTab() {
   `;
 }
 
-/* ================= TARGET FORMULAS: SA/CASHIER PENDING MONTHLY/REM DAYS; TL PENDING DIV/REM DAYS; HC SUM(CASHIER MONTHLY)/REM DAYS ================= */
-function getStaffMtdSale(staffId, refDateStr = todayStr()) {
-  const ym = refDateStr.slice(0, 7);
-  return (state.salesEntries || [])
-    .filter(e => e.staffId === staffId && String(e.date || '').startsWith(ym) && e.date <= refDateStr)
-    .reduce((a, b) => a + Number(b.amount || 0), 0);
-}
-
-function getDivisionPendingMonthlyTarget(divKey, refDateStr = todayStr()) {
-  const calc = computeTargetBreakdown();
-  const ym = refDateStr.slice(0, 7);
-  const monthEods = (state.eodReports || []).filter(r => String(r.date || '').startsWith(ym) && r.date <= refDateStr);
-
-  if (divKey === 'Kids') {
-    const kidsT = (calc.divTargets['3 Boys'] || 0) + (calc.divTargets['4 Girls'] || 0) + (calc.divTargets['5 Infant'] || 0);
-    let kidsAch = 0;
-    monthEods.forEach(r => {
-      const divs = r.divisions || {};
-      const wSubs = r.winterSubDepts || {};
-      kidsAch += Number(divs['3 Boys'] || 0) + Number(divs['4 Girls'] || 0) + Number(divs['5 Infant'] || 0)
-        + Number(wSubs['3 Boys Winter'] || 0) + Number(wSubs['4 Girls winter'] || 0) + Number(wSubs['5 Infants winter'] || 0);
-    });
-    return Math.max(0, kidsT - kidsAch);
-  }
-
-  const divT = Number(calc.divTargets[divKey] || 0);
-  let divAch = 0;
-  monthEods.forEach(r => {
-    const divs = r.divisions || {};
-    const wSubs = r.winterSubDepts || {};
-    divAch += Number(divs[divKey] || 0);
-    if (divKey === '1 Mens') divAch += Number(wSubs['1 Mens winter'] || 0);
-    if (divKey === '2 Ladies') divAch += Number(wSubs['2 Ladies winter'] || 0);
-    if (divKey === '6 Saree') divAch += Number(wSubs['6 Saree winter'] || 0);
-    if (divKey === '7 Acce. 1') divAch += Number(wSubs['7 Acce. Winter'] || 0);
-  });
-  return Math.max(0, divT - divAch);
-}
-
-function resolveTlDivisionKey(s) {
-  const dept = String(s.division || '').toLowerCase();
-  const desig = String(s.designation || '').toLowerCase();
-  if (dept.includes('kid') || dept.includes('boy') || dept.includes('girl') || dept.includes('infant') || desig.includes('kid')) return 'Kids';
-  for (const d of DIVISIONS_10) {
-    const clean = d.replace(/^\d+\s+/, '').toLowerCase();
-    if (dept === clean || dept.includes(clean)) return d;
-  }
-  return s.division || '1 Mens';
-}
-
-function getComputedDailyTargetForStaff(s, refDateStr = todayStr()) {
-  if (!s) return 0;
-  const remDays = getRemainingDaysInMonth(refDateStr);
-  if (s.role === 'head_cashier') {
-    const cashiers = (state.staff || []).filter(x => x.status !== 'inactive' && x.role === 'cashier');
-    const sumCashierMonthly = cashiers.reduce((acc, c) => acc + Number(c.monthlyTarget || 0), 0);
-    return Math.round(sumCashierMonthly / remDays);
-  }
-  if (s.role === 'team_leader') {
-    const divKey = resolveTlDivisionKey(s);
-    const pendingDiv = getDivisionPendingMonthlyTarget(divKey, refDateStr);
-    return Math.round(pendingDiv / remDays);
-  }
-  // Sales Associate & Cashier: pending monthly target / remaining days
-  const monthlyT = Number(s.monthlyTarget || 0);
-  const mtdSold = getStaffMtdSale(s.id, refDateStr);
-  const pendingMonthly = Math.max(0, monthlyT - mtdSold);
-  return Math.round(pendingMonthly / remDays);
-}
-
+/* ================= LIVE DASHBOARD ================= */
 function getStaffBacklog(staffId, refDate = todayStr()) {
   let backlog = 0;
   const pastDates = new Set();
@@ -1884,8 +1720,8 @@ function getStaffBacklog(staffId, refDate = todayStr()) {
     if (e.staffId === staffId && e.date && e.date < refDate) pastDates.add(e.date);
   });
   const s = state.staff.find(x => x.id === staffId);
+  const dailyBase = Number(s?.dailyTarget || 0);
   pastDates.forEach(dt => {
-    const dailyBase = getComputedDailyTargetForStaff(s, dt);
     const sold = (state.salesEntries || []).filter(e => e.staffId === staffId && e.date === dt).reduce((a, b) => a + Number(b.amount || 0), 0);
     if (sold < dailyBase) backlog += (dailyBase - sold);
   });
@@ -1903,10 +1739,9 @@ function getStaffTodaySale(staffId) {
 }
 
 function buildSerialAchieveRows(members) {
-  const today = todayStr();
   return members
     .map(s => {
-      const totalT = getComputedDailyTargetForStaff(s, today) + getStaffBacklog(s.id, today);
+      const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id);
       const sale = getStaffTodaySale(s.id);
       const achNum = totalT > 0 ? Number(((sale / totalT) * 100).toFixed(1)) : 0;
       return { ...s, totalT, sale, achNum };
@@ -1975,7 +1810,7 @@ function renderDashboardTab(u) {
   `;
 }
 
-/* ================= TODAY'S TASK ================= */
+/* ================= TODAY'S TASK (FIX STAFF SUBMIT/LOCK + MGR EDIT + UNLOCK REQUEST + HOURLY DIVISION & LAST HOUR KPI) ================= */
 let todayTaskDate = todayStr();
 window.setTodayTaskDate = v => { todayTaskDate = v; renderApp(); };
 
@@ -2101,15 +1936,14 @@ function renderTodayTaskTab(u) {
           </thead>
           <tbody>
             ${list.map(s => {
-              const totalT = ['sales_associate', 'cashier'].includes(s.role)
-                ? getComputedDailyTargetForStaff(s, dt)
-                : (getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt));
+              const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, dt);
               const sub = getApprovedStaffTaskMetrics(s.id, dt);
               const sale = Number(sub.sale || 0);
               const achPct = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
               const isSelf = u.id === s.id;
               const isSaOrCashier = ['sales_associate', 'cashier'].includes(s.role);
 
+              // Admin/Manager always can edit any staff's sale/review even if locked; TL/HC can also edit directly
               const saleLocked = !canDirectUpdate && isSelf && isSaOrCashier && Boolean(sub.lockedFields?.sale);
               const grevLocked = !canDirectUpdate && isSelf && isSaOrCashier && Boolean(sub.lockedFields?.googleReview);
 
@@ -2268,10 +2102,6 @@ window.submitStaffTodayTaskReport = function(staffId, dt) {
   if (!state.leaderboardMetrics[dt]) state.leaderboardMetrics[dt] = {};
   state.leaderboardMetrics[dt][staffId] = { googleReview, grooming };
 
-  clearDraftFieldsByPrefix(`ttSaleInp_${staffId}`);
-  clearDraftFieldsByPrefix(`ttGrevInp_${staffId}`);
-  clearDraftFieldsByPrefix(`ttGroomInp_${staffId}`);
-
   addSystemNotification(`🎯 ${targetStaff.name} task report updated (${dt}): Sale ₹${sale.toLocaleString('en-IN')}, Reviews ${googleReview}, Grooming ${grooming}/5.`, 'all');
   saveState();
   checkAndShowTargetAchievedPopup(staffId, dt);
@@ -2387,13 +2217,13 @@ function computeLeaderboardGroupRows(members, today, ym) {
 
       let saleVal = 0, targetVal = 0, gRev = 0, groom = 0;
       if (leaderboardMode === 'daily') {
-        targetVal = getComputedDailyTargetForStaff(s, today) + getStaffBacklog(s.id, today);
+        targetVal = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, today);
         const sub = getApprovedStaffTaskMetrics(s.id, today);
         saleVal = Number(sub.sale || 0);
         gRev = Number(sub.googleReview || 0);
         groom = Number(sub.grooming || 0);
       } else if (leaderboardMode === 'week') {
-        targetVal = getComputedDailyTargetForStaff(s, today) * 7;
+        targetVal = Number(s.dailyTarget || 0) * 7;
         saleVal = (state.salesEntries || [])
           .filter(e => e.staffId === s.id && e.date && e.date >= weekCutoff && e.date <= today)
           .reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -2690,7 +2520,7 @@ function renderDateReportsTab(u) {
           <thead><tr><th>Staff</th><th>Dept & Role</th><th>Target (Incl. Backlog)</th><th>Actual Sale (₹)</th><th>Achieve %</th></tr></thead>
           <tbody>
             ${staffList.map(s => {
-              const totalT = getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt);
+              const totalT = Number(s.dailyTarget || 0) + getStaffBacklog(s.id, dt);
               const sale = getStaffSaleOnDate(s.id, dt);
               const ach = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
               return `
@@ -3002,7 +2832,6 @@ window.saveMtdGrowthData = function(ym) {
     if (!state.mtdGrowthData[ym][k]) state.mtdGrowthData[ym][k] = {};
     state.mtdGrowthData[ym][k].lyTillDate = Number(inp.value || 0);
   });
-  clearDraftFieldsByPrefix('mtd-');
   saveState();
   alert('MTD Growth/De-growth figures updated!');
   renderApp();
@@ -3111,8 +2940,6 @@ window.submitNewShortForm = function() {
     addSystemNotification(`🔤 Short Form Approval Request by ${u.name}: ${sf} = ${ff}`, 'MGR-01');
     alert('Manager approval ke liye bhej diya gaya hai (Notifications me show hoga).');
   }
-  clearDraftFieldsByPrefix('newShortForm');
-  clearDraftFieldsByPrefix('newFullForm');
   saveState();
   renderApp();
 };
@@ -3129,7 +2956,7 @@ window.approveShortFormRequest = function(reqId) {
   renderApp();
 };
 
-/* ================= AI DOST ================= */
+/* ================= AI DOST (EXACT FACTUAL + RETAIL + FORMULA ANSWERS FROM BROAD KNOWLEDGE BASE) ================= */
 function levenshteinDist(a, b) {
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -3199,7 +3026,7 @@ const AI_KNOWLEDGE_BASE = [
     title: 'HR Attrition / Employee Turnover Rate %',
     exactAnswer: 'Attrition % kisi period mein chhod kar jaane wale staff ka percentage batata hai.',
     formula: 'Attrition % = (Employees Left ÷ Average Active Staff) × 100',
-    example: 'Agar 20 staff mein se 2 staff chhod kar gaye, toh Attrition % = (2 ÷ 20) × 100 = 10%.',
+    example: 'Agar 20 staff mein se 2 staff chhod gaye, toh Attrition % = (2 ÷ 20) × 100 = 10%.',
     explanation: 'HR mein staff retention track karne ka mukhya KPI hai.'
   },
   {
@@ -3259,6 +3086,7 @@ function matchAiTopicWithAutoCorrect(rawQuery) {
 
   if (bestScore >= 6 && bestEntry) return { ...bestEntry, correctedTerm };
 
+  // Check if query is a math expression like 120000 / 150 or 25% of 4000
   const mathCandidate = q.replace(/,/g, '').match(/^[0-9+\-*/().%\s]+$/);
   if (mathCandidate && /[0-9]/.test(q) && /[+\-*/%]/.test(q)) {
     try {
@@ -3442,7 +3270,7 @@ function renderStaffTab(u) {
               <tr>
                 <td><strong>${s.name}</strong><div class="kpi-sub">${s.id} • ${s.designation || ''}</div></td>
                 <td><span class="badge b-info">${ROLE_LABELS[s.role] || s.role}</span> • ${s.division}</td>
-                <td>₹${Number(s.monthlyTarget||0).toLocaleString('en-IN')} / ₹${getComputedDailyTargetForStaff(s).toLocaleString('en-IN')}</td>
+                <td>₹${Number(s.monthlyTarget||0).toLocaleString('en-IN')} / ₹${Number(s.dailyTarget||0).toLocaleString('en-IN')}</td>
                 <td style="font-family:monospace; font-size:12px;">ID: ${s.id} | Ph: ${s.phone || '-'} | Pass: ${s.password}</td>
                 ${isMgr ? `<td><button class="btn-primary btn-sm" onclick="openStaffModal('${s.id}')">✏️ Edit & Access</button> ${s.id!=='MGR-01'?`<button class="btn-danger btn-sm" onclick="deleteStaff('${s.id}')">🗑️</button>`:''}</td>` : ''}
               </tr>
@@ -3675,14 +3503,14 @@ window.applyTargetsToAllStaff = function() {
       const targetStaff = state.staff.find(x => x.id === s.id);
       if (targetStaff) {
         targetStaff.monthlyTarget = a.perStaffTarget;
-        targetStaff.dailyTarget = getComputedDailyTargetForStaff(targetStaff);
+        targetStaff.dailyTarget = Math.round(a.perStaffTarget / 30);
       }
     });
     a.tls.forEach(tl => {
       const targetTl = state.staff.find(x => x.id === tl.id);
       if (targetTl) {
         targetTl.monthlyTarget = a.tlTarget;
-        targetTl.dailyTarget = getComputedDailyTargetForStaff(targetTl);
+        targetTl.dailyTarget = Math.round(a.tlTarget / 30);
       }
     });
   });
@@ -3706,10 +3534,7 @@ function computeEodQtySumFromInputs() {
 window.syncEodAutoUnitsAndPreview = function() {
   const sumQty = computeEodQtySumFromInputs();
   const unitsEl = document.getElementById('eodUnits');
-  if (unitsEl) {
-    unitsEl.value = sumQty;
-    saveDraftField('eodUnits', sumQty);
-  }
+  if (unitsEl) unitsEl.value = sumQty;
   calcEodAndWinterPreview();
 };
 
@@ -3732,12 +3557,12 @@ function renderEodTab(u) {
         </div>
         <strong style="font-size:13px; display:block; margin:10px 0 6px;">10 Divisions Sale Amount (₹) &amp; Qty</strong>
         <div class="grid grid-2">
-          ${DIVISIONS_10.map((div, idx) => `
+          ${DIVISIONS_10.map(div => `
             <div class="card" style="background:var(--surface-2); padding:10px;">
               <div style="font-size:12px; font-weight:700; margin-bottom:6px;">${div}</div>
               <div class="row" style="gap:8px;">
-                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" id="eodDivAmt_${idx}" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
-                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" id="eodDivQty_${idx}" class="eod-div-qty-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" class="eod-div-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" class="eod-div-qty-inp" data-div="${div}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
               </div>
             </div>
           `).join('')}
@@ -3745,12 +3570,12 @@ function renderEodTab(u) {
         <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
         <strong style="font-size:13px; display:block; margin-bottom:6px;">❄️ Winter Sale Report Breakup (7 Sub-Departments — Sale ₹ &amp; Qty)</strong>
         <div class="grid grid-2">
-          ${WINTER_SUB_DEPTS.map((wd, idx) => `
+          ${WINTER_SUB_DEPTS.map(wd => `
             <div class="card" style="background:var(--surface-2); padding:10px;">
               <div style="font-size:12px; font-weight:700; margin-bottom:6px;">${wd}</div>
               <div class="row" style="gap:8px;">
-                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" id="eodWinAmt_${idx}" class="winter-sub-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
-                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" id="eodWinQty_${idx}" class="winter-sub-qty-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="flex:1;"><label style="font-size:11px; color:var(--muted);">Sale Amount (₹)</label><input type="number" class="winter-sub-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
+                <div style="width:110px;"><label style="font-size:11px; color:var(--muted);">Qty</label><input type="number" class="winter-sub-qty-inp" data-wdiv="${wd}" placeholder="0" oninput="syncEodAutoUnitsAndPreview()" /></div>
               </div>
             </div>
           `).join('')}
@@ -3857,7 +3682,6 @@ window.submitEodReport = function() {
   if (idx > -1) state.eodReports[idx] = rec;
   else state.eodReports.push(rec);
 
-  clearDraftFieldsByPrefix('eod');
   addSystemNotification(`🧾 ${currentUser().name} submitted EOD Sale Report for ${dt} (Qty: ${autoUnits}); Today's Task, MTD & Date-Wise Reports updated.`, 'all');
   saveState(); renderApp();
 };
@@ -3868,7 +3692,7 @@ window.deleteEod = function(id) {
   saveState(); renderApp();
 };
 
-/* ================= HOURLY SALE REPORT (STRICTLY AUTHORISED EDITORS ONLY) ================= */
+/* ================= HOURLY SALE REPORT ================= */
 let selectedHourlyDate = todayStr();
 window.setHourlyDate = v => { selectedHourlyDate = v; renderApp(); };
 
@@ -3936,7 +3760,7 @@ function computeHourlyTableData(dt) {
 function renderHourlySalesTab(u) {
   const dt = selectedHourlyDate || todayStr();
   const isMgr = u.role === 'manager';
-  const canEditHourly = canEditHourlyAchieve(u);
+  const canEditAch = canEditHourlyAchieve(u);
   const canSave7Day = canExportHourly7Day(u);
 
   const { rows, totLy, displayStoreTarget, totWin, totAch, totBacklog, totAchPct } = computeHourlyTableData(dt);
@@ -3958,7 +3782,6 @@ function renderHourlySalesTab(u) {
         <span>⏱️ Hourly Sale Report (${dt})</span>
         <div class="row no-print">
           <span class="badge b-info">30-Day Auto-Retention</span>
-          ${['manager', 'head_cashier'].includes(u.role) ? `<button type="button" class="btn-warning btn-sm" onclick="sendHourlySaleReminder('${dt}')">🔔 Hourly Sale Remind</button>` : ''}
           <input type="date" value="${dt}" onchange="setHourlyDate(this.value)" style="width:auto;" />
           ${canSave7Day ? `
             <button class="btn-primary btn-sm" onclick="exportReportCombined('hourlyReportExportWrap', 'jpg', 'Hourly-Report-${dt}')">🖼️ Save JPG</button>
@@ -3969,7 +3792,7 @@ function renderHourlySalesTab(u) {
 
       ${isMgr ? `
         <div class="card no-print" style="background:var(--surface-2); margin-bottom:12px; padding:10px;">
-          <strong style="font-size:12px;">🔐 Authorised Hourly Report Editors (Manager Override):</strong>
+          <strong style="font-size:12px;">🔐 Allow Achieve Edit Access (Manager Override):</strong>
           <div class="row mt-8" style="gap:10px;">
             ${state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager').map(s => `
               <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
@@ -3988,9 +3811,7 @@ function renderHourlySalesTab(u) {
             <tr class="ref-subhead">
               <th colspan="2">Store Target (Manual):</th>
               <th colspan="2" style="color:#dc2626;">
-                ${canEditHourly
-                  ? `<input type="number" id="hrManualStoreTargetInp" value="${displayStoreTarget}" style="width:130px; text-align:center; font-weight:800; color:#dc2626; background:#fff;" />`
-                  : `<span>${displayStoreTarget.toLocaleString('en-IN')}</span>`}
+                <input type="number" id="hrManualStoreTargetInp" value="${displayStoreTarget}" style="width:130px; text-align:center; font-weight:800; color:#dc2626; background:#fff;" />
               </th>
               <th colspan="2">Date:</th>
               <th colspan="2" style="color:#dc2626;">${dt}</th>
@@ -4010,7 +3831,7 @@ function renderHourlySalesTab(u) {
             </tr>
           </thead>
           <tbody>
-            ${rows.map((r, idx) => {
+            ${rows.map(r => {
               const contPct = totAch > 0 ? ((r.achieve / totAch) * 100).toFixed(1) + '%' : '0.0%';
               const backlog = r.achieve - r.regTarget;
               const achPct = r.regTarget > 0 ? Math.round((r.achieve / r.regTarget) * 100) + '%' : '#DIV/0!';
@@ -4018,11 +3839,11 @@ function renderHourlySalesTab(u) {
               const bg = achNum < 0 ? '' : (achNum >= 100 ? '#86efac' : achNum >= 80 ? '#bef264' : achNum >= 65 ? '#fef08a' : '#fca5a5');
               return `
                 <tr>
-                  <td style="color:#dc2626;">${isMgr ? `<input type="number" id="hrLyInp_${idx}" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
                   <td style="text-align:left;">${r.label} ${r.pct > 0 ? r.pct + '%' : ''}</td>
-                  <td>${canEditHourly ? `<input type="number" id="hrRegtInp_${idx}" class="hr-regt-inp" data-key="${r.key}" value="${r.regTarget}" style="width:90px; text-align:center;" />` : r.regTarget.toLocaleString('en-IN')}</td>
-                  <td style="color:#dc2626;">${isMgr ? `<input type="number" id="hrWinInp_${idx}" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
-                  <td style="color:#16a34a;">${canEditHourly ? `<input type="number" id="hrAchInp_${idx}" class="hr-ach-inp" data-key="${r.key}" value="${r.achieve}" style="width:95px; text-align:center;" />` : r.achieve.toLocaleString('en-IN')}</td>
+                  <td>${canEditAch ? `<input type="number" class="hr-regt-inp" data-key="${r.key}" value="${r.regTarget}" style="width:90px; text-align:center;" />` : r.regTarget.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${isMgr ? `<input type="number" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
+                  <td style="color:#16a34a;">${canEditAch ? `<input type="number" class="hr-ach-inp" data-key="${r.key}" value="${r.achieve}" style="width:95px; text-align:center;" />` : r.achieve.toLocaleString('en-IN')}</td>
                   <td>${contPct}</td>
                   <td style="color:${backlog < 0 ? '#dc2626' : '#16a34a'};">${backlog.toLocaleString('en-IN')}</td>
                   <td style="background:${bg};">${achPct}</td>
@@ -4043,6 +3864,7 @@ function renderHourlySalesTab(u) {
         </table>
       </div>
 
+      <!-- HOURLY KPI SECTION -->
       <h4 style="margin:18px 0 8px;">📊 Hourly KPI Report (${dt})</h4>
       <div class="table-wrap">
         <table class="ref-table">
@@ -4063,9 +3885,9 @@ function renderHourlySalesTab(u) {
             <tr>
               <td><strong>${kpiRec.updatedAt || new Date().toTimeString().slice(0, 5)}</strong></td>
               <td style="color:#16a34a;"><strong>₹${totAch.toLocaleString('en-IN')}</strong></td>
-              <td>${canEditHourly ? `<input type="number" id="hrKpiBillsInp" value="${bills || ''}" placeholder="0" style="width:75px; text-align:center;" />` : bills}</td>
-              <td>${canEditHourly ? `<input type="number" id="hrKpiFootfallInp" value="${footfall || ''}" placeholder="0" style="width:75px; text-align:center;" />` : footfall}</td>
-              <td>${canEditHourly ? `<input type="number" id="hrKpiSoldQtyInp" value="${soldQty || ''}" placeholder="0" style="width:75px; text-align:center;" />` : soldQty}</td>
+              <td><input type="number" id="hrKpiBillsInp" value="${bills || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
+              <td><input type="number" id="hrKpiFootfallInp" value="${footfall || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
+              <td><input type="number" id="hrKpiSoldQtyInp" value="${soldQty || ''}" placeholder="0" style="width:75px; text-align:center;" /></td>
               <td>${convPct}%</td>
               <td>₹${abv}</td>
               <td>${upt}</td>
@@ -4075,12 +3897,11 @@ function renderHourlySalesTab(u) {
         </table>
       </div>
 
-      ${canEditHourly ? `
-        <div class="row mt-12 no-print" style="justify-content:flex-end;">
-          <button class="btn-success" onclick="saveHourlySaleAndKpiReport('${dt}')">💾 Save &amp; Update Hourly + KPI Report</button>
-        </div>
-      ` : `<div class="kpi-sub mt-8">View Only — Edit access Admin/Manager ya authorised user ko hi hai.</div>`}
+      <div class="row mt-12 no-print" style="justify-content:flex-end;">
+        <button class="btn-success" onclick="saveHourlySaleAndKpiReport('${dt}')">💾 Save &amp; Update Hourly + KPI Report</button>
+      </div>
 
+      <!-- ROW-WISE HOURLY HISTORY LOG (KEPT FOR 7 DAYS) -->
       <h4 style="margin:18px 0 8px;">🕒 Hourly &amp; Full KPI Log (${dt} — 7-Day Retention)</h4>
       <div class="table-wrap">
         <table>
@@ -4123,50 +3944,39 @@ function renderHourlySalesTab(u) {
   `;
 }
 
-window.sendHourlySaleReminder = function(dt) {
-  const u = currentUser();
-  if (!u || !['manager', 'head_cashier'].includes(u.role)) return;
-  triggerToneAndVibrate();
-  addSystemNotification(`🔔 Hourly Sale Reminder (${dt}) by ${u.name} (${ROLE_LABELS[u.role] || u.role}): Please update latest Hourly Sale & KPI report!`, 'all');
-  saveState();
-  alert('Hourly Sale Reminder sent with Tone & Vibration!');
-  renderApp();
-};
-
 window.saveHourlySaleAndKpiReport = function(dt) {
   const u = currentUser();
-  if (!canEditHourlyAchieve(u)) {
-    alert('Aapke paas Hourly Sale Report edit karne ki authorization nahi hai.');
-    return;
-  }
+  if (!u) return;
 
   const manualTargetVal = Number(document.getElementById('hrManualStoreTargetInp')?.value || 0);
   if (!state.hourlyManualStoreTarget) state.hourlyManualStoreTarget = {};
   state.hourlyManualStoreTarget[dt] = manualTargetVal;
 
-  if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
-  if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
-  document.querySelectorAll('.hr-regt-inp').forEach(inp => {
-    const k = inp.getAttribute('data-key');
-    if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-    state.hourlyAchieveOverrides[dt][k].regTarget = Number(inp.value || 0);
-  });
-  document.querySelectorAll('.hr-ach-inp').forEach(inp => {
-    const k = inp.getAttribute('data-key');
-    if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-    state.hourlyAchieveOverrides[dt][k].achieve = Number(inp.value || 0);
-  });
-  if (u.role === 'manager') {
-    document.querySelectorAll('.hr-ly-inp').forEach(inp => {
+  if (canEditHourlyAchieve(u)) {
+    if (!state.hourlyAchieveOverrides) state.hourlyAchieveOverrides = {};
+    if (!state.hourlyAchieveOverrides[dt]) state.hourlyAchieveOverrides[dt] = {};
+    document.querySelectorAll('.hr-regt-inp').forEach(inp => {
       const k = inp.getAttribute('data-key');
       if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-      state.hourlyAchieveOverrides[dt][k].lySale = Number(inp.value || 0);
+      state.hourlyAchieveOverrides[dt][k].regTarget = Number(inp.value || 0);
     });
-    document.querySelectorAll('.hr-win-inp').forEach(inp => {
+    document.querySelectorAll('.hr-ach-inp').forEach(inp => {
       const k = inp.getAttribute('data-key');
       if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
-      state.hourlyAchieveOverrides[dt][k].winterTarget = Number(inp.value || 0);
+      state.hourlyAchieveOverrides[dt][k].achieve = Number(inp.value || 0);
     });
+    if (u.role === 'manager') {
+      document.querySelectorAll('.hr-ly-inp').forEach(inp => {
+        const k = inp.getAttribute('data-key');
+        if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+        state.hourlyAchieveOverrides[dt][k].lySale = Number(inp.value || 0);
+      });
+      document.querySelectorAll('.hr-win-inp').forEach(inp => {
+        const k = inp.getAttribute('data-key');
+        if (!state.hourlyAchieveOverrides[dt][k]) state.hourlyAchieveOverrides[dt][k] = {};
+        state.hourlyAchieveOverrides[dt][k].winterTarget = Number(inp.value || 0);
+      });
+    }
   }
 
   const bills = Number(document.getElementById('hrKpiBillsInp')?.value || 0);
@@ -4201,7 +4011,6 @@ window.saveHourlySaleAndKpiReport = function(dt) {
     byName: u.name
   });
 
-  clearDraftFieldsByPrefix('hr');
   addSystemNotification(`⏱️ ${u.name} updated Hourly Sale & KPI (${nowTime}) for ${dt}: Sale ₹${totAch.toLocaleString('en-IN')}, Bills ${bills}, FF ${footfall}, Qty ${soldQty}.`, 'all');
   saveState();
   alert('Hourly Sale & KPI Report updated and saved in log!');
@@ -4434,7 +4243,6 @@ window.sendChatMsg = function() {
     text: txt,
     time: new Date().toTimeString().slice(0, 5)
   });
-  clearDraftFieldsByPrefix('chatInput');
   saveState(); renderApp();
 };
 
@@ -4489,7 +4297,6 @@ window.confirmProofSubmission = function() {
     t.completions[staffId] = payload;
     addSystemNotification(`✅ Task "${t.titleEn}" completed (${choice}) with ${tempProofPhotos.length} photo(s) by ${currentUser().name}.`, 'all', null, t.id);
   }
-  clearDraftFieldsByPrefix('proof');
   saveState(); closeModal('proofModal'); renderApp();
 };
 
@@ -4518,7 +4325,6 @@ window.submitAssignedTask = function() {
   const taskId = 'TSK-' + Date.now();
   state.assignedTasks.push({ id: taskId, targetType, targetId, titleEn, dueTime, assignedById: u.id, assignedByName: u.name, date: todayStr(), createdAt: Date.now(), completions: {} });
   const targetObj = state.staff.find(s => s.id === targetId);
-  clearDraftFieldsByPrefix('taskTitle');
   addSystemNotification(`📌 New Task assigned to ${targetType === 'all' ? 'All Staff' : (targetObj?.name || targetId)} by ${u.name}: "${titleEn}" (Due: ${dueTime})`, targetId, null, taskId);
   saveState(); closeModal('assignTaskModal'); renderApp();
 };
@@ -4532,7 +4338,6 @@ window.processBulkStaff = function() {
     const role = ['sales_associate','team_leader','head_cashier','cashier'].includes(roleRaw) ? roleRaw : 'sales_associate';
     state.staff.push({ id: 'STF-' + String(state.staff.length + 1).padStart(3, '0'), name, phone: phone || '', password: passRaw || 'store123', role, division: divRaw || 'Mens', designation: desigRaw || ROLE_LABELS[role], status: 'active', dailyTarget: 0, monthlyTarget: 0, doj: todayStr(), xp: 100 });
   });
-  clearDraftFieldsByPrefix('bulkCsvInput');
   saveState(); closeModal('bulkModal'); renderApp();
 };
 
