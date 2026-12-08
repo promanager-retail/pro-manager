@@ -1414,14 +1414,39 @@ function renderHeaderUserPill(u) {
   }
 }
 
+function isBirthdayTodayForStaff(s) {
+  if (!s || s.status === 'inactive' || !s.dob) return false;
+  const raw = String(s.dob).trim();
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mmdd = `${mm}-${dd}`;
+  if (raw.endsWith(mmdd) || raw === mmdd) return true;
+  const parts = raw.split(/[-/.]/);
+  if (parts.length === 3) {
+    // Handle YYYY-MM-DD or DD-MM-YYYY
+    if (parts[0].length === 4 && parts[1].padStart(2, '0') === mm && parts[2].padStart(2, '0') === dd) return true;
+    if (parts[2].length === 4 && parts[1].padStart(2, '0') === mm && parts[0].padStart(2, '0') === dd) return true;
+  } else if (parts.length === 2) {
+    if (parts[0].padStart(2, '0') === mm && parts[1].padStart(2, '0') === dd) return true;
+  }
+  return false;
+}
+
 function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const u = currentUser();
   if (!u) return;
   const mmdd = mmddToday();
   const wishes = [];
+  const birthdayStaffList = [];
   state.staff.filter(s => s.status !== 'inactive').forEach(s => {
-    if (s.dob && String(s.dob).endsWith(mmdd)) wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
-    if (s.anniv && String(s.anniv).endsWith(mmdd)) wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role]})!`);
+    if (isBirthdayTodayForStaff(s)) {
+      birthdayStaffList.push(s);
+      wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
+    }
+    if (s.anniv && String(s.anniv).trim().endsWith(mmdd)) {
+      wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
+    }
   });
 
   const tickerWrap = document.getElementById('celebrationTickerWrap');
@@ -1434,14 +1459,13 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   }
 
   let popupTriggered = false;
-  if (showLoginPopups) {
-    const myWishes = wishes.filter(w => w.includes(u.name));
-    if (myWishes.length) {
-      document.getElementById('celebPopupTitle').textContent = `Congratulations, ${u.name}!`;
-      document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
-      document.getElementById('celebrationPopupModal').classList.add('open');
-      popupTriggered = true;
-    }
+  if (showLoginPopups && birthdayStaffList.length) {
+    const isMyBday = birthdayStaffList.some(b => b.id === u.id);
+    const bdayMsgs = birthdayStaffList.map(b => `🎂 Happy Birthday ${b.name} (${b.division || ROLE_LABELS[b.role] || b.role})!`).join(' ');
+    document.getElementById('celebPopupTitle').textContent = isMyBday ? `🎉 Happy Birthday, ${u.name}!` : `🎂 Today's Birthday Celebration!`;
+    document.getElementById('celebPopupBody').textContent = bdayMsgs;
+    document.getElementById('celebrationPopupModal').classList.add('open');
+    popupTriggered = true;
   }
 
   const today = todayStr();
@@ -1713,21 +1737,35 @@ window.rejectSpotlightPost = function(id) {
 };
 
 window.setSpotlightSlide = function(idx) {
-  const posts = state.spotlightPosts || [];
-  if (!posts.length) return;
-  spotlightSlideIdx = (idx + posts.length) % posts.length;
+  const bdayCount = (state.staff || []).filter(s => isBirthdayTodayForStaff(s)).length;
+  const totalLen = bdayCount + (state.spotlightPosts || []).length;
+  if (!totalLen) return;
+  spotlightSlideIdx = (idx + totalLen) % totalLen;
   renderApp();
 };
 
 setInterval(() => {
-  if (activeTab === 'home' && (state.spotlightPosts || []).length > 1) {
-    spotlightSlideIdx = (spotlightSlideIdx + 1) % state.spotlightPosts.length;
+  const bdayCount = (state.staff || []).filter(s => isBirthdayTodayForStaff(s)).length;
+  const totalHomeSlides = bdayCount + (state.spotlightPosts || []).length;
+  if (activeTab === 'home' && totalHomeSlides > 1) {
+    spotlightSlideIdx = (spotlightSlideIdx + 1) % totalHomeSlides;
     renderApp();
   }
 }, 4500);
 
 function renderBestOfWeekHomeTab() {
-  const posts = state.spotlightPosts || [];
+  const today = todayStr();
+  const bdayHighlights = (state.staff || [])
+    .filter(s => isBirthdayTodayForStaff(s))
+    .map(s => ({
+      id: `BDAY-${today}-${s.id}`,
+      date: today,
+      period: '🎂 Happy Birthday (24 Hours Special)',
+      remark: `Wishing a very Happy Birthday to ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})! Wishing you continued success & happiness!`,
+      authorName: 'PRO MANAGER Team',
+      isAutoBirthday: true
+    }));
+  const posts = [...bdayHighlights, ...(state.spotlightPosts || [])];
   const activePost = posts.length ? posts[spotlightSlideIdx % posts.length] : null;
 
   return `
@@ -1750,7 +1788,7 @@ function renderBestOfWeekHomeTab() {
         <div class="best-week-text-stage">
           <span class="badge b-ok">${activePost.period || 'Best of the Week'}</span>
           <div class="best-week-stylish-quote">"${activePost.remark}"</div>
-          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • Auto-clears after 72h</div>
+          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • ${activePost.isAutoBirthday ? 'Auto-updates for 24h on Birthday' : 'Auto-clears after 72h'}</div>
           ${posts.length > 1 ? `
             <div class="best-week-dots">
               ${posts.map((_, i) => `<span class="bw-dot ${(spotlightSlideIdx % posts.length) === i ? 'active' : ''}" onclick="setSpotlightSlide(${i})"></span>`).join('')}
@@ -2063,7 +2101,9 @@ function renderTodayTaskTab(u) {
           </thead>
           <tbody>
             ${list.map(s => {
-              const totalT = getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt);
+              const totalT = ['sales_associate', 'cashier'].includes(s.role)
+                ? getComputedDailyTargetForStaff(s, dt)
+                : (getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt));
               const sub = getApprovedStaffTaskMetrics(s.id, dt);
               const sale = Number(sub.sale || 0);
               const achPct = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
@@ -3918,6 +3958,7 @@ function renderHourlySalesTab(u) {
         <span>⏱️ Hourly Sale Report (${dt})</span>
         <div class="row no-print">
           <span class="badge b-info">30-Day Auto-Retention</span>
+          ${['manager', 'head_cashier'].includes(u.role) ? `<button type="button" class="btn-warning btn-sm" onclick="sendHourlySaleReminder('${dt}')">🔔 Hourly Sale Remind</button>` : ''}
           <input type="date" value="${dt}" onchange="setHourlyDate(this.value)" style="width:auto;" />
           ${canSave7Day ? `
             <button class="btn-primary btn-sm" onclick="exportReportCombined('hourlyReportExportWrap', 'jpg', 'Hourly-Report-${dt}')">🖼️ Save JPG</button>
@@ -4081,6 +4122,16 @@ function renderHourlySalesTab(u) {
     </div>
   `;
 }
+
+window.sendHourlySaleReminder = function(dt) {
+  const u = currentUser();
+  if (!u || !['manager', 'head_cashier'].includes(u.role)) return;
+  triggerToneAndVibrate();
+  addSystemNotification(`🔔 Hourly Sale Reminder (${dt}) by ${u.name} (${ROLE_LABELS[u.role] || u.role}): Please update latest Hourly Sale & KPI report!`, 'all');
+  saveState();
+  alert('Hourly Sale Reminder sent with Tone & Vibration!');
+  renderApp();
+};
 
 window.saveHourlySaleAndKpiReport = function(dt) {
   const u = currentUser();
