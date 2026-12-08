@@ -1434,14 +1434,14 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   }
 
   let popupTriggered = false;
-  const mmddNow = mmddToday();
-  const todayBirthdays = state.staff.filter(s => s.status !== 'inactive' && s.dob && String(s.dob).trim().endsWith(mmddNow));
-  if (showLoginPopups && todayBirthdays.length) {
-    const bdayListText = todayBirthdays.map(b => `🎂 Happy Birthday ${b.name} (${b.division || ROLE_LABELS[b.role] || b.role})!`).join(' ');
-    document.getElementById('celebPopupTitle').textContent = `🎉 Birthday Wishes!`;
-    document.getElementById('celebPopupBody').textContent = bdayListText;
-    document.getElementById('celebrationPopupModal').classList.add('open');
-    popupTriggered = true;
+  if (showLoginPopups) {
+    const myWishes = wishes.filter(w => w.includes(u.name));
+    if (myWishes.length) {
+      document.getElementById('celebPopupTitle').textContent = `Congratulations, ${u.name}!`;
+      document.getElementById('celebPopupBody').textContent = myWishes.join(' ');
+      document.getElementById('celebrationPopupModal').classList.add('open');
+      popupTriggered = true;
+    }
   }
 
   const today = todayStr();
@@ -1726,23 +1726,8 @@ setInterval(() => {
   }
 }, 4500);
 
-function getTodayBirthdayBannerPosts() {
-  const mmdd = mmddToday();
-  const today = todayStr();
-  const bdays = (state.staff || []).filter(s => s.status !== 'inactive' && s.dob && String(s.dob).trim().endsWith(mmdd));
-  return bdays.map((s, idx) => ({
-    id: `BDAY-${today}-${s.id}-${idx}`,
-    date: today,
-    period: '🎂 Today's Birthday Wish (24h)',
-    remark: `Wishing a very Happy Birthday to ${s.name}! May this year bring success, happiness & great achievements.`,
-    authorName: 'PRO MANAGER Auto-Wish',
-    isAutoBirthday: true
-  }));
-}
-
 function renderBestOfWeekHomeTab() {
-  const bdayPosts = getTodayBirthdayBannerPosts();
-  const posts = [...bdayPosts, ...(state.spotlightPosts || [])];
+  const posts = state.spotlightPosts || [];
   const activePost = posts.length ? posts[spotlightSlideIdx % posts.length] : null;
 
   return `
@@ -1765,7 +1750,7 @@ function renderBestOfWeekHomeTab() {
         <div class="best-week-text-stage">
           <span class="badge b-ok">${activePost.period || 'Best of the Week'}</span>
           <div class="best-week-stylish-quote">"${activePost.remark}"</div>
-          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • ${activePost.isAutoBirthday ? 'Auto-displays for 24h on Birthday' : 'Auto-clears after 72h'}</div>
+          <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • Auto-clears after 72h</div>
           ${posts.length > 1 ? `
             <div class="best-week-dots">
               ${posts.map((_, i) => `<span class="bw-dot ${(spotlightSlideIdx % posts.length) === i ? 'active' : ''}" onclick="setSpotlightSlide(${i})"></span>`).join('')}
@@ -1832,15 +1817,6 @@ function resolveTlDivisionKey(s) {
     if (dept === clean || dept.includes(clean)) return d;
   }
   return s.division || '1 Mens';
-}
-
-function getPendingMonthlyTargetPerRemainingDay(s, refDateStr = todayStr()) {
-  if (!s) return 0;
-  const remDays = getRemainingDaysInMonth(refDateStr);
-  const monthlyT = Number(s.monthlyTarget || 0);
-  const mtdSold = getStaffMtdSale(s.id, refDateStr);
-  const pendingMonthly = Math.max(0, monthlyT - mtdSold);
-  return Math.round(pendingMonthly / remDays);
 }
 
 function getComputedDailyTargetForStaff(s, refDateStr = todayStr()) {
@@ -2087,9 +2063,7 @@ function renderTodayTaskTab(u) {
           </thead>
           <tbody>
             ${list.map(s => {
-              const totalT = ['sales_associate', 'cashier'].includes(s.role)
-                ? getPendingMonthlyTargetPerRemainingDay(s, dt)
-                : (getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt));
+              const totalT = getComputedDailyTargetForStaff(s, dt) + getStaffBacklog(s.id, dt);
               const sub = getApprovedStaffTaskMetrics(s.id, dt);
               const sale = Number(sub.sale || 0);
               const achPct = totalT > 0 ? ((sale / totalT) * 100).toFixed(1) : '0.0';
@@ -3944,7 +3918,6 @@ function renderHourlySalesTab(u) {
         <span>⏱️ Hourly Sale Report (${dt})</span>
         <div class="row no-print">
           <span class="badge b-info">30-Day Auto-Retention</span>
-          ${['manager', 'head_cashier'].includes(u.role) ? `<button class="btn-warning btn-sm" onclick="sendHourlySaleReminder('${dt}')">🔔 Hourly Sale Remind</button>` : ''}
           <input type="date" value="${dt}" onchange="setHourlyDate(this.value)" style="width:auto;" />
           ${canSave7Day ? `
             <button class="btn-primary btn-sm" onclick="exportReportCombined('hourlyReportExportWrap', 'jpg', 'Hourly-Report-${dt}')">🖼️ Save JPG</button>
@@ -4108,16 +4081,6 @@ function renderHourlySalesTab(u) {
     </div>
   `;
 }
-
-window.sendHourlySaleReminder = function(dt) {
-  const u = currentUser();
-  if (!u || !['manager', 'head_cashier'].includes(u.role)) return;
-  triggerToneAndVibrate();
-  addSystemNotification(`🔔 Hourly Sale Reminder (${dt}) by ${u.name} (${ROLE_LABELS[u.role] || u.role}): Please update latest Hourly Sale & KPI figures!`, 'all');
-  saveState();
-  alert('Hourly Sale Reminder sent with Tone & Vibration!');
-  renderApp();
-};
 
 window.saveHourlySaleAndKpiReport = function(dt) {
   const u = currentUser();
