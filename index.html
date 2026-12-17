@@ -1433,7 +1433,7 @@ function checkDailySubmissionReminders(u) {
     });
     if (missing.length) {
       const names = missing.map(s => s.name).join(', ');
-      const title = lang === 'hi' ? '⚠️ आज का डेटा पेंडिंग है' : (lang === 'bn' ? '⚠️ আজকের ডেটা বাকি আছে' : '⚠️ Missing Today's Submissions');
+      const title = lang === 'hi' ? '⚠️ आज का डेटा पेंडिंग है' : (lang === 'bn' ? '⚠️ আজকের ডেটা বাকি আছে' : "⚠️ Missing Today's Submissions");
       const body = lang === 'hi'
         ? `इन स्टाफ ने अभी तक Day Sale / Google Review नहीं डाला है: ${names}`
         : (lang === 'bn'
