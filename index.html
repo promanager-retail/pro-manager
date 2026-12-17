@@ -2517,10 +2517,15 @@ window.saveDivisionSaleReportAchieve = function(dt) {
 
 /* ================= STAFF LEADERBOARD ================= */
 let leaderboardMode = 'daily';
+let lbWeekStart = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+let lbWeekEnd = todayStr();
 window.setLeaderboardMode = m => { leaderboardMode = m; renderApp(); };
+window.setLbWeekStart = v => { if (v) { lbWeekStart = v; renderApp(); } };
+window.setLbWeekEnd = v => { if (v) { lbWeekEnd = v; renderApp(); } };
 
 function computeLeaderboardGroupRows(members, today, ym) {
-  const weekCutoff = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const wStart = lbWeekStart || new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const wEnd = lbWeekEnd || today;
 
   return members
     .map(s => {
@@ -2538,11 +2543,12 @@ function computeLeaderboardGroupRows(members, today, ym) {
         gRev = Number(sub.googleReview || 0);
         groom = Number(sub.grooming || 0);
       } else if (leaderboardMode === 'week') {
-        targetVal = getComputedDailyTargetForStaff(s, today) * 7;
+        const dayDiff = Math.max(1, Math.round((new Date(wEnd) - new Date(wStart)) / 86400000) + 1);
+        targetVal = getComputedDailyTargetForStaff(s, today) * dayDiff;
         saleVal = (state.salesEntries || [])
-          .filter(e => e.staffId === s.id && e.date && e.date >= weekCutoff && e.date <= today)
+          .filter(e => e.staffId === s.id && e.date && e.date >= wStart && e.date <= wEnd)
           .reduce((a, b) => a + Number(b.amount || 0), 0);
-        const weekDates = Object.keys(state.dailyStaffTaskSubmissions || {}).filter(d => d >= weekCutoff && d <= today);
+        const weekDates = Object.keys(state.dailyStaffTaskSubmissions || {}).filter(d => d >= wStart && d <= wEnd);
         let groomSum = 0, groomDays = 0;
         weekDates.forEach(d => {
           const rec = state.dailyStaffTaskSubmissions[d]?.[s.id];
@@ -2570,11 +2576,13 @@ function computeLeaderboardGroupRows(members, today, ym) {
       }
 
       const achievePct = targetVal > 0 ? Number(((saleVal / targetVal) * 100).toFixed(1)) : 0;
+      const saleBonus = Math.min(40, Number((saleVal / 10000).toFixed(2)));
       const overallScore = Number((
-        (achievePct * 0.45) +
-        (attPct * 0.25) +
-        (Math.min(100, gRev * 10) * 0.15) +
-        (Math.min(100, groom * 20) * 0.15)
+        (achievePct * 0.65) +
+        saleBonus +
+        (attPct * 0.15) +
+        (Math.min(100, gRev * 10) * 0.10) +
+        (Math.min(100, groom * 20) * 0.10)
       ).toFixed(1));
 
       return { ...s, presentDays: att.presentDays, attPct, saleVal, targetVal, achievePct, gRev, groom, overallScore };
@@ -2616,7 +2624,8 @@ function renderLeaderboardTable(rows) {
   `;
 }
 
-function renderLeaderboardTab() {
+function renderLeaderboardTab(u) {
+  const isMgr = u && u.role === 'manager';
   const today = todayStr();
   const ym = today.slice(0, 7);
   const activeNonMgr = state.staff.filter(s => s.status !== 'inactive' && s.role !== 'manager');
@@ -2632,7 +2641,7 @@ function renderLeaderboardTab() {
 
   const modeLabel = leaderboardMode === 'daily'
     ? `Daily Basis: ${today}`
-    : (leaderboardMode === 'week' ? 'Week Basis (Last 7 Days)' : `Monthly Basis: ${ym}`);
+    : (leaderboardMode === 'week' ? `Week Basis: ${lbWeekStart} to ${lbWeekEnd}` : `Monthly Basis: ${ym}`);
 
   return `
     <div class="card">
@@ -2644,6 +2653,14 @@ function renderLeaderboardTab() {
           <button class="${leaderboardMode==='monthly'?'btn-primary':'btn-ghost'} btn-sm" onclick="setLeaderboardMode('monthly')">🗓️ Monthly Basis</button>
         </div>
       </div>
+      ${(leaderboardMode === 'week' && isMgr) ? `
+        <div class="row" style="margin-bottom:12px; background:var(--surface-2); padding:10px; border-radius:10px;">
+          <strong style="font-size:12px;">📅 Weekly Date Range (Admin/Manager):</strong>
+          <input type="date" value="${lbWeekStart}" onchange="setLbWeekStart(this.value)" style="width:auto;" />
+          <span>to</span>
+          <input type="date" value="${lbWeekEnd}" onchange="setLbWeekEnd(this.value)" style="width:auto;" />
+        </div>
+      ` : ''}
       
 
       <h4 style="margin:14px 0 8px;">👔 TL &amp; Head Cashier Leaderboard</h4>
