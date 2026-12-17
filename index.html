@@ -613,18 +613,26 @@
 </div>
 
 <div id="spotlightModal" class="modal-backdrop">
-  <div class="modal" style="max-width:460px;">
+  <div class="modal" style="max-width:480px;">
     <div class="card-title">
-      <span>🌟 Add Stylish Best of the Week Text</span>
+      <span>🌟 Add Highlight (Text &amp; Photo)</span>
       <button class="btn-ghost btn-sm" onclick="closeModal('spotlightModal')">✕</button>
     </div>
-
     <div class="form-group">
-      <label>Period Tag</label>
+      <label>Category / Section</label>
       <select id="spotlightPeriodInp">
         <option value="Best of the Week">🏆 Best of the Week</option>
         <option value="Best of the Month">👑 Best of the Month</option>
+        <option value="Display of the Week">🛍️ Display of the Week</option>
+        <option value="Display of the Day">✨ Display of the Day</option>
+        <option value="Picture of the Day">📸 Picture of the Day</option>
+        <option value="Star of the Week">⭐ Star of the Week</option>
+        <option value="Grooming Star of the Day">👔 Grooming Star of the Day</option>
       </select>
+    </div>
+    <div class="form-group">
+      <label>Upload Photo (Optional, Max 5MB)</label>
+      <input type="file" id="spotlightPhotoInp" accept="image/*" />
     </div>
     <div class="form-group">
       <label>Stylish Text / Appreciation Quote *</label>
@@ -632,7 +640,7 @@
     </div>
     <div class="row" style="justify-content:flex-end;">
       <button class="btn-ghost" onclick="closeModal('spotlightModal')">Cancel</button>
-      <button class="btn-primary" onclick="submitSpotlightPhoto()">🚀 Submit Stylish Text</button>
+      <button class="btn-primary" onclick="submitSpotlightPhoto()">🚀 Submit</button>
     </div>
   </div>
 </div>
@@ -1387,9 +1395,9 @@ function currentUser() {
 
 function getGreetingPrefix() {
   const hr = new Date().getHours();
-  if (hr < 12) return 'Good Morning,';
-  if (hr < 17) return 'Good Afternoon,';
-  return 'Good Evening,';
+  if (hr < 12) return tStr("greet_morning", "Good Morning,");
+  if (hr < 17) return tStr("greet_afternoon", "Good Afternoon,");
+  return tStr("greet_evening", "Good Evening,");
 }
 
 function bootApp(isFreshLogin = false) {
@@ -1625,7 +1633,7 @@ function renderDotsMenu() {
   const allowedModules = ALL_MODULES.filter(m => userHasAccess(u, m.id));
   document.getElementById('dotsMenuList').innerHTML = allowedModules.map(m => `
     <button type="button" class="menu-item-btn ${activeTab === m.id ? 'active' : ''}" onclick="switchTab('${m.id}'); toggleDotsMenu(false);">
-      <span>${m.label}</span>
+      <span>${tStr("mod_" + m.id, m.label)}</span>
       <span>›</span>
     </button>
   `).join('');
@@ -1753,34 +1761,48 @@ window.submitSpotlightPhoto = function() {
   pruneExpiredData(false);
   const period = document.getElementById('spotlightPeriodInp')?.value || 'Best of the Week';
   const remark = (document.getElementById('spotlightRemarkInp')?.value || '').trim();
+  const file = document.getElementById('spotlightPhotoInp')?.files?.[0] || null;
 
   if (!remark) { alert('Please enter stylish text / remarks.'); return; }
+  if (file && file.size > 5 * 1024 * 1024) { alert('Photo size must be up to 5MB.'); return; }
 
-  const today = todayStr();
-  const post = {
-    id: 'SPT-' + Date.now(),
-    date: today,
-    createdAt: Date.now(),
-    period,
-    remark,
-    authorId: u.id,
-    authorName: u.name
+  const finalizePost = (photoDataUrl) => {
+    const today = todayStr();
+    const post = {
+      id: 'SPT-' + Date.now(),
+      date: today,
+      createdAt: Date.now(),
+      period,
+      remark,
+      photo: photoDataUrl || '',
+      authorId: u.id,
+      authorName: u.name
+    };
+
+    if (u.role === 'manager') {
+      if (!Array.isArray(state.spotlightPosts)) state.spotlightPosts = [];
+      state.spotlightPosts.push(post);
+      addSystemNotification(`🌟 ${u.name} published ${period}!`, 'all');
+    } else {
+      if (!Array.isArray(state.pendingSpotlightPosts)) state.pendingSpotlightPosts = [];
+      state.pendingSpotlightPosts.push(post);
+      addSystemNotification(`✨ ${period} approval requested by ${u.name}: "${remark}"`, 'MGR-01');
+      alert('Admin/Manager approval ke baad yeh sabhi ke paas publish ho jayega.');
+    }
+    clearDraftFieldsByPrefix('spotlight');
+    if (document.getElementById('spotlightPhotoInp')) document.getElementById('spotlightPhotoInp').value = '';
+    saveState();
+    closeModal('spotlightModal');
+    renderApp();
   };
 
-  if (u.role === 'manager') {
-    if (!Array.isArray(state.spotlightPosts)) state.spotlightPosts = [];
-    state.spotlightPosts.push(post);
-    addSystemNotification(`🌟 ${u.name} added ${period} stylish text!`, 'all');
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = ev => finalizePost(ev.target.result);
+    reader.readAsDataURL(file);
   } else {
-    if (!Array.isArray(state.pendingSpotlightPosts)) state.pendingSpotlightPosts = [];
-    state.pendingSpotlightPosts.push(post);
-    addSystemNotification(`✨ Best of the Week text approval requested by ${u.name}: "${remark}"`, 'MGR-01');
-    alert('Stylish text Manager/Admin approval ke liye bhej diya gaya hai (Notification bar me show hoga).');
+    finalizePost('');
   }
-  clearDraftFieldsByPrefix('spotlight');
-  saveState();
-  closeModal('spotlightModal');
-  renderApp();
 };
 
 window.approveSpotlightPost = function(id) {
@@ -1855,6 +1877,7 @@ function renderBestOfWeekHomeTab() {
       ${activePost ? `
         <div class="best-week-text-stage">
           <span class="badge b-ok">${activePost.period || 'Best of the Week'}</span>
+          ${activePost.photo ? `<img src="${activePost.photo}" alt="${activePost.period || 'Highlight'}" style="max-width:100%; max-height:360px; object-fit:contain; border-radius:14px; border:1px solid var(--border);" />` : ''}
           <div class="best-week-stylish-quote">"${activePost.remark}"</div>
           <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • ${activePost.isAutoBirthday ? 'Auto-updates for 24h on Birthday' : 'Auto-clears after 72h'}</div>
           ${posts.length > 1 ? `
@@ -2216,7 +2239,17 @@ function renderTodayTaskTab(u) {
 
               return `
                 <tr>
-                  <td><strong>${s.name}</strong><div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div></td>
+                  <td>
+  <div class="row" style="gap:8px; flex-wrap:nowrap;">
+    ${s.photo
+      ? `<img src="${s.photo}" class="avatar" alt="${(s.name||'U')[0].toUpperCase()}" />`
+      : `<span class="avatar">${(s.name||'U')[0].toUpperCase()}</span>`}
+    <div>
+      <strong>${s.name}</strong>
+      <div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div>
+    </div>
+  </div>
+</td>
                   <td>₹${totalT.toLocaleString('en-IN')}</td>
                   <td>
                     ${canEditSale
@@ -3541,12 +3574,15 @@ function renderNotificationsTab(u) {
       ` : ''}
 
       ${isMgr && pendingPhotos.length ? `
-        <h4 style="margin:10px 0 8px; color:var(--primary);">✨ Pending Best of the Week Text Approvals (${pendingPhotos.length})</h4>
+        <h4 style="margin:10px 0 8px; color:var(--primary);">✨ Pending Home Highlight Approvals (${pendingPhotos.length})</h4>
         ${pendingPhotos.map(p => `
           <div class="sop-item">
-            <div>
-              <strong>${p.period} — By ${p.authorName}</strong>
-              <div class="kpi-sub">"${p.remark}" (${p.date})</div>
+            <div class="row" style="gap:10px; align-items:center;">
+              ${p.photo ? `<img src="${p.photo}" class="proof-thumb" alt="Preview" />` : ''}
+              <div>
+                <strong>${p.period} — By ${p.authorName}</strong>
+                <div class="kpi-sub">"${p.remark}" (${p.date})</div>
+              </div>
             </div>
             <div class="row">
               <button class="btn-success btn-sm" onclick="approveSpotlightPost('${p.id}')">✅ Approve</button>
@@ -4772,39 +4808,134 @@ window.saveCustomDesignationPreset = () => {
 
 window.handleStaffPhotoUpload = () => {};
 window.setTheme = t => { state.theme = t; document.documentElement.setAttribute('data-theme', t); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); };
-window.setLang = l => {
-  state.lang = l;
-  localStorage.setItem('pm_selected_lang', l);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  const loginSel = document.getElementById('loginLangSel');
-  const appSel = document.getElementById('appLangSel');
-  if (loginSel) loginSel.value = l;
-  if (appSel) appSel.value = l;
-  document.documentElement.setAttribute('lang', l);
-  const fontStack = l === 'bn'
+const I18N_DICT = {
+  en: {
+    login_id_lbl: "Staff ID, 10-Digit Phone, or Email",
+    login_pass_lbl: "Password",
+    login_btn: "🔐 Sign In to PRO MANAGER",
+    greet_morning: "Good Morning,",
+    greet_afternoon: "Good Afternoon,",
+    greet_evening: "Good Evening,",
+    sync_online: "Live Cloud Synced",
+    mod_home: "🌟 Best of the Week (Home)",
+    mod_dash: "📊 Live Dashboard",
+    mod_today_task: "🎯 Today's Task",
+    mod_assign: "📌 Customize Task Assign & Reminders",
+    mod_targets: "📈 Monthly Store Target",
+    mod_hourly: "⏱️ Hourly Sale Report",
+    mod_div_report: "🏬 Division Sale Report",
+    mod_attend: "📅 Monthly Attendance",
+    mod_leader: "🏆 Staff Leaderboard",
+    mod_wo: "🌴 Week Off Roster",
+    mod_reports: "📑 Date-Wise Reports",
+    mod_mtd: "📅 MTD",
+    mod_eod: "🧾 EOD Sale Report",
+    mod_gyan: "📚 Gyan Bandhu",
+    mod_ai: "🤖 AI Dost",
+    mod_staff: "👥 Staff & Access Control",
+    mod_chat: "💬 Team Chat"
+  },
+  hi: {
+    login_id_lbl: "स्टाफ ID, 10-अंकों का फ़ोन, या ईमेल",
+    login_pass_lbl: "पासवर्ड",
+    login_btn: "🔐 PRO MANAGER में साइन इन करें",
+    greet_morning: "सुप्रभात,",
+    greet_afternoon: "नमस्कार,",
+    greet_evening: "शुभ संध्या,",
+    sync_online: "लाइव क्लाउड सिंक सक्रिय",
+    mod_home: "🌟 बेस्ट ऑफ द वीक (होम)",
+    mod_dash: "📊 लाइव डैशबोर्ड",
+    mod_today_task: "🎯 आज का कार्य (Today's Task)",
+    mod_assign: "📌 कार्य असाइन और रिमाइंडर",
+    mod_targets: "📈 मासिक स्टोर लक्ष्य",
+    mod_hourly: "⏱️ प्रति घंटा बिक्री रिपोर्ट",
+    mod_div_report: "🏬 डिवीज़न बिक्री रिपोर्ट",
+    mod_attend: "📅 मासिक उपस्थिति",
+    mod_leader: "🏆 स्टाफ लीडरबोर्ड",
+    mod_wo: "🌴 वीक ऑफ रोस्टर",
+    mod_reports: "📑 दिनांक-वार रिपोर्ट",
+    mod_mtd: "📅 MTD रिपोर्ट",
+    mod_eod: "🧾 EOD बिक्री रिपोर्ट",
+    mod_gyan: "📚 ज्ञान बंधु",
+    mod_ai: "🤖 AI दोस्त",
+    mod_staff: "👥 स्टाफ और एक्सेस कंट्रोल",
+    mod_chat: "💬 टीम चैट"
+  },
+  bn: {
+    login_id_lbl: "স্টাফ ID, ১০-সংখ্যার ফোন, বা ইমেইল",
+    login_pass_lbl: "পাসওয়ার্ড",
+    login_btn: "🔐 PRO MANAGER-এ সাইন ইন করুন",
+    greet_morning: "সুপ্রভাত,",
+    greet_afternoon: "শুভ অপরাহ্ন,",
+    greet_evening: "শুভ সন্ধ্যা,",
+    sync_online: "লাইভ ক্লাউড সিঙ্ক সক্রিয়",
+    mod_home: "🌟 বেস্ট অফ দ্য উইক (হোম)",
+    mod_dash: "📊 লাইভ ড্যাশবোর্ড",
+    mod_today_task: "🎯 আজকের কাজ (Today's Task)",
+    mod_assign: "📌 টাস্ক অ্যাসাইন ও রিমাইন্ডার",
+    mod_targets: "📈 মাসিক স্টোর টার্গেট",
+    mod_hourly: "⏱️ ঘণ্টাভিত্তিক সেল রিপোর্ট",
+    mod_div_report: "🏬 ডিভিশন সেল রিপোর্ট",
+    mod_attend: "📅 মাসিক উপস্থিতি",
+    mod_leader: "🏆 স্টাফ লিডারবোর্ড",
+    mod_wo: "🌴 উইক অফ রোস্টার",
+    mod_reports: "📑 তারিখভিত্তিক রিপোর্ট",
+    mod_mtd: "📅 MTD রিপোর্ট",
+    mod_eod: "🧾 EOD সেল রিপোর্ট",
+    mod_gyan: "📚 জ্ঞান বন্ধু",
+    mod_ai: "🤖 AI দোস্ত",
+    mod_staff: "👥 স্টাফ ও অ্যাক্সেস কন্ট্রোল",
+    mod_chat: "💬 টিম চ্যাট"
+  }
+};
+
+function tStr(key, fallback = "") {
+  const l = state.lang || "en";
+  return (I18N_DICT[l] && I18N_DICT[l][key]) || (I18N_DICT.en && I18N_DICT.en[key]) || fallback;
+}
+
+function applyLanguageDomTranslations() {
+  const l = state.lang || "en";
+  document.documentElement.setAttribute("lang", l);
+  document.body.style.fontFamily = l === "bn"
     ? "'Noto Sans Bengali', 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif"
-    : (l === 'hi'
+    : (l === "hi"
       ? "'Noto Sans Devanagari', 'Hind', 'Segoe UI', system-ui, sans-serif"
       : "'Segoe UI', system-ui, -apple-system, sans-serif");
-  document.body.style.fontFamily = fontStack;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    const txt = tStr(k, "");
+    if (txt) el.textContent = txt;
+  });
+  const appSyncEl = document.getElementById("appSyncStatus");
+  if (appSyncEl && appSyncEl.textContent === "Live Cloud Synced") {
+    appSyncEl.textContent = tStr("sync_online", "Live Cloud Synced");
+  }
+}
+
+window.setLang = l => {
+  state.lang = l || "en";
+  localStorage.setItem("pm_selected_lang", state.lang);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const loginSel = document.getElementById("loginLangSel");
+  const appSel = document.getElementById("appLangSel");
+  if (loginSel) loginSel.value = state.lang;
+  if (appSel) appSel.value = state.lang;
+  applyLanguageDomTranslations();
   if (currentUserId) {
     renderHeaderUserPill(currentUser());
     renderDotsMenu();
     renderApp();
   }
 };
-const _savedLang = localStorage.getItem('pm_selected_lang');
+
+const _savedLang = localStorage.getItem("pm_selected_lang");
 if (_savedLang) {
   state.lang = _savedLang;
-  document.documentElement.setAttribute('lang', _savedLang);
-  document.body.style.fontFamily = _savedLang === 'bn'
-    ? "'Noto Sans Bengali', 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif"
-    : (_savedLang === 'hi'
-      ? "'Noto Sans Devanagari', 'Hind', 'Segoe UI', system-ui, sans-serif"
-      : "'Segoe UI', system-ui, -apple-system, sans-serif");
-  if (document.getElementById('loginLangSel')) document.getElementById('loginLangSel').value = _savedLang;
-  if (document.getElementById('appLangSel')) document.getElementById('appLangSel').value = _savedLang;
+  if (document.getElementById("loginLangSel")) document.getElementById("loginLangSel").value = _savedLang;
+  if (document.getElementById("appLangSel")) document.getElementById("appLangSel").value = _savedLang;
 }
+applyLanguageDomTranslations();
 window.editStoreName = () => {
   if (currentUser()?.role !== 'manager') return;
   const n = prompt('Store Name:', state.storeName);
