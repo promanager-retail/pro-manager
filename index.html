@@ -966,11 +966,17 @@ function clearDraftFieldsByPrefix(prefix) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
+let _draftPersistTimer = null;
 document.addEventListener('input', (e) => {
   const target = e.target;
   if (!target || !target.id) return;
   if (target.matches('input[type="number"], input[type="text"], textarea, select')) {
-    saveDraftField(target.id, target.value);
+    if (!state.draftInputs) state.draftInputs = {};
+    state.draftInputs[target.id] = target.value;
+    clearTimeout(_draftPersistTimer);
+    _draftPersistTimer = setTimeout(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+    }, 150);
   }
 });
 
@@ -1064,17 +1070,25 @@ function bindCloudDocStream() {
       const remoteData = docSnap.data();
       if (!remoteData) return;
       const savedDrafts = { ...(state.draftInputs || {}) };
-      if ((remoteData.updatedAt || 0) >= (state.updatedAt || 0)) {
+      const remoteTs = Number(remoteData.updatedAt || 0);
+      const localTs = Number(state.updatedAt || 0);
+      if (remoteTs > localTs || (remoteTs === localTs && !document.activeElement?.matches('input, textarea, select'))) {
         isApplyingRemote = true;
+        const activeId = document.activeElement?.id || '';
+        const activeVal = document.activeElement?.value;
         state = mergePreservingStaff(state, remoteData);
         state.draftInputs = { ...(remoteData.draftInputs || {}), ...savedDrafts };
         pruneExpiredData(false);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         if (currentUserId) {
           renderHeaderUserPill(currentUser());
           renderDotsMenu();
-          renderCelebrationsAndAlerts(false);
-          renderApp();
+          updateHeaderNotifBadge();
+          if (!document.activeElement || !document.activeElement.matches('input, textarea, select')) {
+            renderApp();
+          } else if (activeId && document.getElementById(activeId) && document.getElementById(activeId).value !== activeVal) {
+            document.getElementById(activeId).value = activeVal;
+          }
         }
         isApplyingRemote = false;
       }
@@ -1133,16 +1147,33 @@ async function initDirectCloudSync() {
   }
 }
 
+let _syncQueuePromise = Promise.resolve();
+async function ensureCloudAuthReady() {
+  if (!auth) return false;
+  if (auth.currentUser) return true;
+  try {
+    await signInAnonymously(auth);
+    return Boolean(auth.currentUser);
+  } catch (e) {
+    return false;
+  }
+}
+
 async function pushStateToCloud() {
   if (!stateDocRef || isApplyingRemote) return;
-  try {
-    updateSyncBadge(true, 'Syncing to Cloud...');
-    await setDoc(stateDocRef, state, { merge: true });
-    initialCloudLoaded = true;
-    updateSyncBadge(true, 'Live Cloud Synced');
-  } catch (e) {
-    updateSyncBadge(false, 'Cloud Write Failed: ' + (e?.code || 'write-denied'));
-  }
+  const payload = JSON.parse(JSON.stringify(state));
+  _syncQueuePromise = _syncQueuePromise.then(async () => {
+    try {
+      updateSyncBadge(true, 'Syncing to Cloud...');
+      await ensureCloudAuthReady();
+      await setDoc(stateDocRef, payload, { merge: true });
+      initialCloudLoaded = true;
+      updateSyncBadge(true, 'Live Cloud Synced');
+    } catch (e) {
+      updateSyncBadge(false, 'Cloud Write Failed: ' + (e?.code || 'write-denied'));
+    }
+  });
+  return _syncQueuePromise;
 }
 
 function saveState() {
