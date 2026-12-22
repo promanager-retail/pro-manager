@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v.5.2.3 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
+<title>PRO MANAGER v.5.2.4 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -290,7 +290,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.2.3</strong> • Direct Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.2.4</strong> • Direct Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -339,7 +339,7 @@
       </div>
 
       <div class="hdr-col-center">
-        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.2.3</span></div>
+        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.2.4</span></div>
         <div class="hdr-store-row">
           <span id="headerStoreName">STORE NAME</span>
           <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()" style="padding:2px 6px; font-size:11px;" title="Edit Store Name">✏️</button>
@@ -365,7 +365,7 @@
   <div id="dotsDrawerBackdrop" class="dots-drawer-backdrop" onclick="if(event.target===this) toggleDotsMenu(false)">
     <div class="dots-drawer">
       <div class="row" style="justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px;">
-        <strong>☰ PRO MANAGER v.5.2.3</strong>
+        <strong>☰ PRO MANAGER v.5.2.4</strong>
         <button class="btn-ghost btn-sm" onclick="toggleDotsMenu(false)">✕</button>
       </div>
       <div id="dotsMenuList" style="display:flex; flex-direction:column; gap:6px;"></div>
@@ -645,6 +645,17 @@
   </div>
 </div>
 
+
+<div id="leaderboardCardModal" class="modal-backdrop">
+  <div class="modal" style="max-width:420px; text-align:center;">
+    <div class="card-title">
+      <span>🏅 Staff Performance Card</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('leaderboardCardModal')">✕</button>
+    </div>
+    <div id="lbCardBody" style="margin-top:8px;"></div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -890,7 +901,7 @@ function defaultState() {
     winterReports: [],
     salesEntries: [],
     ratings: [],
-    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.2.3 Cloud Sync Active!', time: '09:30' }],
+    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.2.4 Cloud Sync Active!', time: '09:30' }],
     aiHistory: [],
     wishedToday: {},
     targetCongratsShown: {},
@@ -934,7 +945,8 @@ function mergePreservingStaff(baseObj, incomingObj) {
     const key = String(s.id).trim().toLowerCase();
     const prev = byKey.get(key);
     const safePass = (s.password && String(s.password).trim() !== '') ? String(s.password).trim() : (prev?.password || 'store123');
-    byKey.set(key, { ...(prev || {}), ...s, status: s.status || prev?.status || 'active', password: safePass });
+    const safePhoto = (s.photo && String(s.photo).trim() !== '') ? s.photo : (prev?.photo || '');
+    byKey.set(key, { ...(prev || {}), ...s, photo: safePhoto, status: s.status || prev?.status || 'active', password: safePass });
   });
   merged.staff = Array.from(byKey.values());
   if (!merged.staff.length) merged.staff = defaultState().staff;
@@ -1437,22 +1449,22 @@ function bootApp(isFreshLogin = false) {
 
 function checkDailySubmissionReminders(u) {
   if (!u) return;
-  const today = todayStr();
-  const lang = state.lang || 'en';
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const lang = getActiveLanguage();
   if (u.role === 'manager') {
     const activeStaff = (state.staff || []).filter(s => s.status !== 'inactive' && s.role !== 'manager');
     const missing = activeStaff.filter(s => {
-      const sub = getApprovedStaffTaskMetrics(s.id, today);
+      const sub = getApprovedStaffTaskMetrics(s.id, yesterday);
       return !(Number(sub.sale || 0) > 0 && Number(sub.googleReview || 0) > 0);
     });
     if (missing.length) {
       const names = missing.map(s => s.name).join(', ');
-      const title = lang === 'hi' ? '⚠️ आज का डेटा पेंडिंग है' : (lang === 'bn' ? '⚠️ আজকের ডেটা বাকি আছে' : "⚠️ Missing Today's Submissions");
+      const title = lang === 'hi' ? '⚠️ पिछले दिन का डेटा पेंडिंग है' : (lang === 'bn' ? '⚠️ আগের দিনের ডেটা বাকি আছে' : '⚠️ Missing Previous Day Submissions');
       const body = lang === 'hi'
-        ? `इन स्टाफ ने अभी तक Day Sale / Google Review नहीं डाला है: ${names}`
+        ? `इन स्टाफ ने ${yesterday} का Day Sale / Google Review नहीं डाला है: ${names}`
         : (lang === 'bn'
-          ? `এই স্টাফরা এখনো Day Sale / Google Review দেননি: ${names}`
-          : `Pending Day Sale / Google Review for ${today}: ${names}`);
+          ? `এই স্টাফরা ${yesterday}-এর Day Sale / Google Review দেননি: ${names}`
+          : `Pending Day Sale / Google Review for ${yesterday}: ${names}`);
       document.getElementById('alarmTitle').textContent = title;
       document.getElementById('alarmBody').textContent = body;
       document.getElementById('alarmActionBtn').onclick = () => { closeModal('alarmModal'); switchTab('today_task'); };
@@ -1460,14 +1472,14 @@ function checkDailySubmissionReminders(u) {
       triggerToneAndVibrate();
     }
   } else {
-    const sub = getApprovedStaffTaskMetrics(u.id, today);
+    const sub = getApprovedStaffTaskMetrics(u.id, yesterday);
     if (!(Number(sub.sale || 0) > 0 && Number(sub.googleReview || 0) > 0)) {
-      const title = lang === 'hi' ? '📌 अपना Day Sale & Review अपडेट करें' : (lang === 'bn' ? '📌 আপনার Day Sale ও Review আপডেট করুন' : '📌 Update Day Sale & Google Review');
+      const title = lang === 'hi' ? '📌 पिछले दिन का Day Sale & Review अपडेट करें' : (lang === 'bn' ? '📌 আগের দিনের Day Sale ও Review আপডেট করুন' : '📌 Update Previous Day Sale & Google Review');
       const body = lang === 'hi'
-        ? `कृपया ${today} के लिए अपना Day Sale और Google Review Today's Task टैब में डालें।`
+        ? `कृपया ${yesterday} के लिए अपना Day Sale और Google Review Today's Task टैब में डालें।`
         : (lang === 'bn'
-          ? `অনুগ্রহ করে ${today}-এর Day Sale এবং Google Review Today's Task ট্যাবে দিন।`
-          : `Please submit your Day Sale and Google Review for ${today} in Today's Task.`);
+          ? `অনুগ্রহ করে ${yesterday}-এর Day Sale এবং Google Review Today's Task ট্যাবে দিন।`
+          : `Please submit your Day Sale and Google Review for ${yesterday} in Today's Task.`);
       document.getElementById('alarmTitle').textContent = title;
       document.getElementById('alarmBody').textContent = body;
       document.getElementById('alarmActionBtn').onclick = () => { closeModal('alarmModal'); switchTab('today_task'); };
@@ -1618,10 +1630,13 @@ window.updateMyProfilePicture = function(e) {
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) { alert('Profile photo must be up to 5MB.'); return; }
   const reader = new FileReader();
-  reader.onload = ev => {
+  reader.onload = async ev => {
     const u = currentUser();
     if (!u) return;
-    u.photo = ev.target.result;
+    const compressed = await compressImageDataUrl(ev.target.result, 320, 0.72);
+    u.photo = compressed;
+    const stEntry = (state.staff || []).find(x => x.id === u.id);
+    if (stEntry) stEntry.photo = compressed;
     document.getElementById('profModalAvatarImg').src = u.photo;
     saveState();
     renderHeaderUserPill(u);
@@ -1833,7 +1848,7 @@ window.submitSpotlightPhoto = function() {
   if (file) {
     const reader = new FileReader();
     reader.onload = async ev => {
-      const compressed = await compressImageDataUrl(ev.target.result, 1024, 0.72);
+      const compressed = await compressImageDataUrl(ev.target.result, 800, 0.62);
       finalizePost(compressed);
     };
     reader.readAsDataURL(file);
@@ -1858,6 +1873,15 @@ window.approveSpotlightPost = function(id) {
 window.rejectSpotlightPost = function(id) {
   if (currentUser()?.role !== 'manager') return;
   state.pendingSpotlightPosts = (state.pendingSpotlightPosts || []).filter(x => x.id !== id);
+  saveState();
+  renderApp();
+};
+
+window.deleteSpotlightPost = function(id) {
+  if (currentUser()?.role !== 'manager') return;
+  if (!confirm('Delete this highlight?')) return;
+  state.spotlightPosts = (state.spotlightPosts || []).filter(x => x.id !== id);
+  spotlightSlideIdx = 0;
   saveState();
   renderApp();
 };
@@ -1917,6 +1941,7 @@ function renderBestOfWeekHomeTab() {
           ${activePost.photo ? `<img src="${activePost.photo}" alt="${activePost.period || 'Highlight'}" style="max-width:100%; max-height:360px; object-fit:contain; border-radius:14px; border:1px solid var(--border);" />` : ''}
           <div class="best-week-stylish-quote">"${activePost.remark}"</div>
           <div class="kpi-sub">Highlighted by <strong>${activePost.authorName}</strong> • ${activePost.date} • ${activePost.isAutoBirthday ? 'Auto-updates for 24h on Birthday' : 'Auto-clears after 72h'}</div>
+          ${(!activePost.isAutoBirthday && currentUser()?.role === 'manager') ? `<div class="mt-8"><button type="button" class="btn-danger btn-sm" onclick="deleteSpotlightPost('${activePost.id}')">🗑️ Delete Highlight</button></div>` : ''}
           ${posts.length > 1 ? `
             <div class="best-week-dots">
               ${posts.map((_, i) => `<span class="bw-dot ${(spotlightSlideIdx % posts.length) === i ? 'active' : ''}" onclick="setSpotlightSlide(${i})"></span>`).join('')}
@@ -2614,7 +2639,8 @@ function computeLeaderboardGroupRows(members, today, ym) {
         groom = Number(sub.grooming || 0);
       } else if (leaderboardMode === 'week') {
         const dayDiff = Math.max(1, Math.round((new Date(wEnd) - new Date(wStart)) / 86400000) + 1);
-        targetVal = getComputedDailyTargetForStaff(s, today) * dayDiff;
+        const baseDailyT = Number(s.dailyTarget || 0) > 0 ? Number(s.dailyTarget) : getComputedDailyTargetForStaff(s, today);
+        targetVal = baseDailyT * dayDiff;
         saleVal = (state.salesEntries || [])
           .filter(e => e.staffId === s.id && e.date && e.date >= wStart && e.date <= wEnd)
           .reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -2660,6 +2686,29 @@ function computeLeaderboardGroupRows(members, today, ym) {
     .sort((a, b) => b.overallScore - a.overallScore || b.achievePct - a.achievePct || b.saleVal - a.saleVal);
 }
 
+window._lastLbCards = window._lastLbCards || {};
+window.openLeaderboardCard = function(key) {
+  const s = window._lastLbCards[key];
+  if (!s) return;
+  const avatarHtml = s.photo
+    ? `<img src="${s.photo}" class="avatar" style="width:74px; height:74px; font-size:26px; margin:0 auto 10px;" />`
+    : `<div class="avatar" style="width:74px; height:74px; font-size:26px; margin:0 auto 10px;">${(s.name||'U')[0].toUpperCase()}</div>`;
+  document.getElementById('lbCardBody').innerHTML = `
+    ${avatarHtml}
+    <h3 style="margin-bottom:2px;">${s.name}</h3>
+    <div class="kpi-sub" style="margin-bottom:12px;">${s.id} • ${s.division} • ${ROLE_LABELS[s.role] || s.role}</div>
+    <div class="grid grid-2" style="text-align:left;">
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Rank</div><div class="kpi-val">#${s.rank}</div></div>
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Achieve %</div><div class="kpi-val" style="color:var(--success);">${s.achievePct}%</div></div>
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Target</div><div class="kpi-val" style="font-size:16px;">₹${Number(s.targetVal||0).toLocaleString('en-IN')}</div></div>
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Achievement</div><div class="kpi-val" style="font-size:16px;">₹${Number(s.saleVal||0).toLocaleString('en-IN')}</div></div>
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Attendance</div><div class="kpi-val" style="font-size:16px;">${s.presentDays}d (${s.attPct}%)</div></div>
+      <div class="card" style="background:var(--surface-2); padding:10px;"><div class="kpi-sub">Reviews / Grooming</div><div class="kpi-val" style="font-size:16px;">${s.gRev} / ${s.groom}★</div></div>
+    </div>
+  `;
+  document.getElementById('leaderboardCardModal').classList.add('open');
+};
+
 function renderLeaderboardTable(rows) {
   if (!rows.length) return `<p class="kpi-sub">No active members in this group.</p>`;
   return `
@@ -2677,17 +2726,31 @@ function renderLeaderboardTable(rows) {
           </tr>
         </thead>
         <tbody>
-          ${rows.map((s, i) => `
-            <tr class="${i < 3 ? 'top-row-' + (i + 1) : ''}">
-              <td><strong>${i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : '#' + (i + 1)}</strong></td>
-              <td><strong>${s.name}</strong><div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div></td>
-              <td>₹${s.saleVal.toLocaleString('en-IN')} <span class="badge ${s.achievePct>=100?'b-ok':'b-info'}">${s.achievePct}%</span></td>
-              <td>${s.presentDays}d (${s.attPct}%)</td>
-              <td><strong>${s.gRev}</strong></td>
-              <td><strong>${s.groom} / 5</strong></td>
-              <td><strong>${s.overallScore}</strong></td>
-            </tr>
-          `).join('')}
+          ${rows.map((s, i) => {
+            const cardKey = `${leaderboardMode}_${s.id}_${i}`;
+            window._lastLbCards[cardKey] = { ...s, rank: i + 1 };
+            return `
+              <tr class="${i < 3 ? 'top-row-' + (i + 1) : ''}" style="cursor:pointer;" onclick="openLeaderboardCard('${cardKey}')">
+                <td><strong>${i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : '#' + (i + 1)}</strong></td>
+                <td>
+                  <div class="row" style="gap:8px; flex-wrap:nowrap;">
+                    ${s.photo
+                      ? `<img src="${s.photo}" class="avatar" alt="${(s.name||'U')[0].toUpperCase()}" />`
+                      : `<span class="avatar">${(s.name||'U')[0].toUpperCase()}</span>`}
+                    <div>
+                      <strong>${s.name}</strong>
+                      <div class="kpi-sub">${s.division} • ${ROLE_LABELS[s.role] || s.role}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>₹${s.saleVal.toLocaleString('en-IN')} <span class="badge ${s.achievePct>=100?'b-ok':'b-info'}">${s.achievePct}%</span></td>
+                <td>${s.presentDays}d (${s.attPct}%)</td>
+                <td><strong>${s.gRev}</strong></td>
+                <td><strong>${s.groom} / 5</strong></td>
+                <td><strong>${s.overallScore}</strong></td>
+              </tr>
+            `;
+          }).join('')}
         </tbody>
       </table>
     </div>
@@ -4224,9 +4287,9 @@ function renderHourlySalesTab(u) {
             <tr class="ref-subhead">
               <th colspan="2">Store Target (Manual):</th>
               <th colspan="2" style="color:#dc2626;">
-                ${(isMgr || (canEditHourly && !isMorningLocked))
+                ${isMgr
                   ? `<input type="number" id="hrManualStoreTargetInp" value="${displayStoreTarget}" style="width:130px; text-align:center; font-weight:800; color:#dc2626; background:#fff;" oninput="autoDivideHourlyTargetFromStore()" />`
-                  : `<span>${displayStoreTarget.toLocaleString('en-IN')} ${isMorningLocked ? '🔒' : ''}</span>`}
+                  : `<span>${displayStoreTarget.toLocaleString('en-IN')} 🔒</span>`}
               </th>
               <th colspan="2">Date:</th>
               <th colspan="2" style="color:#dc2626;">${dt}</th>
@@ -4256,7 +4319,7 @@ function renderHourlySalesTab(u) {
                 <tr>
                   <td style="color:#dc2626;">${(isMgr || (!isMorningLocked && canEditHourly)) ? `<input type="number" id="hrLyInp_${idx}" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
                   <td style="text-align:left;">${r.label} ${isMgr ? `<input type="number" step="0.1" class="hr-contrib-inp" data-key="${r.key}" value="${r.pct}" style="width:52px; padding:2px 4px; font-size:11px; text-align:center;" oninput="autoDivideHourlyTargetFromStore()" />%` : (r.pct > 0 ? r.pct + '%' : '')}</td>
-                  <td>${isMgr ? `<input type="number" id="hrRegtInp_${idx}" class="hr-regt-inp" data-key="${r.key}" value="${r.regTarget}" style="width:90px; text-align:center;" />` : r.regTarget.toLocaleString('en-IN')}</td>
+                  <td>${r.regTarget.toLocaleString('en-IN')}</td>
                   <td style="color:#dc2626;">${(isMgr || (!isMorningLocked && canEditHourly)) ? `<input type="number" id="hrWinInp_${idx}" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
                   <td style="color:#16a34a;">${canEditHourly ? `<input type="number" id="hrAchInp_${idx}" class="hr-ach-inp" data-key="${r.key}" value="${r.achieve}" style="width:95px; text-align:center;" />` : r.achieve.toLocaleString('en-IN')}</td>
                   <td>${contPct}</td>
