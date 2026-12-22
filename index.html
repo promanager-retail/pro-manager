@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PRO MANAGER v.5.2.5 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
+<title>PRO MANAGER v.5.2.6 — Live Cloud Sync, Target Distribution, Winter EOD & Custom Access</title>
 <script src="firebase-config.js"></script>
 <style>
   :root, [data-theme="default"] {
@@ -268,8 +268,8 @@
   .sync-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
 
   .celeb-marquee-wrap { overflow: hidden; background: linear-gradient(90deg, var(--primary), var(--accent)); color: #fff; padding: 7px 0; font-weight: 700; font-size: 13px; border-radius: 999px; margin-bottom: 14px; }
-  .celeb-marquee-track { display: inline-block; white-space: nowrap; padding-left: 100%; animation: pmScrollLeft 18s linear infinite; }
-  @keyframes pmScrollLeft { 0% { transform: translateX(0%); } 100% { transform: translateX(-100%); } }
+  .celeb-marquee-track { display: inline-block; white-space: nowrap; padding-right: 100%; animation: pmScrollRight 18s linear infinite; }
+  @keyframes pmScrollRight { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
   @page { size: A4 auto; margin: 10mm; }
   @media print {
@@ -290,7 +290,7 @@
         <span class="brand-badge">PM</span>
         <div>
           <div style="font-weight:800; font-size:17px;" id="loginStoreTitle">RETAIL STORE</div>
-          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.2.5</strong> • Direct Cloud Sync</div>
+          <div style="font-size:11px; color:var(--muted);">PRO MANAGER <strong>v.5.2.6</strong> • Direct Cloud Sync</div>
         </div>
       </div>
       <div class="row">
@@ -339,7 +339,7 @@
       </div>
 
       <div class="hdr-col-center">
-        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.2.5</span></div>
+        <div class="hdr-app-title">PRO MANAGER <span style="font-size:12px;">v.5.2.6</span></div>
         <div class="hdr-store-row">
           <span id="headerStoreName">STORE NAME</span>
           <button id="editStoreBtn" class="btn-ghost btn-sm hidden" onclick="editStoreName()" style="padding:2px 6px; font-size:11px;" title="Edit Store Name">✏️</button>
@@ -365,7 +365,7 @@
   <div id="dotsDrawerBackdrop" class="dots-drawer-backdrop" onclick="if(event.target===this) toggleDotsMenu(false)">
     <div class="dots-drawer">
       <div class="row" style="justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:10px;">
-        <strong>☰ PRO MANAGER v.5.2.5</strong>
+        <strong>☰ PRO MANAGER v.5.2.6</strong>
         <button class="btn-ghost btn-sm" onclick="toggleDotsMenu(false)">✕</button>
       </div>
       <div id="dotsMenuList" style="display:flex; flex-direction:column; gap:6px;"></div>
@@ -901,7 +901,7 @@ function defaultState() {
     winterReports: [],
     salesEntries: [],
     ratings: [],
-    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.2.5 Cloud Sync Active!', time: '09:30' }],
+    chatMessages: [{ id: 'm1', channel: 'all', recipientId: 'all', senderId: 'MGR-01', senderName: 'Store Manager', senderRole: 'Manager', text: 'PRO MANAGER v.5.2.6 Cloud Sync Active!', time: '09:30' }],
     aiHistory: [],
     wishedToday: {},
     targetCongratsShown: {},
@@ -921,6 +921,11 @@ function mergePreservingStaff(baseObj, incomingObj) {
   if (!Array.isArray(merged.spotlightPosts)) merged.spotlightPosts = [];
   if (!Array.isArray(merged.pendingSpotlightPosts)) merged.pendingSpotlightPosts = [];
   if (!Array.isArray(merged.customShortForms)) merged.customShortForms = [];
+  merged.customShortForms = merged.customShortForms.map(item => {
+    if (Array.isArray(item)) return { shortForm: String(item[0] || ''), fullForm: String(item[1] || '') };
+    if (item && typeof item === 'object') return { shortForm: String(item.shortForm || ''), fullForm: String(item.fullForm || '') };
+    return null;
+  }).filter(Boolean);
   if (!Array.isArray(merged.pendingShortForms)) merged.pendingShortForms = [];
   if (!Array.isArray(merged.hourlyAllowedEditors)) merged.hourlyAllowedEditors = [];
   if (!Array.isArray(merged.pendingStaffTaskUpdates)) merged.pendingStaffTaskUpdates = [];
@@ -1051,22 +1056,30 @@ function pruneExpiredData(mutate = false) {
     const kept = state.spotlightPosts.filter(p => (now - (p.createdAt || now)) < SPOTLIGHT_TTL);
     if (kept.length !== state.spotlightPosts.length) { state.spotlightPosts = kept; changed = true; }
   }
+  if (Array.isArray(state.weekOffShifts)) {
+    const today = todayStr();
+    const keptWo = state.weekOffShifts.filter(sh => {
+      const checkDate = sh.toDate || sh.fromDate || '';
+      return !checkDate || checkDate >= today;
+    });
+    if (keptWo.length !== state.weekOffShifts.length) { state.weekOffShifts = keptWo; changed = true; }
+  }
   if (Array.isArray(state.notifications)) {
     const kept = state.notifications.filter(n => {
       const ts = n.createdAt || Date.parse(`${n.date || todayStr()}T${n.time || '00:00'}:00`) || now;
-      const isOlderThan24h = (now - ts) >= NOTIF_TTL;
-      if (!isOlderThan24h) return true;
-      if (n.taskId) {
-        const taskObj = (state.assignedTasks || []).find(t => t.id === n.taskId);
-        if (taskObj) {
-          const isCompleted = taskObj.completions && Object.keys(taskObj.completions).length > 0;
-          return !isCompleted;
-        }
-      }
-      return false;
+      return (now - ts) < NOTIF_TTL;
     });
     if (kept.length !== state.notifications.length) { state.notifications = kept; changed = true; }
   }
+  ['pendingSpotlightPosts', 'pendingShortForms', 'pendingStaffTaskUpdates'].forEach(arrKey => {
+    if (Array.isArray(state[arrKey])) {
+      const keptArr = state[arrKey].filter(item => {
+        const ts = item.createdAt || Date.parse(`${item.date || todayStr()}T00:00:00`) || now;
+        return (now - ts) < NOTIF_TTL;
+      });
+      if (keptArr.length !== state[arrKey].length) { state[arrKey] = keptArr; changed = true; }
+    }
+  });
   if (changed && mutate) saveState();
 }
 
@@ -1169,6 +1182,13 @@ let _syncQueuePromise = Promise.resolve();
 async function pushStateToCloud() {
   if (!stateDocRef || isApplyingRemote) return;
   const payload = JSON.parse(JSON.stringify(state));
+  if (Array.isArray(payload.customShortForms)) {
+    payload.customShortForms = payload.customShortForms.map(item =>
+      Array.isArray(item)
+        ? { shortForm: String(item[0] || ''), fullForm: String(item[1] || '') }
+        : { shortForm: String(item?.shortForm || ''), fullForm: String(item?.fullForm || '') }
+    );
+  }
   _syncQueuePromise = _syncQueuePromise.then(async () => {
     try {
       updateSyncBadge(true, 'Syncing to Cloud...');
@@ -1455,8 +1475,8 @@ function checkDailySubmissionReminders(u) {
   if (u.role === 'manager') {
     const activeStaff = (state.staff || []).filter(s => s.status !== 'inactive' && s.role !== 'manager');
     const missing = activeStaff.filter(s => {
-      const sub = getApprovedStaffTaskMetrics(s.id, yesterday);
-      return !(Number(sub.sale || 0) > 0 && Number(sub.googleReview || 0) > 0);
+      const rec = state.dailyStaffTaskSubmissions?.[yesterday]?.[s.id];
+      return !rec;
     });
     if (missing.length) {
       const names = missing.map(s => s.name).join(', ');
@@ -1473,8 +1493,8 @@ function checkDailySubmissionReminders(u) {
       triggerToneAndVibrate();
     }
   } else {
-    const sub = getApprovedStaffTaskMetrics(u.id, yesterday);
-    if (!(Number(sub.sale || 0) > 0 && Number(sub.googleReview || 0) > 0)) {
+    const rec = state.dailyStaffTaskSubmissions?.[yesterday]?.[u.id];
+    if (!rec) {
       const title = lang === 'hi' ? '📌 पिछले दिन का Day Sale & Review अपडेट करें' : (lang === 'bn' ? '📌 আগের দিনের Day Sale ও Review আপডেট করুন' : '📌 Update Previous Day Sale & Google Review');
       const body = lang === 'hi'
         ? `कृपया ${yesterday} के लिए अपना Day Sale और Google Review Today's Task टैब में डालें।`
@@ -1508,6 +1528,30 @@ function renderHeaderUserPill(u) {
   }
 }
 
+function formatDateDDMMYYYY(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') return '';
+  const parts = isoStr.slice(0, 10).split('-');
+  if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return isoStr;
+}
+
+function isBirthdayOnDateForStaff(s, targetDateObj) {
+  if (!s || s.status === 'inactive' || !s.dob) return false;
+  const raw = String(s.dob).trim();
+  const mm = String(targetDateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(targetDateObj.getDate()).padStart(2, '0');
+  const mmdd = `${mm}-${dd}`;
+  if (raw.endsWith(mmdd) || raw === mmdd) return true;
+  const parts = raw.split(/[-/.]/);
+  if (parts.length === 3) {
+    if (parts[0].length === 4 && parts[1].padStart(2, '0') === mm && parts[2].padStart(2, '0') === dd) return true;
+    if (parts[2].length === 4 && parts[1].padStart(2, '0') === mm && parts[0].padStart(2, '0') === dd) return true;
+  } else if (parts.length === 2) {
+    if (parts[0].padStart(2, '0') === mm && parts[1].padStart(2, '0') === dd) return true;
+  }
+  return false;
+}
+
 function isBirthdayTodayForStaff(s) {
   if (!s || s.status === 'inactive' || !s.dob) return false;
   const raw = String(s.dob).trim();
@@ -1533,10 +1577,14 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   const mmdd = mmddToday();
   const wishes = [];
   const birthdayStaffList = [];
+  const tomorrowObj = new Date(Date.now() + 86400000);
+  const tomorrowDDMMYYYY = formatDateDDMMYYYY(tomorrowObj.toISOString().slice(0, 10));
   state.staff.filter(s => s.status !== 'inactive').forEach(s => {
     if (isBirthdayTodayForStaff(s)) {
       birthdayStaffList.push(s);
       wishes.push(`🎂 Happy Birthday ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
+    } else if (isBirthdayOnDateForStaff(s, tomorrowObj)) {
+      wishes.push(`🎉 Advance Happy Birthday ${s.name} (${tomorrowDDMMYYYY})!`);
     }
     if (s.anniv && String(s.anniv).trim().endsWith(mmdd)) {
       wishes.push(`💐 Happy Work Anniversary ${s.name} (${s.division || ROLE_LABELS[s.role] || s.role})!`);
@@ -1553,11 +1601,9 @@ function renderCelebrationsAndAlerts(showLoginPopups = false) {
   }
 
   let popupTriggered = false;
-  if (showLoginPopups && birthdayStaffList.length) {
-    const isMyBday = birthdayStaffList.some(b => b.id === u.id);
-    const bdayMsgs = birthdayStaffList.map(b => `🎂 Happy Birthday ${b.name} (${b.division || ROLE_LABELS[b.role] || b.role})!`).join(' ');
-    document.getElementById('celebPopupTitle').textContent = isMyBday ? `🎉 Happy Birthday, ${u.name}!` : `🎂 Today's Birthday Celebration!`;
-    document.getElementById('celebPopupBody').textContent = bdayMsgs;
+  if (showLoginPopups && birthdayStaffList.some(b => b.id === u.id)) {
+    document.getElementById('celebPopupTitle').textContent = `🎉 Happy Birthday, ${u.name}!`;
+    document.getElementById('celebPopupBody').textContent = `🎂 Wishing you a very Happy Birthday ${u.name} (${formatDateDDMMYYYY(todayStr())})!`;
     document.getElementById('celebrationPopupModal').classList.add('open');
     popupTriggered = true;
   }
@@ -3355,7 +3401,8 @@ function renderGyanBandhuTab() {
       </div>
     `;
   } else {
-    const allShortForms = [...GYAN_SHORT_FORMS, ...(state.customShortForms || [])];
+    const customSfPairs = (state.customShortForms || []).map(item => Array.isArray(item) ? item : [item.shortForm, item.fullForm]);
+    const allShortForms = [...GYAN_SHORT_FORMS, ...customSfPairs];
     contentHtml = `
       <div class="card" style="background:var(--surface-2); margin-bottom:12px;">
         <strong>➕ Add New Retail Short Form & Full Form</strong>
@@ -3400,7 +3447,7 @@ window.submitNewShortForm = function() {
 
   if (u.role === 'manager') {
     if (!Array.isArray(state.customShortForms)) state.customShortForms = [];
-    state.customShortForms.push([sf, ff]);
+    state.customShortForms.push({ shortForm: sf, fullForm: ff });
     addSystemNotification(`🔤 Manager added new Short Form: ${sf} = ${ff}`, 'all');
   } else {
     if (!Array.isArray(state.pendingShortForms)) state.pendingShortForms = [];
@@ -3420,7 +3467,7 @@ window.approveShortFormRequest = function(reqId) {
   const item = (state.pendingShortForms || []).find(x => x.id === reqId);
   if (!item) return;
   if (!Array.isArray(state.customShortForms)) state.customShortForms = [];
-  state.customShortForms.push([item.shortForm, item.fullForm]);
+  state.customShortForms.push({ shortForm: item.shortForm, fullForm: item.fullForm });
   state.pendingShortForms = state.pendingShortForms.filter(x => x.id !== reqId);
   addSystemNotification(`✅ Approved Short Form: ${item.shortForm} = ${item.fullForm}`, 'all');
   saveState();
@@ -4208,10 +4255,14 @@ function computeHourlyTableData(dt) {
     { key: '10 Non Trading', label: 'Non-Trading', winterKey: null }
   ];
 
+  const manualStoreTargetRaw = state.hourlyManualStoreTarget?.[dt];
+  const hasManualStoreT = manualStoreTargetRaw !== undefined && manualStoreTargetRaw !== '' && Number(manualStoreTargetRaw) > 0;
   const rows = hrDivs.map(d => {
     const pct = Number(calc.contribs[d.key] || 0);
     const defaultRegTarget = Math.round((calc.divTargets[d.key] || 0) / 30);
-    const regTarget = ov[d.key]?.regTarget !== undefined ? Number(ov[d.key].regTarget) : defaultRegTarget;
+    const regTarget = hasManualStoreT
+      ? Math.round((Number(manualStoreTargetRaw) * pct) / 100)
+      : (ov[d.key]?.regTarget !== undefined ? Number(ov[d.key].regTarget) : defaultRegTarget);
     const lySale = ov[d.key]?.lySale !== undefined ? Number(ov[d.key].lySale) : Math.round(Number(gStore[d.key]?.lyTillDate || 0) / 30);
     const winterTarget = ov[d.key]?.winterTarget !== undefined ? Number(ov[d.key].winterTarget) : (d.winterKey ? Math.round(regTarget * 0.6) : 0);
     const defaultAch = Number(eod.divisions?.[d.key] || 0) + (d.winterKey ? Number(eod.winterSubDepts?.[d.winterKey] || 0) : 0);
@@ -4317,7 +4368,7 @@ function renderHourlySalesTab(u) {
               const bg = achNum < 0 ? '' : (achNum >= 100 ? '#86efac' : achNum >= 80 ? '#bef264' : achNum >= 65 ? '#fef08a' : '#fca5a5');
               return `
                 <tr>
-                  <td style="color:#dc2626;">${(isMgr || (!isMorningLocked && canEditHourly)) ? `<input type="number" id="hrLyInp_${idx}" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : r.lySale.toLocaleString('en-IN')}</td>
+                  <td style="color:#dc2626;">${(!isMorningLocked && (isMgr || canEditHourly)) ? `<input type="number" id="hrLyInp_${idx}" class="hr-ly-inp" data-key="${r.key}" value="${r.lySale}" style="width:85px; text-align:center;" />` : `${r.lySale.toLocaleString('en-IN')} 🔒`}</td>
                   <td style="text-align:left;">${r.label} ${isMgr ? `<input type="number" step="0.1" class="hr-contrib-inp" data-key="${r.key}" value="${r.pct}" style="width:52px; padding:2px 4px; font-size:11px; text-align:center;" oninput="autoDivideHourlyTargetFromStore()" />%` : (r.pct > 0 ? r.pct + '%' : '')}</td>
                   <td>${r.regTarget.toLocaleString('en-IN')}</td>
                   <td style="color:#dc2626;">${(isMgr || (!isMorningLocked && canEditHourly)) ? `<input type="number" id="hrWinInp_${idx}" class="hr-win-inp" data-key="${r.key}" value="${r.winterTarget}" style="width:85px; text-align:center;" />` : r.winterTarget.toLocaleString('en-IN')}</td>
