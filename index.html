@@ -2903,6 +2903,27 @@ window.setLeaderboardMode = m => { leaderboardMode = m; renderApp(); };
 window.setLbWeekStart = v => { if (v) { lbWeekStart = v; renderApp(); } };
 window.setLbWeekEnd = v => { if (v) { lbWeekEnd = v; renderApp(); } };
 
+function getStaffLiveMonthlyTarget(s) {
+  if (!s) return 0;
+  const calc = computeTargetBreakdown();
+  if (s.role === 'head_cashier') {
+    const cashiers = (state.staff || []).filter(x => x.status !== 'inactive' && x.role === 'cashier');
+    return cashiers.reduce((acc, c) => acc + getStaffLiveMonthlyTarget(c), 0);
+  }
+  if (s.role === 'team_leader') {
+    const divKey = resolveTlDivisionKey(s);
+    if (divKey === 'Kids') {
+      return (calc.divTargets['3 Boys'] || 0) + (calc.divTargets['4 Girls'] || 0) + (calc.divTargets['5 Infant'] || 0);
+    }
+    return Number(calc.divTargets[divKey] || 0);
+  }
+  const alloc = (calc.allocations || []).find(a =>
+    Array.isArray(a.associates) && a.associates.some(x => x.id === s.id)
+  );
+  if (alloc && alloc.perStaffTarget > 0) return alloc.perStaffTarget;
+  return Number(s.monthlyTarget || 0);
+}
+
 function computeLeaderboardGroupRows(members, today, ym) {
   const wStart = lbWeekStart || new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const wEnd = lbWeekEnd || today;
@@ -2915,17 +2936,19 @@ function computeLeaderboardGroupRows(members, today, ym) {
 
       let saleVal = 0, targetVal = 0, gRev = 0, groom = 0;
       if (leaderboardMode === 'daily') {
-        targetVal = ['sales_associate', 'cashier', 'team_leader', 'head_cashier'].includes(s.role)
-          ? getComputedDailyTargetForStaff(s, today)
-          : (getComputedDailyTargetForStaff(s, today) + getStaffBacklog(s.id, today));
+        const _liveM = getStaffLiveMonthlyTarget(s);
+        const _remD = getRemainingDaysInMonth(today);
+        const _mtdS = getStaffMtdSale(s.id, today);
+        targetVal = Math.max(0, Math.round((_liveM - _mtdS) / _remD));
         const sub = getApprovedStaffTaskMetrics(s.id, today);
         saleVal = Number(sub.sale || 0);
         gRev = Number(sub.googleReview || 0);
         groom = Number(sub.grooming || 0);
       } else if (leaderboardMode === 'week') {
         const dayDiff = Math.max(1, Math.round((new Date(wEnd) - new Date(wStart)) / 86400000) + 1);
-        const baseDailyT = Number(s.dailyTarget || 0) > 0 ? Number(s.dailyTarget) : getComputedDailyTargetForStaff(s, today);
-        targetVal = baseDailyT * dayDiff;
+        const _liveM = getStaffLiveMonthlyTarget(s);
+        const _baseDailyT = Math.round(_liveM / 30);
+        targetVal = _baseDailyT * dayDiff;
         saleVal = (state.salesEntries || [])
           .filter(e => e.staffId === s.id && e.date && e.date >= wStart && e.date <= wEnd)
           .reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -2940,7 +2963,7 @@ function computeLeaderboardGroupRows(members, today, ym) {
         });
         groom = groomDays > 0 ? Number((groomSum / groomDays).toFixed(1)) : 0;
       } else {
-        targetVal = Number(s.monthlyTarget || 0);
+        targetVal = getStaffLiveMonthlyTarget(s);
         saleVal = (state.salesEntries || [])
           .filter(e => e.staffId === s.id && String(e.date || '').startsWith(ym))
           .reduce((a, b) => a + Number(b.amount || 0), 0);
@@ -4248,6 +4271,18 @@ window.previewTargetPlan = function() {
     state.targetPlan.contributions[inp.getAttribute('data-div')] = Number(inp.value || 0);
   });
   state.targetPlan.contributions['9 Winter'] = 0;
+  const calc = computeTargetBreakdown();
+  (calc.allocations || []).forEach(a => {
+    (a.associates || []).forEach(s => {
+      const st = state.staff.find(x => x.id === s.id);
+      if (st) { st.monthlyTarget = a.perStaffTarget; st.dailyTarget = Math.round(a.perStaffTarget / 30); }
+    });
+    (a.tls || []).forEach(tl => {
+      const st = state.staff.find(x => x.id === tl.id);
+      if (st) { st.monthlyTarget = a.tlTarget; st.dailyTarget = Math.round(a.tlTarget / 30); }
+    });
+  });
+  saveState();
   renderApp();
 };
 
